@@ -1,0 +1,22 @@
+{% extends "rt/email/base.html" %}
+{% block body %}
+<tr><td style="padding:0 0 2px;font-size:20px;line-height:1.3;font-weight:600;">{{ subject }}</td></tr>
+<tr><td style="padding:0 0 20px;font-size:13px;color:#6b7280;">{{ count|capfirst }}. Each line compares the last 7 days of data with the 7 days before.</td></tr>
+{% for s in sites %}
+<tr><td style="padding:0 0 20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e5e7eb;border-radius:8px;border-collapse:separate;">
+<tr><td style="padding:14px 16px;border-bottom:1px solid #f1f2f4;">
+<div style="font-size:15px;font-weight:600;">{% if s.href %}<a href="{{ s.href }}" style="color:#1b2430;text-decoration:none;">{{ s.domain }}</a>{% else %}{{ s.domain }}{% endif %}</div>
+<div style="font-size:13px;color:#6b7280;">{{ s.window }}, compared with {{ s.prev_window }}</div>
+</td></tr>
+{% for l in s.lines %}
+<tr><td style="padding:10px 16px;{% if not forloop.last or s.more %}border-bottom:1px solid #f1f2f4;{% endif %}font-size:14px;">
+<span style="color:#1b1d22;font-size:11px;">&#9660;</span>&nbsp; {{ l.text }}{% if l.href %} <a href="{{ l.href }}" style="color:{{ brand }};white-space:nowrap;">View</a>{% endif %}
+</td></tr>
+{% endfor %}
+{% if s.more %}<tr><td style="padding:10px 16px;font-size:13px;color:#6b7280;">And {{ s.more }} more{% if s.href %} on the <a href="{{ s.href }}" style="color:{{ brand }};">Google tab</a>{% endif %}.</td></tr>{% endif %}
+</table>
+</td></tr>
+{% endfor %}
+{% endblock %}
+{% block footer %}You get this because drop alerts are on. Change it in {% include "rt/email/_where.html" %}{% endblock %}

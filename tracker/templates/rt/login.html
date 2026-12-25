@@ -1,0 +1,21 @@
+{% extends "accounts/base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Log in</h1>
+  <form method="post" class="stack" data-busy="Logging in">{% csrf_token %}
+    {% if request.GET.ended and request.method == "GET" %}{% include "accounts/_problem.html" with text="You were logged out. Log in to go on." %}{% endif %}
+    {% include "accounts/_problem.html" with text=form.non_field_errors|join:" " %}
+    <div class="row">
+      <label for="id_username">Username</label>
+      <input class="input" type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" autofocus required value="{{ form.username.value|default:'' }}">
+    </div>
+    <div class="row">
+      <label for="id_password">Password</label>
+      {% include "accounts/_password.html" with kind="current-password" %}
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn go full" type="submit">Log in</button>
+  </form>
+</div>
+{% endblock %}

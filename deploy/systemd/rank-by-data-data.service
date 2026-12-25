@@ -1,0 +1,12 @@
+[Unit]
+Description=Rank by Data questions to the connected SEO tools
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@APP_DIR@/current
+ExecStart=@APP_DIR@/current/.venv/bin/python manage.py data_jobs
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h

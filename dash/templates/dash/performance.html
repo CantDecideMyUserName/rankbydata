@@ -1,0 +1,97 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<style>
+.wrap > [hidden] { display: none; }
+#aw { flex: 1 1 240px; }
+#aw a { width: fit-content; display: flex; align-items: center; gap: 6px; }
+#aw a:hover { color: var(--p); }
+#aw .i { width: 14px; height: 14px; }
+#aw .i:last-child { width: 11px; height: 11px; margin-left: -1px; }
+@media (max-width: 860px) { .ttl:has(#fresh) #aw:has(a) { flex: 0 1 auto; order: 1; margin-left: auto; } }
+/* table without position */
+.np #k-dr .dg > :nth-child(4), .np #k-full tr > :nth-child(5) { display: none; }
+.np #k-dr .dg > :nth-child(3) { grid-column: 1 / -1; }
+.rk { margin: -18px -16px -12px; }
+.rk .pv { stroke: var(--ink); stroke-opacity: .55; }
+.rk .plot { padding: 14px 16px 0; }
+.ps { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--hair); }
+.ps button { position: relative; padding: 13px 16px 15px; text-align: left; min-width: 0; }
+.ps button + button { border-left: 1px solid var(--hair); }
+.ps button:not(:disabled):hover { background: var(--side); }
+.ps button::before, .ps button::after { content: ""; position: absolute; left: 16px; bottom: 0; height: 3px; border-radius: 2px 2px 0 0; background: var(--track); width: calc(100% - 32px); }
+.ps button::after { background: var(--c); width: calc((100% - 32px) * var(--n)); }
+.ps:has([aria-pressed="true"]) button:not([aria-pressed="true"]) > span { opacity: .5; }
+.ps .l { display: flex; align-items: center; gap: 7px; font-size: 13px; line-height: 18px; color: var(--muted); white-space: nowrap; }
+.ps .l i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); flex: none; }
+.ps .l em { margin-left: auto; font-style: normal; font-weight: 500; color: var(--ink-2); }
+.ps .v { display: flex; align-items: baseline; gap: 7px; }
+.ps strong { font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -.02em; }
+.nt0 { margin: 0; padding: 2px 16px 14px; font-size: 13px; color: var(--muted); }
+.dv { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 4px 16px 10px; }
+.sh .l { display: flex; justify-content: space-between; margin-bottom: 7px; color: var(--muted); font-size: 13px; }
+.sh b { color: var(--ink); font-weight: 600; }
+.sb { display: flex; gap: 2px; height: 26px; }
+.sb i { min-width: 3px; border-radius: 3px; }
+.sb i:first-child { border-radius: 8px 3px 3px 8px; }
+.sb i:last-child { border-radius: 3px 8px 8px 3px; }
+.dt { flex: 1; display: grid; grid-auto-rows: 1fr; margin: 0 -8px; }
+.dt .hd, .dt .rw { grid-template-columns: minmax(0, 1fr) 46px 96px 104px 76px; height: auto; min-height: 44px; }
+.dt .hd { align-self: end; min-height: 0; }
+.dt .rw { border-top: 1px solid var(--hair); border-radius: 0; }
+.dn { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 8px; font-weight: 500; }
+.dn > i:first-child { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.mv .hd, .mv .rw { grid-template-columns: minmax(0, 1fr) 110px 100px 110px 80px; }
+.mv.now .hd, .mv.now .rw { grid-template-columns: minmax(0, 1fr) 110px 80px; }
+.mv .nm::before { display: none; }
+.mv .was { color: var(--muted); }
+@media (max-width: 639px) {
+  .ps { grid-template-columns: 1fr 1fr; } .ps button:nth-child(3) { border-left: 0; } .ps button:nth-child(n+3) { border-top: 1px solid var(--hair); }
+  #branded .tools { order: 1; }
+  #branded .seg { order: 2; }
+  .mv .hd, .mv .rw { grid-template-columns: minmax(0, 1fr) 66px 62px; gap: 8px; }
+  .mv .hd > :nth-child(4), .mv .rw > :nth-child(4) { display: flex; }
+  .mv.now .hd, .mv.now .rw { grid-template-columns: minmax(0, 1fr) 66px; }
+}
+#devices .bd { container-type: inline-size; }
+@media (min-width: 861px) {
+  @container (max-width: 530px) {
+    .dt .hd, .dt .rw { grid-template-columns: minmax(0, 1fr) 46px 96px 54px 72px; }
+    .dt .rw > :nth-child(4) .dl { display: none; }
+  }
+}
+@media (min-width: 861px) { .np .dt .hd, .np .dt .rw { grid-template-columns: minmax(0, 1fr) 46px 96px 104px; } }
+@media (max-width: 860px) {
+  .dt .hd, .dt .rw { grid-template-columns: minmax(0, 1fr) 46px 96px; }
+  .dt .hd > :nth-child(3), .dt .rw > :nth-child(3) { display: flex; }
+}
+.dk { height: 34px; padding: 0 13px; border-radius: 9px; background: var(--ink); color: #fff; font-weight: 600; }
+</style>{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/performance.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="bar" id="bar"></div>
+<div class="ttl"><h1>{{ title }}</h1><p id="sub">{{ site.domain }}</p><p id="aw" hidden></p><div id="fresh">&nbsp;</div></div>
+<p class="warn" id="wn" hidden></p>
+<div class="kp four" id="kp"></div>
+<div class="wrap">
+  <section class="card full cc" id="cc">
+    <div class="ch">
+      <div class="lg" id="lg"></div><span class="sp"></span>
+      <div id="vw" role="group" aria-label="Chart view"></div>
+      <button class="pill ex" type="button" id="an">{% icon "plus" %}Add note</button>
+      <div id="gr" role="group" aria-label="Group by"></div>
+      <span class="tools"></span>
+    </div>
+    <div class="plot" id="plot"></div>
+  </section>
+  <section id="clusters"></section>
+  <section id="groups"></section>
+  <section id="queries"></section>
+  <section id="pages"></section>
+  <section class="card" id="branded"></section>
+  <section class="card" id="counting"></section>
+  <section id="countries"></section>
+  <section id="devices"></section>
+  <section id="new"></section>
+  <section id="lost"></section>
+  <section class="full" id="tracked"></section>
+</div>
+{% endblock %}

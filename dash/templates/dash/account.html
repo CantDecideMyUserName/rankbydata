@@ -1,0 +1,44 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<link rel="stylesheet" href="{% static 'dash/pages/forms.css' %}"><link rel="stylesheet" href="{% static 'dash/pages/account.css' %}">
+{% if section == "branding" %}<link rel="stylesheet" href="{% static 'dash/pages/branding.css' %}">{% elif section == "data" %}<link rel="stylesheet" href="{% static 'dash/pages/data.css' %}">{% endif %}{% if section == "team" %}
+<style>
+.tb .c0 { width: 104px; text-align: center; }
+.ok0 .i { color: var(--p); width: 16px; height: 16px; }
+.tb .wr0 { text-align: left; }
+.tb td.wr0 { white-space: normal; min-width: 170px; }
+.tb .ac1 { width: 76px; }
+.fm > label { font-weight: 500; }
+@media (max-width: 860px) {
+  .tb .c0 { width: auto; padding: 0 5px; font-size: 12px; }
+  .tb td.wr0 { min-width: 120px; line-height: 19px; padding-top: 7px; padding-bottom: 7px; }
+  .tb .st0 > .i { display: none; }
+}
+</style>{% endif %}{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/forms.js' %}" defer></script><script src="{% static 'dash/pages/choose.js' %}" defer></script>
+  {% if section == "keys" %}<script src="{% static 'dash/pages/ai_apps.js' %}" defer></script>
+  {% endif %}<script src="{% static 'dash/pages/' %}{% if section == 'connections' or section == 'team' or section == 'channels' or section == 'branding' or section == 'data' %}{{ section }}{% else %}account{% endif %}.js" defer></script>{% endblock %}
+{% block cta %}{% if section == "connections" %}<button class="go" id="cta" type="button" hidden>{% icon "plus" %}Connect Google</button>{% elif section == "team" %}<button class="go" id="cta" type="button" disabled>{% icon "plus" %}Invite someone</button>{% elif section == "keys" %}<button class="go" id="cta" type="button" disabled>{% icon "plus" %}New key</button>{% elif section == "emails" or section == "branding" %}<button class="go" id="cta" type="button" disabled>Save</button>{% elif section == "users" %}<button class="go" id="cta" type="button">{% icon "plus" %}Add user</button>{% endif %}{% endblock %}
+{% block content %}{% url 'dash:account' as root %}
+<div class="sg">
+  <nav class="sn" aria-label="Account sections">
+    <a class="nv" href="{{ root }}"{% if section == "" or section == "profile" %} aria-current="page"{% endif %}>{% icon "settings" %}Profile</a>
+    <a class="nv" href="{{ root }}team/"{% if section == "team" %} aria-current="page"{% endif %}>{% icon "users" %}Team</a>
+    <a class="nv" href="{{ root }}connections/"{% if section == "connections" %} aria-current="page"{% endif %}>{% icon "plug" %}Connections</a>
+    <a class="nv" href="{{ root }}data/"{% if section == "data" %} aria-current="page"{% endif %}>{% icon "analytics" %}Data keys</a>
+    <a class="nv" href="{{ root }}ai/"{% if section == "ai" %} aria-current="page"{% endif %}>{% icon "chat" %}AI</a>
+    <a class="nv" href="{{ root }}keys/"{% if section == "keys" %} aria-current="page"{% endif %}>{% icon "key" %}Keys for AI apps</a>
+    <a class="nv" href="{{ root }}emails/"{% if section == "emails" %} aria-current="page"{% endif %}>{% icon "alert" %}Emails</a>
+    <a class="nv" href="{{ root }}channels/"{% if section == "channels" %} aria-current="page"{% endif %}>{% icon "chat" %}Slack and webhooks</a>
+    <a class="nv" href="{{ root }}branding/"{% if section == "branding" %} aria-current="page"{% endif %}>{% icon "image" %}Report design</a>
+    {% if boot.admin %}<a class="nv" href="{{ root }}users/"{% if section == "users" %} aria-current="page"{% endif %}>{% icon "users" %}Users</a>{% endif %}
+    {% if request.user.is_superuser %}<a class="nv" href="{{ root }}trash/"{% if section == "trash" %} aria-current="page"{% endif %}>{% icon "trash" %}Trash</a>{% endif %}
+  </nav>
+  <div>
+    <div class="ttl">{% if section == "connections" %}<h2>Connections</h2><p>The Google, Bing and Clarity accounts your numbers come from.</p>{% elif section == "team" %}<h2>Team</h2><p>People who can open your sites.</p>{% elif section == "channels" %}<h2>Slack and webhooks</h2><p>Where alerts go besides email.</p>{% elif section == "branding" %}<h2>Report design</h2><p>Your logo and colour on client reports.</p>{% elif section == "data" %}<h2>Data keys</h2><p>Your own accounts at other SEO tools.</p>{% elif section == "ai" %}<h2>AI</h2><p>What answers your questions in Ask AI.</p>{% elif section == "keys" %}<h2>Keys for AI apps</h2><p>Let your AI apps read your sites.</p>{% elif section == "emails" %}<h2>Emails</h2><p>Which emails you get, and where.</p>{% elif section == "users" %}<h2>Users</h2><p>Members see the portfolios you share with them.</p>{% elif section == "trash" %}<h2>Trash</h2><p>Sites you removed. They keep their data until you delete them for good.</p>{% else %}<h2>Profile</h2><p id="p-who">&nbsp;</p>{% endif %}</div>
+    <p class="warn" id="wn" hidden></p>
+    <div class="kp{% if section == "connections" %} five{% elif section == "channels" %} four{% endif %}" id="kp"></div>
+    <div class="wrap" id="bd"></div>
+  </div>
+</div>
+<form method="post" action="{% url 'rt:logout' %}" id="lo" hidden>{% csrf_token %}</form>
+{% endblock %}

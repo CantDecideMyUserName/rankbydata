@@ -1,0 +1,7 @@
+{% extends "rt/email/base.html" %}
+{% block body %}
+<tr><td style="padding:0 0 8px;font-size:20px;line-height:1.3;font-weight:600;">Alerts to {{ name }} are switched off</td></tr>
+<tr><td style="padding:0 0 8px;font-size:14px;color:#374151;">Alerts to {{ kind }} ({{ name }}) could not be delivered. Last reason: {{ why }}</td></tr>
+<tr><td style="padding:0 0 20px;font-size:14px;color:#374151;">Check the address, then switch it on again under Account, Slack and webhooks.{% if href %} <a class="a" href="{{ href }}" style="color:{{ brand }};">Open Slack and webhooks</a>{% endif %}</td></tr>
+{% endblock %}
+{% block footer %}You get this because alerts were set to go to {{ name }}.{% endblock %}

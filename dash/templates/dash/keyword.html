@@ -1,0 +1,53 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<link rel="stylesheet" href="{% static 'dash/pages/improve.css' %}"><style>
+.bk { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px 0 7px; margin-left: -8px; border-radius: 9px; font-weight: 500; color: var(--ink-2); }
+.bk:hover { background: var(--soft); }
+.bk .i { transform: rotate(180deg); color: var(--muted); }
+.ttl.kh > h1 { flex: 1 1 340px; overflow-wrap: anywhere; }
+.ttl.kh > p { order: 3; }
+.ttl.kh > #fresh { order: 4; margin-left: auto; }
+.kh .ax { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kh::after { content: ""; order: 2; flex-basis: 100%; }
+.kh .pop { left: auto; right: 0; min-width: 210px; }
+.kc { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.kc > * { min-width: 0; }
+.kc > [hidden] { display: none; }
+.none .kc { grid-column: 1 / -1; }
+.none .kc:not(:has(#weeks)), .none #devices { display: none; }
+.todo { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; }
+.todo[hidden] { display: none; }
+.todo > div { flex: 1 1 240px; min-width: 0; }
+.todo b { display: block; font-weight: 600; }
+.todo span { color: var(--muted); }
+.wk0 { padding: 0 0 8px; }
+.wk0 td { height: 36px; } .wk0 .qt thead th { height: 26px; vertical-align: top; }
+.wk0 .y { width: 19%; color: var(--muted); }
+.wk0 .qt th:first-child, .wk0 .qt td:first-child { width: 26%; padding-left: 16px; }
+.wk0 .qt th:last-child, .wk0 .qt td:last-child { width: 23%; padding-right: 16px; }
+@media (min-width: 861px) { .mc #wr { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .kc { gap: 12px; } }
+@media (max-width: 560px) {
+  .ttl.kh > h1 { flex-basis: 100%; }
+  .kh .ax { width: 100%; padding: 4px 0; }
+  .ttl.kh > #fresh { margin-left: 0; }
+  .kh .pop { left: 0; right: auto; }
+  .kh::after { display: none; }
+  .wk0 .y { display: none; }
+  .wk0 .qt th:first-child, .wk0 .qt td:first-child { width: 34%; }
+  .wk0 .qt th:last-child, .wk0 .qt td:last-child { width: 28%; }
+}
+</style>{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/keyword.js' %}" defer></script>{% endblock %}
+{% block top %}<a class="bk" id="bk" href="{% url 'dash:keywords' site.domain %}">{% icon "arrowRight" %}Tracked keywords</a>{% endblock %}
+{% block cta %}<button class="go" id="cta"{% if not may_change %} style="display:none"{% endif %} type="button" hidden>{% icon "plus" %}<span>Track<span class="hs"> keyword</span></span></button>{% endblock %}
+{% block content %}
+<div class="bar" id="bar"></div>
+<div class="ttl kh"><h1 id="h1">{{ request.GET.q|lower }}</h1><div class="ax"><div id="src" role="group" aria-label="Search engine"></div><details id="tr" hidden></details><a class="pill" id="serp" target="_blank" rel="noopener">{% icon "external" %}See on Google</a></div><p id="sub">&nbsp;</p><div id="fresh">&nbsp;</div></div>
+<p class="warn" id="wn" hidden></p>
+<div class="kp four" id="kp"></div>
+<div class="wrap" id="wr">
+<section class="card full cc" id="cc"><div class="ch"><div class="lg" id="lg"></div><span class="sp"></span><div id="gr" role="group" aria-label="Group by"></div><span class="tools"></span></div><div class="plot" id="plot"></div></section>
+<section class="card full todo" id="todo" hidden></section>
+<div class="kc"><section id="pages"></section><section id="countries"></section></div><div class="kc"><section class="card" id="weeks"></section><section id="devices"></section></div>
+</div>
+{% endblock %}

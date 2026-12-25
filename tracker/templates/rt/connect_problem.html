@@ -1,0 +1,13 @@
+{% extends "accounts/base.html" %}
+{% block title %}Not connected{% endblock %}
+{% block bar %}<span class="who">{{ user.email|default:user.username }}</span>{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>This app was not connected</h1>
+  <p class="lead">{{ text }}</p>
+  <div class="pair">
+    <a class="btn go" href="{% url 'rt:sites' %}">Open Rank by Data</a>
+    {% if back %}<a class="btn" href="{{ back }}">Back to {{ host }}</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

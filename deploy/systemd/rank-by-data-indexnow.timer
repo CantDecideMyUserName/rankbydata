@@ -1,0 +1,9 @@
+[Unit]
+Description=Run the Rank by Data messages to search engines
+
+[Timer]
+OnCalendar=*:0/10
+RandomizedDelaySec=1m
+
+[Install]
+WantedBy=timers.target

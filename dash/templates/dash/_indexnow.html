@@ -1,0 +1,43 @@
+{% load dash %}<style>
+#inw { padding-top: 0; }
+#inow p { margin: 0; }
+#inow .tx { padding: 0 16px 14px; color: var(--muted); max-width: 760px; display: grid; gap: 6px; }
+#inow .tx b { font-weight: 600; color: var(--ink); }
+#inow .acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; }
+#inow .nums { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 0 16px 14px; color: var(--muted); }
+#inow .nums b { color: var(--ink); font-weight: 600; margin-right: 5px; }
+#inow .tx a, .inf li a { color: var(--p); font-weight: 500; }
+#inow .warn { margin: 0 16px 14px; display: grid; gap: 4px; }
+#inow .warn .acts { padding: 6px 0 2px; }
+#inow .warn + .acts { padding-bottom: 14px; }
+#inow .tb tbody tr { cursor: default; }
+#inow .tb tbody tr:hover { background: none; }
+#inow .tb .l { text-align: left; }
+#inow .tb .pg { max-width: 0; width: 46%; text-align: left; }
+#inow .tb .pg > span { display: flex; min-width: 0; }
+#inow .tb .pg small { display: none; color: var(--muted); font-size: 13px; }
+.inf ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; }
+.inf li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 4px 10px; }
+.inf li > i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--p2); color: var(--p700); font-size: 12.5px; font-weight: 600; display: grid; place-content: center; }
+.inf li > :nth-child(n + 3) { grid-column: 2; }
+.inf li b { font-weight: 600; line-height: 22px; }
+.inf li p { margin: 0; overflow-wrap: anywhere; }
+.inf summary { cursor: pointer; width: max-content; color: var(--p); font-weight: 500; font-size: 13px; }
+.inf details p { margin: 8px 0 4px; }
+#in-w { justify-self: start; max-width: 100%; }
+.inf .cd { display: flex; gap: 8px; align-items: flex-start; }
+.inf .cd code { flex: 1; min-width: 0; padding: 7px 11px; border-radius: 9px; background: var(--side); font: 12.5px/19px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.inf .er, .sdf .er { background: var(--side); border-radius: 9px; padding: 8px 11px; font-size: 13px; color: var(--ink); }
+.inf .er:empty, .sdf .er:empty { display: none; }
+.inf h3, .sdf h3 { margin: 0; }
+.inf .muted, .sdf .muted { font-size: 13px; }
+dialog.sm.w { width: min(620px, calc(100vw - 32px)); }
+@media (max-width: 860px) {
+  #inow .tb .pg { width: auto; }
+  #inow .tb .pg small { display: block; white-space: normal; line-height: 18px; }
+  #inow .tb td { height: 56px; padding-top: 8px; padding-bottom: 8px; }
+  .inf .cd { flex-wrap: wrap; }
+  .inf .cd code { flex: 1 1 100%; }
+}
+</style>
+<div class="wrap" id="inw"><section class="card full" id="inow"><div class="ch"><h3>{% icon "share" %}Tell search engines about changes</h3><span class="lb p" id="in-on" hidden>On</span><span class="sp"></span><button class="pill" type="button" id="in-send" hidden></button><button class="lk" type="button" id="in-off" style="margin:0" hidden>Turn off</button></div><div class="bd"></div><div class="cf" hidden></div></section></div>

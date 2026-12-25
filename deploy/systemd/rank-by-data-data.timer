@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Rank by Data questions to the connected SEO tools
+
+[Timer]
+OnCalendar=*-*-* *:20:00 UTC
+Persistent=true
+RandomizedDelaySec=5m
+
+[Install]
+WantedBy=timers.target

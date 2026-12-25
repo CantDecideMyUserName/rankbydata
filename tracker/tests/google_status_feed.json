@@ -1,0 +1,130 @@
+[
+ {
+  "id": "fU879N8NogSGvAqh2dqp",
+  "number": "17963337876287681655",
+  "begin": "2026-12-16T18:00:00+00:00",
+  "created": "2026-12-16T22:51:05+00:00",
+  "modified": "2026-12-16T22:51:06+00:00",
+  "external_desc": "January 2027 core update",
+  "updates": [
+   {
+    "created": "2026-12-16T22:51:05+00:00",
+    "modified": "2026-12-16T22:51:06+00:00",
+    "when": "2026-12-16T22:51:05+00:00",
+    "text": "Preannounced the January 2027 core update, which focuses on improving how our systems evaluate content, including freshness, especially when people ask longer, more complex questions. This core update applies to all locations and languages where Google Search is available, and our guidance about general core updates <https://developers.google.com/search/docs/appearance/core-updates> applies. This update is scheduled to be released in January 2027.",
+    "status": "SERVICE_INFORMATION"
+   }
+  ],
+  "most_recent_update": {
+   "created": "2026-12-16T22:51:05+00:00",
+   "modified": "2026-12-16T22:51:06+00:00",
+   "when": "2026-12-16T22:51:05+00:00",
+   "text": "Preannounced the January 2027 core update, which focuses on improving how our systems evaluate content, including freshness, especially when people ask longer, more complex questions. This core update applies to all locations and languages where Google Search is available, and our guidance about general core updates <https://developers.google.com/search/docs/appearance/core-updates> applies. This update is scheduled to be released in January 2027.",
+   "status": "SERVICE_INFORMATION"
+  },
+  "status_impact": "SERVICE_INFORMATION",
+  "severity": "low",
+  "service_key": "rGHU1u87FJnkP6W2GwMi",
+  "service_name": "Ranking",
+  "affected_products": [
+   {
+    "title": "Ranking",
+    "id": "rGHU1u87FJnkP6W2GwMi"
+   }
+  ],
+  "uri": "incidents/fU879N8NogSGvAqh2dqp"
+ },
+ {
+  "id": "heo3hA3QQ3rnMjqxFW5z",
+  "number": "7918336713067335046",
+  "begin": "2026-12-08T08:29:00+00:00",
+  "created": "2026-12-08T08:29:34+00:00",
+  "end": "2026-12-09T12:45:00+00:00",
+  "modified": "2026-12-09T12:43:26+00:00",
+  "external_desc": "December 2026 spam update",
+  "updates": [
+   {
+    "created": "2026-12-09T12:43:06+00:00",
+    "modified": "2026-12-09T12:43:26+00:00",
+    "when": "2026-12-09T12:43:06+00:00",
+    "text": "The rollout was complete as of December 9, 2026.",
+    "status": "AVAILABLE"
+   },
+   {
+    "created": "2026-12-08T08:29:34+00:00",
+    "modified": "2026-12-09T12:43:06+00:00",
+    "when": "2026-12-08T08:29:34+00:00",
+    "text": "Released the December 2026 spam update <https://developers.google.com/search/docs/appearance/spam-updates>, which applies globally and to all languages. The rollout may take up to a week to complete.",
+    "status": "SERVICE_INFORMATION"
+   }
+  ],
+  "most_recent_update": {
+   "created": "2026-12-09T12:43:06+00:00",
+   "modified": "2026-12-09T12:43:26+00:00",
+   "when": "2026-12-09T12:43:06+00:00",
+   "text": "The rollout was complete as of December 9, 2026.",
+   "status": "AVAILABLE"
+  },
+  "status_impact": "SERVICE_INFORMATION",
+  "severity": "low",
+  "service_key": "rGHU1u87FJnkP6W2GwMi",
+  "service_name": "Ranking",
+  "affected_products": [
+   {
+    "title": "Ranking",
+    "id": "rGHU1u87FJnkP6W2GwMi"
+   }
+  ],
+  "uri": "incidents/heo3hA3QQ3rnMjqxFW5z"
+ },
+ {
+  "id": "AXrqxXXdtSjj3672ux7X",
+  "number": "7395363611541562617",
+  "begin": "2026-11-24T15:02:00+00:00",
+  "created": "2026-11-24T15:03:11+00:00",
+  "end": "2026-12-18T10:10:00+00:00",
+  "modified": "2026-12-18T10:10:19+00:00",
+  "external_desc": "December 2026 core update",
+  "updates": [
+   {
+    "created": "2026-12-18T10:09:53+00:00",
+    "modified": "2026-12-18T10:10:19+00:00",
+    "when": "2026-12-18T10:09:53+00:00",
+    "text": "The rollout was complete as of December 18, 2026. If you'd like to submit feedback on this update <https://developers.google.com/search/docs/ranking/submit-feedback>, include this hashtag in your submission: #December2026CoreUpdate.",
+    "status": "AVAILABLE"
+   },
+   {
+    "created": "2026-12-16T16:35:47+00:00",
+    "modified": "2026-12-18T10:09:53+00:00",
+    "when": "2026-12-16T16:35:47+00:00",
+    "text": "Released the December 2026 core update on December 2, 2026. This core update applies to all locations and languages where Google Search is available. Our guidance about general core updates <https://developers.google.com/search/updates/core-updates> applies. The rollout may take up to 3 weeks to complete.",
+    "status": "SERVICE_INFORMATION"
+   },
+   {
+    "created": "2026-11-24T15:03:11+00:00",
+    "modified": "2026-12-16T16:35:47+00:00",
+    "when": "2026-11-24T15:03:11+00:00",
+    "text": "Preannounced the December 2026 core update, which focuses on multiple improvements to how our systems understand and rank relevant content (including for longer and more complex questions), as well as improving personalized results for people who have personalization turned on. This core update applies to all locations and languages where Google Search is available, and our guidance about general core updates <https://developers.google.com/search/docs/appearance/core-updates> applies. This update is scheduled to be released in December 2026.",
+    "status": "SERVICE_INFORMATION"
+   }
+  ],
+  "most_recent_update": {
+   "created": "2026-12-18T10:09:53+00:00",
+   "modified": "2026-12-18T10:10:19+00:00",
+   "when": "2026-12-18T10:09:53+00:00",
+   "text": "The rollout was complete as of December 18, 2026. If you'd like to submit feedback on this update <https://developers.google.com/search/docs/ranking/submit-feedback>, include this hashtag in your submission: #December2026CoreUpdate.",
+   "status": "AVAILABLE"
+  },
+  "status_impact": "SERVICE_INFORMATION",
+  "severity": "low",
+  "service_key": "rGHU1u87FJnkP6W2GwMi",
+  "service_name": "Ranking",
+  "affected_products": [
+   {
+    "title": "Ranking",
+    "id": "rGHU1u87FJnkP6W2GwMi"
+   }
+  ],
+  "uri": "incidents/AXrqxXXdtSjj3672ux7X"
+ }
+]

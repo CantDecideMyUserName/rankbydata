@@ -1,0 +1,13 @@
+[Unit]
+Description=Rank by Data Monday indexing email
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@APP_DIR@/current
+ExecStartPre=-@APP_DIR@/current/.venv/bin/python manage.py clearsessions
+ExecStart=@APP_DIR@/current/.venv/bin/python manage.py send_weekly_indexing
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h

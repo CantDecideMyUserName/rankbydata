@@ -1,0 +1,114 @@
+{
+ "html": "<html><head><title>Pass</title></head><body>\n<nav><a href=\"/\">Home</a>\n<a href=\"/prices\">$29</a></nav>\n<main>\n<h1>Year pass</h1>\n<h2>24 hours</h2>\n<p>The pass costs\n$299\nfor a whole\nyear of access.</p>\n<p>Now only\n<strong>$149</strong>\n</p>\n<div class=\"price\">$29</div>\n<p class=\"price\"><span><bdi>&pound;299.00</bdi></span></p>\n<dl><dt>Term</dt><dd>10 years</dd><dt>Answer in</dt><dd>24 hours</dd><dt>Antwort</dt><dd>2 Stunden</dd></dl>\n<table><tr><td><p>Shoe</p></td><td><p>&#8377;299</p></td></tr></table>\n<table><tr><td>Hat</td><td>$19</td></tr><tr><td>10%</td></tr></table>\n<div class=\"p\"><div>$</div><div>49</div><div>/mo</div></div>\n<p>20%</p>\n<p>020 7946 0958</p><p>+999 5550 123567</p>\n<p>Updated: 2026-01-05T01:00:00Z</p>\n<p>1,234 views</p><p>Views: 1,234</p><p>1,234</p><p>24 December 2026</p><p>vor 3 Stunden</p>\n<pre>one\ntwo</pre>\n<ul>\n<li>First</li>\n<li><a href=\"/a\">First post</a>\n<span>by Jane</span> &middot; <span>1,234 views</span></li>\n</ul>\n<a href=\"/b\">1,234 views</a>\n<a href=\"/c\">24 hours</a>\n</main>\n<footer>\n<a href=\"/d\">Legal</a>\n</footer>\n</body></html>",
+ "2": {
+  "title": "Pass",
+  "meta_description": "",
+  "canonical": "",
+  "headings": [
+   [
+    "h1",
+    "Year pass"
+   ],
+   [
+    "h2",
+    "24 hours"
+   ]
+  ],
+  "main_text": "Year pass\nThe pass costs\nfor a whole\nyear of access.\nNow only\nTerm\nAnswer in\nAntwort\n2 Stunden\nShoe\nHat | $19\n10%\n$\n/mo\nUpdated: 2026-01-05T01:00:00Z\n1,234 views\nViews: 1,234\nvor 3 Stunden\none\ntwo\nFirst\nFirst post\nby Jane · 1,234 views\n1,234 views",
+  "robots": "",
+  "hreflang": [],
+  "schema": [],
+  "social": [],
+  "images": [],
+  "links": [
+   [
+    "https://example.com/",
+    "Home",
+    "nav"
+   ],
+   [
+    "https://example.com/a",
+    "First post",
+    "main"
+   ],
+   [
+    "https://example.com/b",
+    "1,234 views",
+    "main"
+   ],
+   [
+    "https://example.com/c",
+    "",
+    "main"
+   ],
+   [
+    "https://example.com/d",
+    "Legal",
+    "nav"
+   ],
+   [
+    "https://example.com/prices",
+    "",
+    "nav"
+   ]
+  ],
+  "word_count": 47,
+  "version": 2
+ },
+ "3": {
+  "title": "Pass",
+  "meta_description": "",
+  "canonical": "",
+  "headings": [
+   [
+    "h1",
+    "Year pass"
+   ],
+   [
+    "h2",
+    "24 hours"
+   ]
+  ],
+  "main_text": "Year pass\nThe pass costs\nfor a whole\nyear of access.\nNow only\nTerm\nAnswer in\nAntwort\nShoe\nHat | $19\n10%\n$\n/mo\nUpdated: 2026-01-05T01:00:00Z\n1,234 views\nViews: 1,234\none\ntwo\nFirst\nFirst post\nby Jane · 1,234 views\n1,234 views",
+  "robots": "",
+  "hreflang": [],
+  "schema": [],
+  "social": [],
+  "images": [],
+  "links": [
+   [
+    "https://example.com/",
+    "Home",
+    "nav"
+   ],
+   [
+    "https://example.com/a",
+    "First post",
+    "main"
+   ],
+   [
+    "https://example.com/b",
+    "1,234 views",
+    "main"
+   ],
+   [
+    "https://example.com/c",
+    "",
+    "main"
+   ],
+   [
+    "https://example.com/d",
+    "Legal",
+    "nav"
+   ],
+   [
+    "https://example.com/prices",
+    "",
+    "nav"
+   ]
+  ],
+  "word_count": 42,
+  "version": 3,
+  "rest": {}
+ }
+}

@@ -1,0 +1,19 @@
+{% autoescape off %}Weekly indexing report
+{{ week }}
+{% for s in sites %}
+
+{{ s.domain }}
+{% if not s.checked %}No pages checked yet. The first checks run within a day or two.{% else %}{% if s.index_pct is not None %}{{ s.index_pct }}% indexed. {% endif %}{{ s.indexed }} of {{ s.total }} pages. {{ s.change }}.{% endif %}{% if s.href %}
+{{ s.href }}{% endif %}
+{% for sec in s.sections %}
+{{ sec.title }} ({{ sec.total }})
+{% for r in sec.rows %}- {{ r.url }}{% if r.detail %}, {{ r.detail }}{% endif %}{% if r.when %} ({{ r.when }}){% endif %}
+{% endfor %}{% if sec.more %}And {{ sec.more }} more.
+{% endif %}{% empty %}
+Nothing to report this week.
+{% endfor %}{% endfor %}
+
+You get this because the weekly indexing report is on. Change it in Alerts or in Account, Emails.{% if settings_href %}
+Alerts: {{ settings_href }}{% endif %}{% if emails_href %}
+Account, Emails: {{ emails_href }}{% endif %}
+{% endautoescape %}

@@ -1,0 +1,5 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<link rel="stylesheet" href="{% static 'dash/pages/task_box.css' %}"><link rel="stylesheet" href="{% static 'dash/pages/tasks.css' %}">{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/task_box.js' %}" defer></script><script src="{% static 'dash/pages/tasks.js' %}" defer></script>{% endblock %}
+{% block cta %}<button class="go" id="cta" type="button" hidden>{% icon "plus" %}<span>New<span class="hs"> task</span></span></button>{% endblock %}
+{% block content %}<div id="page"></div>{% endblock %}

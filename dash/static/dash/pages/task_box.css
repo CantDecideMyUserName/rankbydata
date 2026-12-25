@@ -1,0 +1,2 @@
+.fm label { display: grid; gap: 5px; } .fm .tw0 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .fm textarea { resize: vertical; } .ab0 { overflow-wrap: anywhere; font-size: 13px; margin-top: -4px; }
+.fm .er { color: var(--ink); background: var(--side); border-radius: 9px; padding: 8px 11px; font-size: 13px; } .fm .er:empty { display: none; }

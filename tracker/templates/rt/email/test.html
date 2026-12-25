@@ -1,0 +1,6 @@
+{% extends "rt/email/base.html" %}
+{% block body %}
+<tr><td style="padding:0 0 8px;font-size:20px;line-height:1.3;font-weight:600;">Email works</td></tr>
+<tr><td style="padding:0 0 20px;font-size:14px;color:#374151;">This is a test from Rank by Data. Drop alerts and the weekly indexing report will reach you at {{ address }}.</td></tr>
+{% endblock %}
+{% block footer %}You asked for this test email in {% include "rt/email/_where.html" %}{% endblock %}

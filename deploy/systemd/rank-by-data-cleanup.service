@@ -1,0 +1,14 @@
+[Unit]
+Description=Rank by Data removed accounts, old downloads and first syncs
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@APP_DIR@/current
+ExecStart=@APP_DIR@/current/.venv/bin/python manage.py account_cleanup --hourly
+# first syncs it started keep running
+KillMode=process
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3h

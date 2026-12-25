@@ -1,0 +1,12 @@
+[Unit]
+Description=Rank by Data Google, Bing, Analytics and Clarity sync
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@APP_DIR@/current
+ExecStart=@APP_DIR@/current/.venv/bin/python manage.py sync
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=6h

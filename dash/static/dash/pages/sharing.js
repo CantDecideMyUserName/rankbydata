@@ -1,0 +1,178 @@
+(function () {
+  const { $, esc, ico, num, qs, sapi, toast } = K;
+  const { bad, code, copy, date, sure } = K.form;
+  const MS = ["clicks", "impressions", "ctr", "position"],
+    plain = { state: false };
+  let link,
+    setup,
+    cards,
+    opts,
+    saved = "",
+    made = "",
+    embed = "",
+    // result kind, filters taken off
+    kind = "",
+    gone = [],
+    run = 0;
+  const send = (method, body, p) => sapi(p || "share/", {}, { method, body, state: false }),
+    view = () => ({ params: K.state().toString(), options: opts }),
+    now = () => JSON.stringify(view()),
+    dirty = () => now() !== saved;
+
+  const { hint, swt } = K.clientView;
+  // cards this kind of result has
+  const FEW = { ai: ["pages", "groups", "countries", "devices"], discover: ["pages", "groups"] },
+    mine = () => cards.filter((c) => !FEW[kind] || FEW[kind].includes(c.id));
+  function state() {
+    if (made)
+      return `<h2>Your link</h2>${code("s-url", made)}<p class="muted" style="margin:8px 0 0">Copy it now. It is shown once.</p><details class="emb"><summary class="lk at0">Put it on a web page${ico("chevronDown")}</summary><div style="margin-top:8px">${code("s-emb", embed)}</div></details><div class="ac"><button class="pill" type="button" id="s-off">Turn off</button></div>`;
+    if (!link)
+      return `<h2>Link</h2><div class="muted">${setup.ready ? "No link yet. Pick what to show, then make one." : esc(setup.body || setup.title)}</div>`;
+    return `<h2>Link</h2><dl><dt>State</dt><dd><span class="lb p">On</span></dd><dt>Starts with</dt><dd>${esc(link.prefix)}</dd><dt>Made</dt><dd>${date(link.created)}${link.created_by ? ` by ${esc(link.created_by)}` : ""}</dd><dt>Opened</dt><dd>${
+      link.views ? `${num(link.views)} ${link.views === 1 ? "time" : "times"}, last ${date(link.last_viewed)}` : "Not yet"
+    }</dd></dl><div class="ac"><button class="pill" type="button" id="s-make">${ico("refresh")}New link</button><button class="pill" type="button" id="s-off">Turn off</button></div>`;
+  }
+  function paint() {
+    $("opt").innerHTML = `<section>${state()}</section><section><h2>Show</h2>${swt("all", "Numbers and chart", true, "Always shown", true)}${mine()
+      .map((c) => swt(c.id, esc(c.label), c.ready && opts.show.includes(c.id), hint(c), !c.ready))
+      .join("")}</section><section><h2>Your client can</h2>${swt("dates", "Change the dates", !opts.fixed)}${swt("notes", "See your notes", opts.notes, "On the chart")}</section>`;
+    copy($("opt"));
+    $("opt")
+      .querySelectorAll("[data-k]")
+      .forEach(
+        (b) =>
+          (b.onchange = () => {
+            const k = b.dataset.k;
+            if (k === "dates") opts.fixed = !b.checked;
+            else if (k === "notes") opts.notes = b.checked;
+            else opts.show = cards.map((c) => c.id).filter((id) => (id === k ? b.checked : opts.show.includes(id)));
+            look();
+            soon();
+          }),
+      );
+    if ($("s-make"))
+      $("s-make").onclick = () => sure("New link", "The old address stops working.", "Create", (_, d) => make().then(() => d.close()));
+    if ($("s-off"))
+      $("s-off").onclick = () =>
+        sure("Turn off this link?", "Anyone who has it loses access.", "Turn off", async (_, d) => {
+          await send("DELETE");
+          d.close();
+          link = null;
+          made = "";
+          paint();
+          toast("Turned off");
+        });
+    look();
+  }
+  function look() {
+    const b = $("cta");
+    b.textContent = link ? "Save" : "Create link";
+    b.disabled = link ? !dirty() : !setup.ready;
+  }
+  const keep = (r) => {
+    link = r.link;
+    opts = link.options;
+    saved = now();
+    K.note({ warnings: r.warnings });
+    paint();
+  };
+  async function make() {
+    const r = await send("POST", view());
+    made = r.url;
+    embed = `<iframe src="${r.url}?embed=1" title="Search results" width="100%" height="900" style="border:0" loading="lazy"></iframe>`;
+    keep(r);
+    scrollTo({ top: 0 });
+  }
+  $("cta").onclick = async () => {
+    $("cta").disabled = true;
+    try {
+      if (!link) await make();
+      else {
+        keep(await send("PATCH", view()));
+        toast("Saved. The address stays the same.");
+      }
+    } catch (e) {
+      bad(e);
+      look();
+    }
+  };
+
+  const { preview, soon } = K.clientView(async () => {
+    const r = await send("POST", view(), "share/preview/"),
+      off = gone.length > 1 ? `${gone.length} filters` : `Filter "${gone[0]}"`,
+      told = gone.length ? [`${off} removed. Google does not share the queries for AI answers.`] : [];
+    return { ...r, warnings: told.concat(r.warnings || []) };
+  });
+
+  // Google shares no searches here
+  function trim(m) {
+    if (m.state.type !== "ai") return [];
+    const F = qs.getAll("f"),
+      of = (f) => m.chips.find((c) => c.f === f) || {},
+      bad = (f) => of(f).level === "query" && !of(f).error,
+      names = F.filter(bad).map((f) => of(f).label);
+    if (!names.length) return [];
+    qs.delete("f");
+    F.filter((f) => !bad(f)).forEach((f) => qs.append("f", f));
+    K.address(`${location.pathname}?${qs}`);
+    return names;
+  }
+  // dates asked for, even without data
+  const asked = (m) => {
+    const st = m.state,
+      c = m.compare_options.find((x) => x.id === st.cmp && x.start);
+    return m.compare || st.cmp === "off" ? m : { ...m, compare: c || { start: st.cstart, end: st.cend } };
+  };
+  async function bar() {
+    const me = ++run;
+    let m = await sapi("meta/");
+    if (me !== run) return;
+    gone = trim(m);
+    if (gone.length) {
+      look();
+      soon();
+      m = await sapi("meta/");
+      if (me !== run) return;
+    }
+    const t = m.state.type,
+      repaint = FEW[t] !== FEW[kind];
+    kind = t;
+    if (repaint) paint();
+    K.bar(asked(m), {
+      metrics: FEW[t] ? MS.slice(0, 3) : MS,
+      types: m.search_types,
+      dims: t === "web" ? undefined : ["page"].concat(t === "ai" ? ["country", "device"] : [], ["group"]),
+    });
+  }
+  async function start() {
+    let r;
+    try {
+      r = await sapi("share/", {}, plain);
+    } catch (e) {
+      $("opt").innerHTML = "<section></section>";
+      K.failed($("opt").firstChild, e, () => location.reload());
+      $("fr").innerHTML = "";
+      return;
+    }
+    ({ link, setup, sections: cards } = r);
+    opts = link ? link.options : { show: cards.filter((c) => c.ready && c.id !== "tracked").map((c) => c.id), notes: false, fixed: false };
+    if (link) {
+      // show the link as it is now
+      const was = new URLSearchParams(link.params),
+        ch = {};
+      new Set([...K.state().keys(), ...was.keys()]).forEach((k) => (ch[k] = was.getAll(k)));
+      K.set(ch);
+    }
+    saved = now();
+    paint();
+    K.on(() => {
+      look();
+      soon();
+      return bar().catch(bad);
+    });
+    preview();
+    bar().catch(bad);
+  }
+  addEventListener("beforeunload", (e) => link && dirty() && e.preventDefault());
+  start();
+})();

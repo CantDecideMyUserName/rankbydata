@@ -1,0 +1,37 @@
+<style>
+#upw { padding-top: 0; }
+#wrap > #upt { margin: 0; }
+#upt p { margin: 0; }
+#upt .tx { padding: 0 16px 14px; color: var(--muted); max-width: 760px; }
+#upt .c3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--hair); }
+#upt .c3 > div { padding: 13px 16px 15px; min-width: 0; }
+#upt .c3 > div + div { border-left: 1px solid var(--hair); }
+#upt .c3 h4 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--muted); }
+#upt .c3 strong { display: flex; align-items: center; gap: 7px; font-size: 17px; line-height: 27px; font-weight: 600; letter-spacing: -.01em; }
+#upt .c3 strong .i { width: 17px; height: 17px; }
+#upt .c3 strong [data-ico="check"] > svg { color: var(--p); }
+#upt .c3 p { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+#upt .c3 p + p { margin-top: 2px; }
+#upt .ou { border-top: 1px solid var(--hair); padding: 10px 16px 12px; }
+#upt .ou h4 { margin: 0 0 2px; font-size: 13px; line-height: 24px; font-weight: 600; }
+#upt .ou > div { display: grid; grid-template-columns: 170px 170px minmax(0, 1fr); gap: 4px 12px; min-height: 34px; align-items: center; border-top: 1px solid var(--hair); }
+#upt .ou > div:first-of-type { border-top: 0; }
+#upt .em1 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 11px 16px; border-top: 1px solid var(--hair); }
+#upt .em1 label { font-weight: 500; }
+#upt .em1 .lk { margin: 0; }
+#upt .tx + .em1 { border-top: 0; padding-top: 0; }
+#upt .tx:has(+ .em1) { padding-bottom: 12px; max-width: none; }
+#upt .usw { appearance: none; width: 36px; height: 21px; margin: 0; border-radius: 11px; background: #CBCED4; position: relative; cursor: pointer; flex: none; transition: background .15s; }
+#upt .usw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform .15s; }
+#upt .usw:checked { background: var(--p); }
+#upt .usw:checked::after { transform: translateX(15px); }
+#upt .usw:disabled { opacity: .5; cursor: default; }
+@media (max-width: 860px) {
+  #upt .c3 { grid-template-columns: minmax(0, 1fr); }
+  #upt .c3 > div + div { border-left: 0; border-top: 1px solid var(--hair); }
+  #upt .ou > div { grid-template-columns: minmax(0, 1fr) auto; padding: 7px 0; }
+  #upt .ou > div > :nth-child(3) { grid-column: 1 / -1; }
+  #upt .em1 .muted { order: 1; flex-basis: 100%; }
+}
+</style>
+<div class="wrap" id="upw"><section class="card full" id="upt"{% if short %} data-short{% endif %}><div class="ch"><h3>Site checks</h3></div><div class="bd"></div></section></div>

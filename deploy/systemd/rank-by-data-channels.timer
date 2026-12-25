@@ -1,0 +1,9 @@
+[Unit]
+Description=Send waiting Rank by Data alerts
+
+[Timer]
+OnCalendar=*-*-* *:0/2:00 UTC
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

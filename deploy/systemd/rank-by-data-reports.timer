@@ -1,0 +1,10 @@
+[Unit]
+Description=Send the Rank by Data client reports that are due
+
+[Timer]
+OnCalendar=*-*-* 05..20:20:00 UTC
+Persistent=true
+RandomizedDelaySec=5m
+
+[Install]
+WantedBy=timers.target

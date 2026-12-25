@@ -1,0 +1,10 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<link rel="stylesheet" href="{% static 'dash/pages/improve.css' %}"><link rel="stylesheet" href="{% static 'dash/pages/data.css' %}"><link rel="stylesheet" href="{% static 'dash/pages/backlinks.css' %}">{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/data_ask.js' %}" defer></script><script src="{% static 'dash/pages/backlinks.js' %}" defer></script>{% endblock %}
+{% block cta %}<button class="go" id="cta" type="button" hidden>{% icon "refresh" %}<span>Get<span class="hs"> backlinks</span></span></button>{% endblock %}
+{% block content %}
+<div class="ttl"><p id="sub"></p></div>
+<p class="warn" id="wn" hidden></p>
+<div id="kp"></div>
+<div class="wrap" id="wr"></div>
+{% endblock %}

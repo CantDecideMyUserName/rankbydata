@@ -1,0 +1,37 @@
+{% extends "rt/email/base.html" %}
+{% block scheme %}<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<style>
+@media (prefers-color-scheme: dark) {
+  body, body > table { background: #15171c !important; }
+  .t { color: #f1f2f4 !important; }
+  .m { color: #a9afba !important; }
+  .a { color: {{ brand_light }} !important; }
+  .b { border-color: #30343d !important; }
+  .n { background: #1f2229 !important; border-color: #30343d !important; color: #d5d8de !important; }
+  .d { background: #f1f2f4 !important; }
+}
+</style>{% endblock %}
+{% block body %}
+<tr><td class="t" style="padding:0 0 4px;font-size:20px;line-height:1.3;font-weight:600;color:#1b2430;">{{ subject }}</td></tr>
+<tr><td class="m" style="padding:0 0 20px;font-size:13px;color:#6b7280;">{% if own %}{% if tried %}Tried{% else %}Checked{% endif %} {{ when }}.{% if said %} {{ said|capfirst }}.{% endif %}{% else %}Changes on the competitors of {{ domain }}, up to {{ when }}.{% endif %}</td></tr>
+{% for s in sections %}
+<tr><td style="padding:0 0 16px;">
+<table class="b" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e5e7eb;border-radius:8px;border-collapse:separate;">
+<tr><td class="t b" style="padding:12px 16px;border-bottom:1px solid #f1f2f4;font-size:14px;font-weight:600;color:#1b2430;">{% if own %}<span{% if s.key == 'critical' %} class="d"{% endif %} style="display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:8px;background:{% if s.key == 'critical' %}#1b1d22{% elif s.key == 'important' %}{{ brand }}{% elif s.key == 'minor' %}{{ brand_light }}{% else %}{{ brand_mid }}{% endif %};"></span>{% endif %}{{ s.title }}</td></tr>
+{% for r in s.rows %}
+<tr><td class="b" style="padding:10px 16px;{% if not forloop.last or s.more %}border-bottom:1px solid #f1f2f4;{% endif %}">
+<div class="t" style="font-size:14px;font-weight:600;color:#1b2430;word-break:break-word;overflow-wrap:anywhere;">{{ r.label }}</div>
+<div class="t" style="font-size:14px;color:#374151;word-break:break-word;overflow-wrap:anywhere;">{{ r.text }}</div>
+{% for n in r.notes %}<div class="m" style="font-size:13px;color:#4b5563;word-break:break-word;overflow-wrap:anywhere;">{{ n }}</div>
+{% endfor %}{% if base and r.links %}<div style="padding-top:4px;font-size:13px;">{% for l in r.links %}<a class="a" href="{{ l.href }}" style="color:{{ brand }};white-space:nowrap;margin-right:16px;">{{ l.text }}</a> {% endfor %}</div>{% endif %}
+</td></tr>
+{% endfor %}
+{% if s.more %}<tr><td class="m" style="padding:10px 16px;font-size:13px;color:#6b7280;">And {{ s.more }} more.</td></tr>{% endif %}
+</table>
+{% if s.href %}<div style="padding:8px 0 0;font-size:13px;"><a class="a" href="{{ s.href }}" style="color:{{ brand }};">See all broken links</a></div>{% endif %}
+</td></tr>
+{% endfor %}
+{% if more %}<tr><td class="m" style="padding:0 0 20px;font-size:13px;color:#6b7280;">And {{ more }} more{% if more_href %} on the <a class="a" href="{{ more_href }}" style="color:{{ brand }};">Competitors page</a>{% endif %}.</td></tr>{% endif %}
+{% endblock %}
+{% block footer %}{% if mailed %}You get this because page change emails are on for {{ domain }}. Change it in {% include "rt/email/_where.html" %}{% else %}You see this because page alerts are on for {{ domain }}. Change it in {% if settings_href %}<a class="a" href="{{ settings_href }}" style="color:{{ brand }};">Alerts</a>{% else %}Alerts{% endif %}.{% endif %}{% endblock %}

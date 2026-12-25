@@ -1,0 +1,19 @@
+{% extends "rt/email/base.html" %}
+{% block scheme %}<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<style>
+@media (prefers-color-scheme: dark) {
+  body, body > table { background: #15171c !important; }
+  .t { color: #f1f2f4 !important; }
+  .m { color: #a9afba !important; }
+  .a { color: {{ brand_light }} !important; }
+  .b { border-color: #30343d !important; }
+  .n { background: #1f2229 !important; border-color: #30343d !important; color: #d5d8de !important; }
+}
+</style>{% endblock %}
+{% block body %}
+<tr><td class="t" style="padding:0 0 10px;font-size:20px;line-height:1.3;font-weight:600;color:#1b2430;word-break:break-word;overflow-wrap:anywhere;">{{ subject }}</td></tr>
+{% for l in lines %}<tr><td class="t" style="padding:0 0 10px;font-size:14px;color:#374151;">{{ l }}</td></tr>
+{% endfor %}{% if href %}<tr><td style="padding:4px 0 20px;font-size:14px;"><a class="a" href="{{ href }}" style="color:{{ brand }};">See it in Alerts</a></td></tr>{% endif %}
+{% endblock %}
+{% block footer %}You get this because emails about site checks are on for {{ domain }}. Change it in {% include "rt/email/_where.html" %}{% endblock %}

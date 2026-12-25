@@ -1,0 +1,2 @@
+{% load static %}<link rel="stylesheet" href="{% static 'dash/pages/client.css' %}">
+  {% if client.on %}<style id="look">html[data-look] { {{ client.css }} }</style>{% endif %}

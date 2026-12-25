@@ -1,0 +1,83 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<style>
+.ttl h1 a { color: var(--muted); font-weight: 500; }
+.ttl h1 a:hover { color: var(--ink); }
+.ttl h1 i { font-style: normal; color: var(--faint); font-weight: 400; margin: 0 7px; }
+#sub .q { vertical-align: -2px; }
+.nm .fav { width: 16px; height: 16px; border-radius: 4px; }
+.h2 { display: flex; align-items: center; gap: 8px; padding: 20px var(--gut) 0; min-height: 34px; }
+.h2 h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.ttl + .warn + .kp[hidden] + #page > .wrap:first-child { padding-top: 0; }
+.kp:not([hidden]) + #page > .wrap { padding-top: 16px; }
+.wrap + .h2 { padding-top: 4px; }
+.h2 + .wrap { padding-top: 10px; }
+.gd.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dt { width: 9px; height: 9px; border-radius: 3px; flex: none; background: var(--c, var(--p)); }
+.st { position: relative; }
+.st .a { min-height: 28px; }
+.st .a a::after { content: ""; position: absolute; inset: 0; border-radius: 13px; }
+.st .a a:focus-visible { outline: 0; }
+.st:has(.a a:focus-visible) { outline: 2px solid var(--p); outline-offset: 1px; }
+.st .ib { position: relative; z-index: 1; width: 28px; height: 28px; margin-right: -6px; }
+.st .em { min-height: 124px; }
+.st .f { align-items: center; gap: 10px; }
+.fvs { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.fvs .fav { width: 18px; height: 18px; }
+.sprk { height: 84px; display: block; }
+.hold { height: 214px; border-radius: 14px; }
+.lg button { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 9px; border-radius: 8px; background: var(--side); font-size: 13px; font-weight: 500; }
+.lg button:hover { background: var(--soft); }
+.lg button[aria-pressed="false"] { color: var(--faint); background: none; }
+.lg button[aria-pressed="false"] i { background: var(--ring); }
+.lg button b { font-weight: 500; color: var(--muted); }
+.tw { overflow-x: auto; }
+.tw th { position: static; }
+.cell { display: flex; align-items: center; gap: 9px; }
+.cell a { font-weight: 500; }
+.tw tr:last-child td { border-bottom: 0; }
+.tw td .dl { display: inline-block; min-width: 50px; margin-left: 4px; text-align: left; }
+.tw tr[data-i="0"] td { font-weight: 500; }
+.tw .x1 { width: 46px; padding-right: 10px; }
+.tw .x1 .ib { margin-left: auto; width: 28px; height: 28px; }
+.wt { border-top: 1px solid var(--hair); padding-top: 8px; }
+#st .wt { grid-template-columns: minmax(0, 1fr); padding-right: 2px; }
+.wt.few > :nth-child(n + 7) { display: none; }
+.wt .nt { white-space: nowrap; }
+.wt .ib { width: 28px; height: 28px; margin-left: auto; }
+.dk { height: 34px; padding: 0 13px; border-radius: 9px; background: var(--ink); color: #fff; font-weight: 600; }
+dialog.sm, dialog.sm > form { max-height: calc(100dvh - 32px); }
+dialog.sm > form { overflow: auto; }
+#who { max-height: 190px; overflow: auto; }
+.fm .ck .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pick { border: 1px solid var(--ring); border-radius: 10px; max-height: 232px; overflow: auto; padding: 4px; }
+.fm .ck { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 8px; border-radius: 7px; color: var(--ink); font-size: 14px; cursor: pointer; }
+.ck:hover { background: var(--side); }
+input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin: 0; accent-color: var(--p); flex: none; }
+.fm h3 { margin: 0; font-size: 16px; }
+.fm .r { display: flex; justify-content: space-between; }
+.er { margin: 0; font-weight: 500; font-size: 13px; }
+.sws { display: flex; gap: 8px; }
+.sws label { position: relative; display: block; width: 28px; height: 28px; border-radius: 9px; background: var(--c); cursor: pointer; }
+.sws input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.sws label:has(:checked) { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); }
+.sws label:has(:focus-visible) { outline: 2px solid var(--p); outline-offset: 5px; }
+@media (min-width: 861px) and (max-width: 960px) { .gd { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 860px) {
+  #all .fb { flex-wrap: wrap; gap: 0 10px; } #all .fb .sp { display: block; } #all .fb .muted { display: block; order: 1; flex-basis: 100%; }
+  .h2 { padding: 14px 14px 0; }
+  .gd.three { grid-template-columns: 1fr; }
+  .cell { max-width: 42vw; }
+  .tw td .dl { min-width: 0; }
+}
+</style>{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/portfolios.js' %}" defer></script>{% endblock %}
+{% block top %}<h1 class="here" id="here">{{ title }}</h1><nav class="tabs" id="tabs" aria-label="Source" hidden></nav>{% endblock %}
+{% block extra %}<button class="ib" id="mo" type="button" aria-haspopup="true" aria-label="More actions" data-tip="More actions" hidden>{% icon "more" %}</button>{% endblock %}
+{% block cta %}<button class="go" id="cta" type="button">{% icon "plus" %}New portfolio</button>{% endblock %}
+{% block content %}
+<div class="bar" id="bar" hidden></div>
+<div class="ttl"><p id="sub">&nbsp;</p></div>
+<p class="warn" id="wn" hidden></p>
+<div class="kp four" id="kp" hidden></div>
+<div id="page"></div>
+{% endblock %}

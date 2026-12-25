@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Rank by Data checks that watched sites answer
+
+[Timer]
+# away from the full hour
+OnCalendar=*:7/15
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

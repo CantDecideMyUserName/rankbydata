@@ -1,0 +1,121 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<style>
+.wrap > [hidden], .ttl [hidden] { display: none; }
+.i.lo { width: 16px; height: 16px; flex: none; }
+.lo svg { width: 100%; height: 100%; display: block; }
+.fg { padding-top: 14px; }
+.as .hd, .as .rw { grid-template-columns: minmax(0, 1.5fr) 120px 84px 150px 110px minmax(120px, 1fr); }
+.as .rw { height: 48px; }
+.as .nm { height: 38px; gap: 9px; }
+.as .nm .dt { width: 9px; height: 9px; border-radius: 3px; background: var(--c); flex: none; }
+.as .nm::before, .own .nm::before { background: color-mix(in srgb, var(--c) 15%, #fff); }
+.as .rw[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 6%, #fff); }
+.as .rw[aria-pressed="true"] .nm { font-weight: 600; }
+.sp0 { height: 30px; }
+.pg .hd, .pg .rw { grid-template-columns: minmax(0, 1fr) 210px 120px 140px 100px; }
+.sm .hd, .sm .rw { grid-template-columns: minmax(0, 1fr) 150px 64px; }
+.hd button { display: inline-flex; gap: 4px; color: inherit; font-size: inherit; }
+.hd button[aria-pressed="true"] { color: var(--ink); font-weight: 500; }
+.wh { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.wh > span { display: inline-flex; align-items: center; gap: 4px; }
+.nw0 { flex: none; padding: 0 6px; border-radius: 6px; background: var(--p100); color: var(--p700); font-size: 12px; line-height: 19px; font-weight: 500; }
+.fnd { width: 190px; }
+.line .em { min-height: 64px; padding-bottom: 14px; }
+.line .bd { display: grid; }
+.why { margin: 0; padding: 0 16px 10px; color: var(--muted); font-size: 13px; }
+.wl { display: grid; gap: 2px; margin: 0 16px 14px; padding: 0; list-style: none; }
+.wl li { display: flex; align-items: center; gap: 9px; min-height: 34px; border-bottom: 1px solid var(--hair); }
+.wl b { margin-left: auto; font-weight: 500; }
+.ttl h2 .q { margin-left: 8px; vertical-align: -1px; }
+.ttl h2 .q .i { width: 16px; height: 16px; }
+.fr { display: flex; align-items: center; gap: 6px; min-height: 20px; margin-left: auto; color: var(--muted); }
+.fr > div { display: flex; align-items: center; gap: 6px; margin: 0; }
+.fr .lk { margin: -6px 0; }
+.ttl p { flex: 1; min-width: 0; }
+.ttl p:empty, .fr:empty { display: none; }
+[data-on] > .ttl > .fr:empty { display: block; min-height: 20px; }
+#v-ms:has(> :empty) { display: none; }
+.wl0 { display: flex; justify-content: center; gap: 14px; padding: 22px 0 0; }
+.wl0 .i.lo { width: 24px; height: 24px; }
+.wl0 + .em { min-height: 104px; }
+#v-ai:not(:first-of-type) > .ttl, #v-ai + #g-ai > .ttl { border-top: 1px solid var(--line); margin-top: 8px; }
+.gp .hd, .gp .rw { grid-template-columns: minmax(0, 1fr) 130px 110px 80px 172px; }
+.gp.miss .hd, .gp.miss .rw { grid-template-columns: minmax(0, 1fr) 130px 110px 80px 124px; }
+.gp .mi .q { margin-left: 5px; vertical-align: -2px; }
+.vws { flex: none; }
+.shr { align-self: center; width: 64px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.shr i { display: block; height: 100%; background: var(--ic-orange); }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.duo .hd, .duo .rw { grid-template-columns: minmax(0, 1fr) 92px 142px; }
+@media (max-width: 1100px) {
+  .gp .hd, .gp .rw { grid-template-columns: minmax(0, 1fr) 116px 92px 64px 146px; }
+  .as .hd, .as .rw { grid-template-columns: minmax(0, 1.5fr) 110px 70px 130px 90px; }
+  .as .hd > :nth-child(6), .as .rw > :nth-child(6) { display: none; }
+  .pg .hd, .pg .rw { grid-template-columns: minmax(0, 1fr) 150px 110px 90px; }
+  .pg .hd > :nth-child(4), .pg .rw > :nth-child(4) { display: none; }
+}
+@media (max-width: 860px) {
+  .ttl p { flex: 1 1 100%; }
+  .fr { margin-left: 0; }
+  #v-ms { width: 100%; }
+  .duo { grid-template-columns: 1fr; gap: 10px; }
+  .gp .hd, .gp .rw, .gp.miss .hd, .gp.miss .rw, .duo .hd, .duo .rw { grid-template-columns: minmax(0, 1fr) 92px 50px; gap: 10px; }
+  .gp .hd > :nth-child(3), .gp .rw > :nth-child(3), .gp .hd > :nth-child(4), .gp .rw > :nth-child(4) { display: none; }
+  .gp .hd > :nth-child(5), .gp .rw > :nth-child(5), .duo .hd > :nth-child(3), .duo .rw > :nth-child(3) { display: flex; }
+  .gp.miss .hd > :nth-child(2), .gp.miss .rw > :nth-child(2) { display: none; }
+  .gp.miss .hd > :nth-child(3), .gp.miss .rw > :nth-child(3) { display: flex; }
+  .shr { display: none; }
+  .fr > div { flex-wrap: wrap; }
+  .as .hd, .as .rw { grid-template-columns: minmax(0, 1fr) 96px 56px; }
+  .as .hd > :nth-child(3), .as .rw > :nth-child(3) { display: flex; }
+  .pg .hd, .pg .rw, .sm .hd, .sm .rw { grid-template-columns: minmax(0, 1fr) 96px; }
+  .pg .hd > :nth-child(2), .pg .rw > :nth-child(2), .sm .hd > :nth-child(2), .sm .rw > :nth-child(2) { display: none; }
+  .pg .hd > :nth-child(3), .pg .rw > :nth-child(3), .sm .hd > :nth-child(3), .sm .rw > :nth-child(3) { display: flex; }
+  .fnd { width: 100%; }
+}
+.dk { height: 34px; padding: 0 13px; border-radius: 9px; background: var(--ink); color: #fff; font-weight: 600; }
+</style>{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/ga4.js' %}" defer></script><script src="{% static 'dash/pages/ai_google.js' %}" defer></script><script src="{% static 'dash/pages/ai_traffic.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="bar" id="bar"></div>
+<div class="ttl"><p>Do assistants name you? See <a style="color:var(--p);font-weight:500" href="{% url 'dash:ai_answers' site.domain %}">AI mentions</a></p></div>
+<section id="g-ai" aria-labelledby="g-h"{% if site.gsc_property %} data-on{% endif %}>
+  <div class="ttl"><h2 id="g-h">Google's AI answers<span class="q" tabindex="0" role="img" aria-label="AI Overviews and AI Mode together. Google gives one number for both and does not share the queries." data-tip="AI Overviews and AI Mode together. Google gives one number for both and does not share the queries.">{% icon "info" %}</span></h2><p id="g-sub">&nbsp;</p><div class="fr" id="g-fr"></div></div>
+  <p class="warn" id="g-wn" hidden></p>
+  <div class="kp four" id="g-kp"></div>
+  <div class="wrap">
+    <section class="card full cc" id="g-cc">
+      <div class="ch">
+        <div class="lg" id="g-lg"></div><span class="sp"></span>
+        <button class="pill ex" type="button" id="g-an">{% icon "plus" %}Add note</button>
+        <div id="g-gr" role="group" aria-label="Group by"></div>
+        <span class="tools"></span>
+      </div>
+      <div class="plot" id="g-plot"></div>
+    </section>
+    <section class="full gp" id="g-pages"></section>
+    <section class="full" id="g-places"></section>
+  </div>
+</section>
+<section id="v-ai" aria-labelledby="v-h"{% if site.ga4_property %} data-on{% endif %}>
+  <div class="ttl"><h2 id="v-h">Visits from AI assistants</h2><p id="sub">&nbsp;</p><div class="fr" id="v-fr"></div><div id="v-ms"><div id="ms" role="group" aria-label="Metrics"></div></div></div>
+  <p class="warn" id="wn" hidden></p>
+  <div class="kp four" id="kp"></div>
+  <div class="wrap" id="wrap">
+    <section class="card full cc" id="cc">
+      <div class="ch">
+        <div class="lg" id="lg"></div><span class="sp"></span>
+        <div id="vw" role="group" aria-label="Chart view"></div>
+        <button class="pill ex" type="button" id="an">{% icon "plus" %}Add note</button>
+        <div id="gr" role="group" aria-label="Group by"></div>
+        <span class="tools"></span>
+      </div>
+      <div class="plot" id="plot"></div>
+    </section>
+    <section class="full" id="who"></section>
+    <section class="full" id="pages"></section>
+    <section id="new"></section>
+    <section id="events"></section>
+  </div>
+</section>
+{% endblock %}

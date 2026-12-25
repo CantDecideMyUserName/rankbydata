@@ -1,0 +1,44 @@
+.ttl:has(> #sub:empty) { display: none; }
+#kp .v .lk { font-size: 14px; }
+#kp .l a:hover { color: var(--p); }
+.blt td { height: 47px; }
+.blt tr:has(.ds) td { height: 60px; }
+.blt .nc { padding-left: 16px !important; }
+.blt .t0 { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.blt .t0 .t { font-weight: 500; }
+.blt a.t:hover { color: var(--p); }
+.blt .ds { padding-left: 0; }
+.blt td.tx .t { display: block; }
+.blt .s0 { display: block; font-size: 13px; line-height: 18px; color: var(--muted); }
+.fx { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--hair); }
+.fx > .t0 { min-width: 0; }
+.fx .a0 { display: flex; align-items: center; gap: 9px; min-width: 0; font-weight: 500; }
+.fx .a0 a:hover { color: var(--p); }
+.fx .n0 { text-align: right; white-space: nowrap; }
+.fx .n0 b { font-weight: 600; }
+.fx p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.fx details { grid-column: 1 / -1; }
+.fx summary { display: inline-flex; align-items: center; gap: 5px; color: var(--p); font-weight: 500; cursor: pointer; list-style: none; }
+.fx summary::-webkit-details-marker { display: none; }
+.fx summary .i { width: 13px; height: 13px; transition: transform .15s; }
+.fx [open] summary .i { transform: rotate(180deg); }
+.fx ul { list-style: none; margin: 6px 0 2px; padding: 0; display: grid; gap: 1px; }
+.fx li { display: flex; align-items: center; gap: 9px; min-width: 0; height: 32px; padding: 0 9px; border-radius: 8px; background: var(--side); }
+.fx li .t { flex: 1; }
+.fx li a:hover { color: var(--p); }
+#wr > * { min-width: 0; }
+.lnh { gap: 8px; }
+.lnh .seg { overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.lnh .seg button { flex: none; }
+.plt { padding: 4px 16px 14px; }
+.lgd { display: flex; gap: 14px; color: var(--muted); font-size: 13px; }
+.lgd i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 3px; background: var(--c); }
+@media (max-width: 640px) {
+  .ch .lgd { order: 3; flex-basis: 100%; }
+  .fx { grid-template-columns: minmax(0, 1fr); }
+  .fx .n0 { text-align: left; }
+}
+@container tl (max-width: 640px) {
+  .blt th.m1 { width: 84px !important; }
+  .gr.blt td.nc { padding-top: 3px; padding-bottom: 3px; }
+}

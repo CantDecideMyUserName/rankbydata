@@ -1,0 +1,12 @@
+[Unit]
+Description=Rank by Data database backup
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@APP_DIR@
+ExecStart=@APP_DIR@/current/deploy/backup.sh
+ReadWritePaths=@BACKUP_DIR@
+Nice=10
+TimeoutStartSec=2h

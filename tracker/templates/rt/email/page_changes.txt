@@ -1,0 +1,18 @@
+{% autoescape off %}{{ subject }}
+{% if own %}{% if tried %}Tried{% else %}Checked{% endif %} {{ when }}.{% if said %} {{ said|capfirst }}.{% endif %}{% else %}Changes on the competitors of {{ domain }}, up to {{ when }}.{% endif %}
+{% for s in sections %}
+
+{{ s.title }}
+{% for r in s.rows %}- {{ r.label }}: {{ r.text }}{% for n in r.notes %}
+  {{ n }}{% endfor %}{% if base %}{% for l in r.links %}
+  {{ l.text }}: {{ l.href }}{% endfor %}{% endif %}
+{% endfor %}{% if s.more %}And {{ s.more }} more.
+{% endif %}{% if s.href %}All broken links: {{ s.href }}
+{% endif %}{% endfor %}{% if more %}
+And {{ more }} more.{% if more_href %} {{ more_href }}{% endif %}
+{% endif %}
+
+You get this because page change emails are on for {{ domain }}. Change it in Alerts or in Account, Emails.{% if settings_href %}
+Alerts: {{ settings_href }}{% endif %}{% if emails_href %}
+Account, Emails: {{ emails_href }}{% endif %}
+{% endautoescape %}

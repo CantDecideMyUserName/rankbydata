@@ -1,0 +1,9 @@
+{% autoescape off %}Confirm your email address
+
+Is {{ email }} the address of the login {{ name }}? Log in and open this link to confirm it:
+{{ url }}
+
+The link works for {{ days }} days.
+
+You get this because someone typed this address in Rank by Data. If it was not you, ignore this email.
+{% endautoescape %}

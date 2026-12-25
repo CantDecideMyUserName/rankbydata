@@ -1,0 +1,126 @@
+.tabs.tb { height: 46px; margin: 0; padding: 0 calc(var(--gut) - 11px); border-bottom: 1px solid var(--line); }
+.tabs.tb small { margin-left: 1px; font-size: 13px; color: var(--faint); font-weight: 500; }
+.tabs.tb a[aria-current] small { color: var(--p); }
+input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--p); flex: none; cursor: pointer; vertical-align: middle; }
+.tw { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.w8 { grid-column: span 8; }
+.w4 { grid-column: span 4; }
+.card.tl { container: tl / inline-size; }
+.card.tl > .bd { border-top: 1px solid var(--hair); }
+.card.tl .cf { border-top: 0; }
+.gr { table-layout: fixed; }
+.gr thead th { position: sticky; top: var(--bar); z-index: 3; padding: 0 16px 0 0; }
+.gr thead th button { white-space: nowrap; }
+.gr thead th .q { vertical-align: -2px; margin-left: 4px; }
+.gr .nc { text-align: left; overflow: hidden; }
+.gr thead .nc { padding-left: 9px; }
+.gr td.w, .gr th.w { padding: 0; text-align: center; }
+.gr tr > :first-child.nc { padding-left: 10px; }
+.gr thead tr > :first-child.nc { padding-left: 19px; }
+.gr tr > .w:first-child { padding-left: 8px; }
+.gr td.x { font-weight: 600; }
+.gr td .dl { margin-left: 6px; display: inline-block; font-weight: 400; }
+.gr td .dl:empty { display: none; }
+.gr .tx { text-align: left; padding-left: 12px; overflow: hidden; }
+.gr td.tx { color: var(--ink-2); }
+.gr .lb { max-width: 100%; }
+.cl0 { display: flex; min-width: 0; }
+.z { color: var(--faint); }
+.ot td { height: 44px; }
+.ot .c4 { width: 118px; }
+.ot tbody tr { cursor: pointer; }
+.tk0 td { height: 56px; }
+.tk0 .nm { width: 100%; height: 28px; }
+.tk0 .ds { display: flex; gap: 5px; min-width: 0; padding-left: 9px; line-height: 18px; font-size: 13px; color: var(--muted); }
+.tk0 .t.ds { display: block; }
+.tk0 td.e, .tk0 th.e { padding-left: 0; padding-right: 14px; color: var(--muted); }
+.tk0 td.e .i { transition: transform .15s; vertical-align: middle; }
+.tk0 tr.on td.e .i { transform: rotate(180deg); }
+.tk0 tr.on td { background: var(--side); border-bottom-color: transparent; }
+.tk0 tr.det, .tk0 tr.det:hover { cursor: default; background: none; }
+.tk0 tr.det > td { height: auto; padding: 0; white-space: normal; text-align: left; border-bottom: 1px solid var(--line); background: #fff; }
+.tk0 .p1 svg { max-width: 108px; margin-left: auto; }
+.str[aria-pressed="true"] { color: var(--p); }
+.str[aria-pressed="true"] path { fill: currentColor; }
+.str .i { width: 15px; height: 15px; }
+.mo0 > summary { display: grid; justify-content: center; }
+.mo0 .pop { min-width: 200px; text-align: left; font-weight: 500; }
+.mo0 .pop .i { color: var(--muted); }
+.gr tr:has(.mo0[open]) td { overflow: visible; }
+.sg .off td:not(:first-child) { opacity: .5; }
+.sg .pill { height: 30px; }
+.sg td:last-child { padding-right: 14px; }
+.bt0, .two0 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--hair); }
+.two0 { border-top: 0; }
+.bt0 > * + *, .two0 > * + * { border-left: 1px solid var(--hair); }
+.bt0 .em { min-height: 90px; }
+.qh { margin: 0; padding: 14px 20px 4px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.qt { table-layout: fixed; }
+.qt thead th { position: static; background: none; height: 32px; }
+.qt th, .qt td { height: 38px; padding: 0 14px 0 0; }
+.qt th:first-child, .qt td:first-child { padding-left: 20px; overflow: hidden; }
+.qt .c4 { width: 96px; }
+.qt tr, .qt tbody tr:hover { cursor: default; background: none; }
+.qt tr:last-child td { border-bottom: 0; }
+.qt a.t { display: block; }
+.qt a.t:hover { color: var(--p); }
+.end0 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--hair); }
+.card.tl .in { width: 200px; }
+.pg { display: flex; gap: 8px; }
+.pg .pill { height: 30px; }
+.ct .lk { margin-left: 6px; }
+.note0 { padding: 6px 2px 0; }
+.note0 h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -.01em; }
+.note0 p { margin: 4px 0 0; max-width: 640px; color: var(--ink-2); }
+.em > span + span { color: var(--faint); max-width: 420px; }
+.fm { grid-template-columns: minmax(0, 1fr); }
+.fm > * { min-width: 0; }
+.fm h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.fm textarea { resize: vertical; }
+.dk { height: 34px; padding: 0 13px; border-radius: 9px; background: var(--ink); color: #fff; font-weight: 600; }
+.toast.un { display: flex; align-items: center; gap: 14px; padding-right: 8px; }
+.toast.un button { height: 28px; padding: 0 10px; border-radius: 7px; background: rgb(255 255 255 / .14); font-weight: 600; }
+.toast.un button:hover { background: rgb(255 255 255 / .24); }
+.toast.un button:focus-visible { outline-color: #fff; }
+@container tl (max-width: 1040px) {
+  .gr .p1 { display: none; }
+}
+@container tl (max-width: 900px) {
+  .bt0, .two0 { grid-template-columns: minmax(0, 1fr); }
+  .bt0 > * + *, .two0 > * + * { border-left: 0; border-top: 1px solid var(--hair); }
+}
+@container tl (max-width: 640px) {
+  .gr .p2 { display: none; }
+  .gr thead th { padding-right: 10px; }
+  .gr th.x { width: 104px !important; }
+  .tk0 th.w { width: 36px !important; }
+  .tk0 th.e { width: 28px !important; }
+  .tk0 td.e { padding-right: 8px; }
+  .tk0 .nm { height: auto; min-height: 28px; padding: 4px 9px; }
+  .tk0 .nm > .t { white-space: normal; overflow-wrap: anywhere; }
+  .tk0 .ds { padding-bottom: 6px; }
+  .tk0 .t.ds { padding-bottom: 0; margin-bottom: 6px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tk0 td.nc { padding: 6px 0 0; }
+  .ot .c4 { width: 84px; }
+  .ot .nm { height: auto; min-height: 30px; padding: 5px 9px; }
+  .ot .nm > .t { white-space: normal; overflow-wrap: anywhere; }
+  .sg th:last-child { width: 84px !important; }
+  .qt .p2 { display: none; }
+  .qt .c4 { width: 82px; }
+  .qh, .todo, .end0, .map { padding-left: 14px; padding-right: 14px; }
+  .qt th:first-child, .qt td:first-child { padding-left: 14px; }
+  .card.tl .in { width: 100%; order: 9; }
+  .card.tl .cf { flex-wrap: wrap; height: auto; padding-top: 8px; padding-bottom: 8px; }
+  .ot .c4:nth-child(3) { width: 58px; }
+}
+@media (max-width: 960px) {
+  .tw > .w8, .tw > .w4 { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  .tabs.tb { padding: 0 4px; }
+}
+@media (max-width: 640px) {
+  .cf .ct { white-space: normal; }
+  .ch > .dd > .pop { left: auto; right: 0; max-width: calc(100vw - 48px); }
+  .ch > #o-r > .pop { left: 0; right: auto; }
+}

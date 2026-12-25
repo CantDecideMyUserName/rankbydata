@@ -1,0 +1,116 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<style>
+.wrap > [hidden], .bar[hidden], .kp[hidden] { display: none !important; }
+.i.lo { width: 16px; height: 16px; flex: none; }
+.lo svg { width: 100%; height: 100%; display: block; }
+.bt .hd, .bt .rw { grid-template-columns: minmax(0, 1.4fr) 110px 70px minmax(150px, 1fr) 84px 170px; }
+.bt .rw { height: 46px; }
+.bt .nm { height: 38px; gap: 9px; }
+.bt h4 { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 4px; padding: 0 9px; font-size: 13.5px; line-height: 20px; font-weight: 600; }
+.bt h4:first-of-type { margin-top: 4px; }
+.bt h4 i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); flex: none; }
+.bt h4 small { font-size: 13px; font-weight: 400; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ok2 { display: inline-flex; color: var(--p); flex: none; }
+.ok2 .i { width: 14px; height: 14px; }
+.sy { flex: none; color: var(--muted); font-size: 12.5px; }
+.cds { display: flex; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--muted); font-size: 13px; }
+.cds b { font-weight: 500; color: var(--ink); }
+.sp0 { height: 28px; }
+.pg2 .hd, .pg2 .rw { grid-template-columns: minmax(0, 1fr) 236px 84px 110px; }
+.pg2.no .hd, .pg2.no .rw { grid-template-columns: minmax(0, 1fr) 236px 84px; }
+.pg2.no .hd > :nth-child(4), .pg2.no .rw > :nth-child(4) { display: none; }
+.wr .hd, .wr .rw { grid-template-columns: minmax(0, 1fr) 170px 236px 84px; }
+.wh { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; }
+.wh > span { display: inline-flex; align-items: center; gap: 4px; }
+.fk { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0 16px 14px; }
+.fk span b { font-weight: 500; }
+.so { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 15px 16px; }
+.so + .so { border-top: 1px solid var(--line); }
+.so > .i { width: 18px; height: 18px; align-self: start; margin-top: 2px; }
+.so h3 { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; line-height: 22px; font-weight: 600; }
+.so p { margin: 0; color: var(--muted); max-width: 780px; }
+.so .acts { display: flex; align-items: center; gap: 8px; }
+.so .acts:empty { display: none; }
+.so .acts .lk { margin: 0; }
+.so ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+.so li { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 3px 0; }
+.so li span:first-child { color: var(--ink); }
+#bad { padding-top: 0; padding-bottom: 16px; }
+#bad:not([hidden]) + .kp[hidden] + .wrap { padding-top: 0; }
+#bad[hidden] { display: none; }
+#bad p { color: var(--ink); }
+.lnk { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.lnk > * { padding: 22px 24px 24px; align-content: start; }
+.lnk > * + * { border-left: 1px solid var(--line); }
+.lnk h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; }
+.lnk ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.lnk li .i { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.lnk ul li { display: flex; gap: 10px; }
+.lnk .st2 > .muted { margin-top: -8px; }
+.lnk ol { margin-top: 4px; max-width: 620px; }
+.tk { display: flex; gap: 8px; width: 100%; }
+.tk .go { flex: none; padding: 0 18px; }
+.st2 ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; }
+.st2 li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 6px 10px; justify-items: start; }
+.st2 li > i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--p2); color: var(--p700); font-size: 12.5px; font-weight: 600; display: grid; place-content: center; }
+.st2 li > :nth-child(n + 3) { grid-column: 2; }
+.st2 li .in { width: 100%; }
+.st2 .rt { display: flex; flex-wrap: wrap; gap: 6px; }
+.st2 .er { background: var(--side); border-radius: 9px; padding: 8px 11px; font-size: 13px; color: var(--ink); }
+.st2 .er:empty { display: none; }
+.st2 h3 { margin: 0; }
+.st2 > p { margin: 0; }
+.ac0 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0; }
+.ac0 .lk { margin: 0; }
+.st2 .muted { font-size: 13px; margin: 0; }
+dialog.sm.w { width: min(600px, calc(100vw - 32px)); }
+.dt3 { padding: 14px 16px 4px; }
+.dt3 h4 { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; }
+.dt3 p { margin: 0; color: var(--muted); }
+.dt3 ul { margin: 0 0 8px; padding: 0; list-style: none; }
+.dt3 li { display: flex; align-items: center; gap: 9px; min-height: 34px; border-bottom: 1px solid var(--hair); min-width: 0; }
+.dt3 li .pt { display: flex; min-width: 0; flex: 1; }
+.dt3 li > b { margin-left: auto; font-weight: 500; flex: none; }
+.dt3 li small { color: var(--muted); font-size: 13px; }
+@media (max-width: 1100px) {
+  .bt .hd, .bt .rw { grid-template-columns: minmax(0, 1.4fr) 100px 60px minmax(130px, 1fr) 84px; }
+  .bt .hd > :nth-child(6), .bt .rw > :nth-child(6) { display: none; }
+}
+@media (max-width: 860px) {
+  .bt .hd, .bt .rw, .pg2 .hd, .pg2 .rw, .pg2.no .hd, .pg2.no .rw { grid-template-columns: minmax(0, 1fr) 92px; }
+  .bt .hd > :nth-child(n + 3), .bt .rw > :nth-child(n + 3) { display: none; }
+  .pg2 .hd > :nth-child(2), .pg2 .rw > :nth-child(2), .pg2 .hd > :nth-child(4), .pg2 .rw > :nth-child(4) { display: none; }
+  .pg2 .hd > :nth-child(3), .pg2 .rw > :nth-child(3) { display: flex; }
+  .wr .hd, .wr .rw { grid-template-columns: minmax(0, 1fr) 146px; }
+  .wr .hd > :nth-child(3), .wr .rw > :nth-child(3), .wr .hd > :nth-child(4), .wr .rw > :nth-child(4) { display: none; }
+  .bt h4 { flex-wrap: wrap; }
+  .bt h4 small { flex: 1 1 100%; white-space: normal; }
+  .so { grid-template-columns: 18px minmax(0, 1fr); }
+  .so .acts { grid-column: 2; margin-top: 8px; flex-wrap: wrap; }
+  .lnk { grid-template-columns: minmax(0, 1fr); }
+  .lnk > * { padding: 18px 16px; }
+  .lnk > * + * { border-left: 0; border-top: 1px solid var(--line); }
+}
+</style>{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/ga4.js' %}" defer></script><script src="{% static 'dash/pages/forms.js' %}" defer></script><script src="{% static 'dash/pages/bots.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="bar" id="bar" hidden><details id="b-r"></details><div id="b-s" role="group" aria-label="Where the numbers come from" hidden></div></div>
+<div class="ttl"><p id="sub">{{ site.domain }}</p></div>
+<p class="warn" id="wn" hidden></p>
+<div class="wrap" id="bad" hidden><section class="card full" role="status"></section></div>
+<div class="kp five" id="kp" hidden></div>
+<div class="wrap" id="wrap">
+  <section class="card full" id="none"><div class="em"></div></section>
+  <section class="card full lnk" id="link" hidden></section>
+  <section class="card full cc" id="cc" hidden>
+    <div class="ch"><div class="lg" id="lg"></div><span class="sp"></span><span class="tools"></span></div>
+    <div class="plot" id="plot"></div>
+  </section>
+  <section class="card full bt" id="who" hidden></section>
+  <section class="card full pg2" id="pages" hidden></section>
+  <section class="card full wr" id="wrong" hidden></section>
+  <section class="card full" id="fake" hidden></section>
+  <section class="card full" id="src" hidden></section>
+</div>
+<input type="file" id="file" aria-label="Server log" hidden>
+{% endblock %}

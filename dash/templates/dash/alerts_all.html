@@ -1,0 +1,4 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}{% include "dash/_alerts_style.html" %}{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/alerts.js' %}" defer></script>{% endblock %}
+{% block content %}{% include "dash/_alerts.html" %}{% endblock %}

@@ -1,0 +1,14 @@
+{% autoescape off %}{{ subject }}
+{{ count|capfirst }}. Each line compares the last 7 days of data with the 7 days before.
+{% for s in sites %}
+
+{{ s.domain }}, {{ s.window }} compared with {{ s.prev_window }}
+{% for l in s.lines %}- {{ l.text }}{% if l.href %}
+  {{ l.href }}{% endif %}
+{% endfor %}{% if s.more %}And {{ s.more }} more.
+{% endif %}{% endfor %}
+
+You get this because drop alerts are on. Change it in Alerts or in Account, Emails.{% if settings_href %}
+Alerts: {{ settings_href }}{% endif %}{% if emails_href %}
+Account, Emails: {{ emails_href }}{% endif %}
+{% endautoescape %}

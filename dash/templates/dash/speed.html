@@ -1,0 +1,57 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<link rel="stylesheet" href="{% static 'dash/pages/improve.css' %}"><style>
+:root { --sg: var(--ic-teal); --sm: color-mix(in srgb, var(--ic-orange) 38%, #fff); --ss: var(--ic-orange); }
+.kp .k { cursor: pointer; text-align: left; } .kp .k:hover { background: var(--side); }
+.kp .k[aria-pressed="true"] .l { color: var(--ink); font-weight: 500; }
+.kp .k .v { flex-wrap: wrap; row-gap: 0; } .kp .k .v .dl.flat { flex: 0 0 100%; margin: 0; }
+.em b { display: block; color: var(--ink); } #cc.full { grid-column: 1 / -1; } #pg .tabs.tb { flex: none; }
+.rt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); font-weight: 400; white-space: nowrap; }
+.rt i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.vb { display: flex; height: 10px; border-radius: 4px; overflow: hidden; gap: 1px; width: 100%; background: var(--track); }
+.vb i { background: var(--c); width: var(--w); }
+.vd { padding: 2px 16px 16px; display: grid; gap: 16px; align-content: start; }
+.vd .m { display: grid; gap: 7px; }
+.vd .m > div:first-child { display: flex; align-items: center; gap: 8px; } .vd .m b { margin-left: auto; font-weight: 600; }
+.vd .m > div:last-child { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.vd > p { margin: 0; color: var(--ink-2); }
+.dv { border-top: 1px solid var(--hair); padding-top: 14px; display: grid; gap: 8px; }
+.dv > div:first-child { color: var(--muted); font-size: 13px; }
+.dv ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+.spg .m1 { width: 96px; } .spg .c3 { width: 108px; } .spg .bb { width: 168px; } .spg .tr { width: 132px; }
+.spg td { height: 48px; } .spg tbody tr { cursor: pointer; }
+.spg td .vb { margin-left: auto; }
+.spg td.r1 { font-variant-numeric: tabular-nums; }
+.spg .rt { color: var(--ink); font-size: 14px; }
+.non { list-style: none; margin: 0; padding: 0 8px 8px; }
+.non li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 42px; padding: 6px 8px; border-bottom: 1px solid var(--hair); }
+.non li:last-child { border-bottom: 0; } .non .muted { font-size: 13px; text-align: right; }
+.exp { margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--hair); color: var(--ink-2); }
+.dgr { display: grid; gap: 0; } .dgr > .m { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 6px 18px; padding: 14px 20px; border-bottom: 1px solid var(--hair); align-items: center; }
+.dgr .n0 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .dgr .n0 b { font-weight: 600; }
+.dgr .n0 strong { font-size: 18px; font-weight: 600; margin-left: auto; }
+.dgr p { margin: 0; grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.dtop { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+@media (max-width: 1100px) { .tw .w8, .tw .w4 { grid-column: 1 / -1; } .spg .tr { display: none; } }
+@media (max-width: 640px) {
+  .kp.five { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .spg .bb, .spg .ip, .spg .cl { display: none; } .spg .m1 { width: 76px; } .spg .c3 { width: 92px; }
+  .spg .nm { height: auto; padding: 5px 0 5px 9px; } .spg .nm .t { white-space: normal; overflow-wrap: anywhere; line-height: 19px; }
+  .card.tl .in.fnd { width: 100%; } .dgr > .m { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
+}
+</style>{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/speed.js' %}" defer></script>{% endblock %}
+{% block cta %}<button class="go" id="cta" type="button" hidden>{% icon "refresh" %}Get data</button>{% endblock %}
+{% block content %}
+<div class="bar" id="sb"><div id="s-dv" role="group" aria-label="Device"></div><span class="sp"></span><span class="muted" id="s-ck"></span></div>
+<div class="ttl"><p id="sub">&nbsp;</p></div>
+<p class="warn" id="wn" hidden></p>
+<div class="kp five" id="kp"></div>
+<div class="wrap tw">
+  <section class="card cc w8" id="cc">
+    <div class="ch"><div class="lg" id="lg"></div><span class="sp"></span><div id="s-vw" role="group" aria-label="View"></div><span class="tools"></span></div>
+    <div class="plot" id="plot"></div>
+  </section>
+  <section class="card w4" id="vd"></section>
+  <section class="card tl full" id="pg"></section>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+[Unit]
+Description=Count AI and search bot visits for Rank by Data every night
+
+[Timer]
+OnCalendar=*-*-* 01:10:00 UTC
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

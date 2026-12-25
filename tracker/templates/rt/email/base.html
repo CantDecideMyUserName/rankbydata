@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% block scheme %}<meta name="color-scheme" content="light">{% endblock %}
+<title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background:#ffffff;color:#1b2430;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;">
+<tr><td align="center" style="padding:24px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#1b2430;">
+{% if preview %}<tr><td style="padding:0 0 16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="n" style="padding:8px 12px;background:#f7f7f8;border:1px solid #ecedef;border-radius:6px;font-size:13px;color:#374151;">Preview. This email was not sent.</td></tr></table></td></tr>{% endif %}
+<tr><td class="t" style="padding:0 0 20px;font-size:13px;font-weight:600;color:#1b2430;">Rank by Data</td></tr>
+{% block body %}{% endblock %}
+<tr><td style="padding:8px 0 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="m b" style="border-top:1px solid #e5e7eb;padding-top:16px;font-size:12px;line-height:1.5;color:#6b7280;">{% block footer %}You get this because {{ reason }} is on. Change it in {% include "rt/email/_where.html" %}{% endblock %}</td></tr></table></td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

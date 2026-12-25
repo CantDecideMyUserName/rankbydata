@@ -1,0 +1,5 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}{% include "dash/_alerts_style.html" %}{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/alerts.js' %}" defer></script>{% if site %}<script src="{% static 'dash/pages/uptime.js' %}" defer></script>{% endif %}{% endblock %}
+{% block cta %}<button class="go" id="cta" type="button" hidden>{% icon "alert" %}Turn on alerts</button>{% endblock %}
+{% block content %}{% include "dash/_alerts.html" %}{% if site %}{% include "dash/_uptime.html" %}{% endif %}{% endblock %}

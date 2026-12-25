@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Rank by Data hourly cleanup
+
+[Timer]
+OnCalendar=*-*-* *:20:00 UTC
+Persistent=true
+RandomizedDelaySec=2m
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,19 @@
+{% load static %}<!doctype html>
+<html lang="en" data-look="{{ look }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>{% if words %}No report{% else %}Link not found{% endif %}</title>
+  <link rel="stylesheet" href="{% static 'dash/theme.css' %}">
+  <link rel="stylesheet" href="{% static 'dash/kit.css' %}">
+  <style>
+    body { min-height: 100dvh; display: grid; place-items: center; }
+    main { padding: 24px; text-align: center; }
+    h1 { margin: 0 0 4px; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -.015em; }
+    p { margin: 0; color: var(--muted); }
+  </style>
+</head>
+<body><main><h1>{% if words %}No report{% else %}This link does not work{% endif %}</h1><p>{{ words|default:"Ask for a new one." }}</p></main></body>
+</html>

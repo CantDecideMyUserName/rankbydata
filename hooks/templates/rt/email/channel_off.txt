@@ -1,0 +1,9 @@
+{% autoescape off %}Alerts to {{ name }} are switched off
+
+We could not deliver alerts to {{ kind }} ({{ name }}). Last reason: {{ why }}
+
+Check the address, then switch it on again under Account, Slack and webhooks.{% if href %}
+{{ href }}{% endif %}
+
+You get this because alerts were set to go to {{ name }}.
+{% endautoescape %}

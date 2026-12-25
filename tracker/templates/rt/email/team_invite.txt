@@ -1,0 +1,13 @@
+{% autoescape off %}Join {{ team }} on Rank by Data
+
+{{ by }} invited you as {{ role }}. You can {{ can|lower }}.
+
+Sites: {% if sites is None %}all of their sites, and the ones they add later{% else %}{{ sites|slice:":10"|join:", " }}{% if sites|length > 10 %} and more{% endif %}{% endif %}
+
+Join the team:
+{{ url }}
+
+The link works once, for {{ days }} days, and only for {{ email }}.
+
+You get this because {{ by }} typed your email in Rank by Data. If you do not know them, ignore this email.
+{% endautoescape %}

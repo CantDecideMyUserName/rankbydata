@@ -1,0 +1,10 @@
+{% autoescape off %}{{ subject }}
+
+{% for l in lines %}{{ l }}
+{% endfor %}{% if href %}
+See it in Alerts: {{ href }}
+{% endif %}
+You get this because emails about site checks are on for {{ domain }}. Change it in Alerts or in Account, Emails.{% if settings_href %}
+Alerts: {{ settings_href }}{% endif %}{% if emails_href %}
+Account, Emails: {{ emails_href }}{% endif %}
+{% endautoescape %}

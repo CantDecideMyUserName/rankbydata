@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Rank by Data settings</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="options.css">
+<script type="module" src="options.js"></script>
+</head>
+<body>
+<header><img src="icons/logo.svg" alt=""><strong>Rank by Data</strong></header>
+<main>
+  <h1>Connect Chrome to your account</h1>
+  <form id="form">
+    <div id="how"></div>
+    <div class="fr">
+      <label for="address">Address</label>
+      <input class="in" id="address" spellcheck="false" autocomplete="off">
+      <p class="hint">Where your Rank by Data runs, like https://rank.example.com/dashboard.</p>
+    </div>
+    <div class="fr">
+      <strong>What is sent</strong>
+      <p class="hint">Chrome keeps your list of sites and compares it with the page you click the icon on. Rank by Data gets the address of that page only when it is on one of your sites, and the notes you save.</p>
+    </div>
+    <p class="say" id="say" role="status" hidden></p>
+    <div class="ft"><button class="go" type="submit" id="save">Save and connect</button><button class="pill" type="button" id="off" hidden>Disconnect</button></div>
+  </form>
+  <section id="sites" hidden></section>
+</main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{% load static %}<!doctype html>
+<html lang="en-GB" data-look="{{ look }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}{% endblock %} | Rank by Data</title>
+  <link rel="icon" type="image/svg+xml" href="{% static look_icon %}">
+  <link rel="preload" href="{% static 'dash/fonts/InstrumentSans-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'dash/theme.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/auth.css' %}">
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="{% url 'rt:sites' %}"><img src="{% static look_icon %}" alt="" width="24" height="24">Rank by Data</a>
+  <div class="bar-end">{% block bar %}{% endblock %}</div>
+</header>
+<main class="stage">
+  <div class="col">
+    {% for message in messages %}<div class="note" role="status">{% include "accounts/_mark.html" with name=message.level_tag %}<span>{{ message }}</span></div>{% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+<script src="{% static 'accounts/auth.js' %}" defer></script>
+</body>
+</html>

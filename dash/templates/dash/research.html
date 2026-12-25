@@ -1,0 +1,10 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<link rel="stylesheet" href="{% static 'dash/pages/improve.css' %}"><link rel="stylesheet" href="{% static 'dash/pages/data.css' %}"><link rel="stylesheet" href="{% static 'dash/pages/research.css' %}">{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/data_ask.js' %}" defer></script><script src="{% static 'dash/pages/research.js' %}" defer></script>{% endblock %}
+{% block content %}
+<nav class="tabs tb" id="tb" aria-label="Keyword research"></nav>
+<form class="bar rq" id="rf" autocomplete="off"></form>
+<div class="ttl"><p id="sub"></p></div>
+<p class="warn" id="wn" hidden></p>
+<div class="wrap" id="wr"></div>
+{% endblock %}

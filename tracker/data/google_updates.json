@@ -1,0 +1,371 @@
+[
+ {
+  "external_id": "WLxcJyC6jMWMfryxsKMc",
+  "name": "November 2026 core update",
+  "kind": "core",
+  "start": "2026-11-10",
+  "end": null,
+  "url": "https://status.search.google.com/incidents/WLxcJyC6jMWMfryxsKMc",
+  "description": "Released the November 2026 core update, which applies globally and to all languages. The rollout may take up to 2 weeks to complete."
+ },
+ {
+  "external_id": "XhUDXP7A67iHCD2kmbVu",
+  "name": "September 2026 spam update",
+  "kind": "spam",
+  "start": "2026-09-24",
+  "end": "2026-10-08",
+  "url": "https://status.search.google.com/incidents/XhUDXP7A67iHCD2kmbVu",
+  "description": "The rollout was complete as of October 8, 2026."
+ },
+ {
+  "external_id": "LEubPCm2octf2uMqCFKE",
+  "name": "August 2026 spam update",
+  "kind": "spam",
+  "start": "2026-08-18",
+  "end": "2026-08-21",
+  "url": "https://status.search.google.com/incidents/LEubPCm2octf2uMqCFKE",
+  "description": "The rollout was complete as of August 21, 2026."
+ },
+ {
+  "external_id": "YUX1peHev5a4fkxLDiUQ",
+  "name": "June 2026 spam update",
+  "kind": "spam",
+  "start": "2026-06-24",
+  "end": "2026-06-26",
+  "url": "https://status.search.google.com/incidents/YUX1peHev5a4fkxLDiUQ",
+  "description": "The rollout was complete as of June 26, 2026."
+ },
+ {
+  "external_id": "wdAXJk6LRRihEjpzEeWE",
+  "name": "May 2026 core update",
+  "kind": "core",
+  "start": "2026-05-21",
+  "end": "2026-06-02",
+  "url": "https://status.search.google.com/incidents/wdAXJk6LRRihEjpzEeWE",
+  "description": "The rollout was complete as of June 2, 2026."
+ },
+ {
+  "external_id": "7eTbAa2jWdToLkraZj5y",
+  "name": "March 2026 core update",
+  "kind": "core",
+  "start": "2026-03-27",
+  "end": "2026-04-08",
+  "url": "https://status.search.google.com/incidents/7eTbAa2jWdToLkraZj5y",
+  "description": "The rollout was complete as of April 8, 2026."
+ },
+ {
+  "external_id": "VbnSXAH4SmEcxPtx4YSD",
+  "name": "March 2026 spam update",
+  "kind": "spam",
+  "start": "2026-03-24",
+  "end": "2026-03-25",
+  "url": "https://status.search.google.com/incidents/VbnSXAH4SmEcxPtx4YSD",
+  "description": "The rollout was complete as of March 25, 2026."
+ },
+ {
+  "external_id": "mYbNTqV1ytDc2fA8hUz4",
+  "name": "February 2026 Discover update",
+  "kind": "other",
+  "start": "2026-02-05",
+  "end": "2026-02-27",
+  "url": "https://status.search.google.com/incidents/mYbNTqV1ytDc2fA8hUz4",
+  "description": "The rollout was complete as of February 27, 2026."
+ },
+ {
+  "external_id": "DsirqJ1gpPRgVQeccPRv",
+  "name": "December 2025 core update",
+  "kind": "core",
+  "start": "2025-12-11",
+  "end": "2025-12-29",
+  "url": "https://status.search.google.com/incidents/DsirqJ1gpPRgVQeccPRv",
+  "description": "The rollout was complete as of December 29, 2025."
+ },
+ {
+  "external_id": "a7Aainy6E9rZsmfq82xt",
+  "name": "August 2025 spam update",
+  "kind": "spam",
+  "start": "2025-08-26",
+  "end": "2025-09-22",
+  "url": "https://status.search.google.com/incidents/a7Aainy6E9rZsmfq82xt",
+  "description": ""
+ },
+ {
+  "external_id": "riq1AuqETW46NfBCe5NT",
+  "name": "June 2025 core update",
+  "kind": "core",
+  "start": "2025-06-30",
+  "end": "2025-07-17",
+  "url": "https://status.search.google.com/incidents/riq1AuqETW46NfBCe5NT",
+  "description": ""
+ },
+ {
+  "external_id": "zpmwuSwifjDjfrVdaZUx",
+  "name": "March 2025 core update",
+  "kind": "core",
+  "start": "2025-03-13",
+  "end": "2025-03-27",
+  "url": "https://status.search.google.com/incidents/zpmwuSwifjDjfrVdaZUx",
+  "description": ""
+ },
+ {
+  "external_id": "UUq2WSouY7PhSm8zvtD1",
+  "name": "December 2024 spam update",
+  "kind": "spam",
+  "start": "2024-12-19",
+  "end": "2024-12-26",
+  "url": "https://status.search.google.com/incidents/UUq2WSouY7PhSm8zvtD1",
+  "description": ""
+ },
+ {
+  "external_id": "V9nDKuo6nWKh2ThBALgA",
+  "name": "December 2024 core update",
+  "kind": "core",
+  "start": "2024-12-12",
+  "end": "2024-12-18",
+  "url": "https://status.search.google.com/incidents/V9nDKuo6nWKh2ThBALgA",
+  "description": ""
+ },
+ {
+  "external_id": "G7rp11wqTaTGn6JjiPF3",
+  "name": "November 2024 core update",
+  "kind": "core",
+  "start": "2024-11-11",
+  "end": "2024-12-05",
+  "url": "https://status.search.google.com/incidents/G7rp11wqTaTGn6JjiPF3",
+  "description": ""
+ },
+ {
+  "external_id": "42XCLGtpuCZkzqe4dc6S",
+  "name": "Ranking is experiencing an ongoing issue.",
+  "kind": "other",
+  "start": "2024-08-15",
+  "end": "2024-08-19",
+  "url": "https://status.search.google.com/incidents/42XCLGtpuCZkzqe4dc6S",
+  "description": ""
+ },
+ {
+  "external_id": "gVx6b2o78zke7GrMidGy",
+  "name": "August 2024 core update",
+  "kind": "core",
+  "start": "2024-08-15",
+  "end": "2024-09-03",
+  "url": "https://status.search.google.com/incidents/gVx6b2o78zke7GrMidGy",
+  "description": ""
+ },
+ {
+  "external_id": "QdUeCQx3LRVbzQ3E7FiD",
+  "name": "June 2024 spam update",
+  "kind": "spam",
+  "start": "2024-06-20",
+  "end": "2024-06-27",
+  "url": "https://status.search.google.com/incidents/QdUeCQx3LRVbzQ3E7FiD",
+  "description": ""
+ },
+ {
+  "external_id": "iXz2PJfodvyjaVUeqxZE",
+  "name": "March 2024 spam update",
+  "kind": "spam",
+  "start": "2024-03-05",
+  "end": "2024-03-20",
+  "url": "https://status.search.google.com/incidents/iXz2PJfodvyjaVUeqxZE",
+  "description": ""
+ },
+ {
+  "external_id": "1jW2F89qC2NxJBWGiKxE",
+  "name": "March 2024 core update",
+  "kind": "core",
+  "start": "2024-03-05",
+  "end": "2024-04-19",
+  "url": "https://status.search.google.com/incidents/1jW2F89qC2NxJBWGiKxE",
+  "description": ""
+ },
+ {
+  "external_id": "VqRTcmyQCwfpuYeaVNfn",
+  "name": "November 2023 reviews update",
+  "kind": "other",
+  "start": "2023-11-08",
+  "end": "2023-12-07",
+  "url": "https://status.search.google.com/incidents/VqRTcmyQCwfpuYeaVNfn",
+  "description": ""
+ },
+ {
+  "external_id": "WtY1CQgfqrr2cjxKbyUk",
+  "name": "November 2023 core update",
+  "kind": "core",
+  "start": "2023-11-02",
+  "end": "2023-11-28",
+  "url": "https://status.search.google.com/incidents/WtY1CQgfqrr2cjxKbyUk",
+  "description": ""
+ },
+ {
+  "external_id": "VKyoS53ULWzSp8BoDxqk",
+  "name": "October 2023 core update",
+  "kind": "core",
+  "start": "2023-10-05",
+  "end": "2023-10-19",
+  "url": "https://status.search.google.com/incidents/VKyoS53ULWzSp8BoDxqk",
+  "description": ""
+ },
+ {
+  "external_id": "fCUAy6TvbDMkkLAGcwkj",
+  "name": "Ranking is experiencing an ongoing issue",
+  "kind": "other",
+  "start": "2023-10-05",
+  "end": "2023-10-31",
+  "url": "https://status.search.google.com/incidents/fCUAy6TvbDMkkLAGcwkj",
+  "description": ""
+ },
+ {
+  "external_id": "NzcEhGMDhbQEdXCS35xL",
+  "name": "October 2023 spam update",
+  "kind": "spam",
+  "start": "2023-10-04",
+  "end": "2023-10-20",
+  "url": "https://status.search.google.com/incidents/NzcEhGMDhbQEdXCS35xL",
+  "description": ""
+ },
+ {
+  "external_id": "53diuQvcEsgzqXTPBb8p",
+  "name": "September 2023 helpful content update",
+  "kind": "other",
+  "start": "2023-09-14",
+  "end": "2023-09-27",
+  "url": "https://status.search.google.com/incidents/53diuQvcEsgzqXTPBb8p",
+  "description": ""
+ },
+ {
+  "external_id": "nBtYtBeex4GYBbdDS2LX",
+  "name": "August 2023 core update",
+  "kind": "core",
+  "start": "2023-08-22",
+  "end": "2023-09-07",
+  "url": "https://status.search.google.com/incidents/nBtYtBeex4GYBbdDS2LX",
+  "description": ""
+ },
+ {
+  "external_id": "5XRfC46rorevFt8yN8iR",
+  "name": "April 2023 reviews update",
+  "kind": "other",
+  "start": "2023-04-12",
+  "end": "2023-04-25",
+  "url": "https://status.search.google.com/incidents/5XRfC46rorevFt8yN8iR",
+  "description": ""
+ },
+ {
+  "external_id": "Cou8Tr74r7EXNthuEsaG",
+  "name": "March 2023 core update",
+  "kind": "core",
+  "start": "2023-03-15",
+  "end": "2023-03-28",
+  "url": "https://status.search.google.com/incidents/Cou8Tr74r7EXNthuEsaG",
+  "description": ""
+ },
+ {
+  "external_id": "NDjZ11MEUJb5i62hy5aN",
+  "name": "February 2023 product reviews update",
+  "kind": "other",
+  "start": "2023-02-21",
+  "end": "2023-03-07",
+  "url": "https://status.search.google.com/incidents/NDjZ11MEUJb5i62hy5aN",
+  "description": ""
+ },
+ {
+  "external_id": "CxXUEK28vCKqkNocPhKR",
+  "name": "December 2022 link spam update",
+  "kind": "spam",
+  "start": "2022-12-14",
+  "end": "2023-01-12",
+  "url": "https://status.search.google.com/incidents/CxXUEK28vCKqkNocPhKR",
+  "description": ""
+ },
+ {
+  "external_id": "XMdX5PmbMvKW4fv3CRvn",
+  "name": "December 2022 helpful content update",
+  "kind": "other",
+  "start": "2022-12-05",
+  "end": "2023-01-12",
+  "url": "https://status.search.google.com/incidents/XMdX5PmbMvKW4fv3CRvn",
+  "description": ""
+ },
+ {
+  "external_id": "SAeYuxVSo39HHotQNXHr",
+  "name": "October 2022 spam update",
+  "kind": "spam",
+  "start": "2022-10-19",
+  "end": "2022-10-21",
+  "url": "https://status.search.google.com/incidents/SAeYuxVSo39HHotQNXHr",
+  "description": ""
+ },
+ {
+  "external_id": "ZYwuBXDhkwaoop2V5epM",
+  "name": "September 2022 product reviews update",
+  "kind": "other",
+  "start": "2022-09-20",
+  "end": "2022-09-26",
+  "url": "https://status.search.google.com/incidents/ZYwuBXDhkwaoop2V5epM",
+  "description": ""
+ },
+ {
+  "external_id": "Y2Cg5k2xLJvfNqR58kEt",
+  "name": "September 2022 core update",
+  "kind": "core",
+  "start": "2022-09-12",
+  "end": "2022-09-26",
+  "url": "https://status.search.google.com/incidents/Y2Cg5k2xLJvfNqR58kEt",
+  "description": ""
+ },
+ {
+  "external_id": "sbKc4YSptrSxcUZFDKwU",
+  "name": "August 2022 helpful content update",
+  "kind": "other",
+  "start": "2022-08-25",
+  "end": "2022-09-09",
+  "url": "https://status.search.google.com/incidents/sbKc4YSptrSxcUZFDKwU",
+  "description": ""
+ },
+ {
+  "external_id": "Xiid524od7fpCak86sNS",
+  "name": "July 2022 product reviews update",
+  "kind": "other",
+  "start": "2022-07-27",
+  "end": "2022-08-02",
+  "url": "https://status.search.google.com/incidents/Xiid524od7fpCak86sNS",
+  "description": ""
+ },
+ {
+  "external_id": "GHwLLtDS64a7nDng8xhD",
+  "name": "May 2022 core update",
+  "kind": "core",
+  "start": "2022-05-25",
+  "end": "2022-06-09",
+  "url": "https://status.search.google.com/incidents/GHwLLtDS64a7nDng8xhD",
+  "description": ""
+ },
+ {
+  "external_id": "iYWoNu4QXRsQUrzxrbLv",
+  "name": "March 2022 product reviews update",
+  "kind": "other",
+  "start": "2022-03-23",
+  "end": "2022-04-06",
+  "url": "https://status.search.google.com/incidents/iYWoNu4QXRsQUrzxrbLv",
+  "description": ""
+ },
+ {
+  "external_id": "zDCQR5mxLU3ZrQeQvwqN",
+  "name": "Page experience update for desktop",
+  "kind": "other",
+  "start": "2022-02-22",
+  "end": "2022-03-03",
+  "url": "https://status.search.google.com/incidents/zDCQR5mxLU3ZrQeQvwqN",
+  "description": ""
+ },
+ {
+  "external_id": "hgwP7ei5H1uKbYSeZrBZ",
+  "name": "December 2021 product reviews update",
+  "kind": "other",
+  "start": "2021-12-01",
+  "end": "2021-12-21",
+  "url": "https://status.search.google.com/incidents/hgwP7ei5H1uKbYSeZrBZ",
+  "description": ""
+ }
+]

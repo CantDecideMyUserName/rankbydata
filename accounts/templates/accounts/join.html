@@ -1,0 +1,36 @@
+{% extends "accounts/base.html" %}
+{% block title %}Join a team{% endblock %}
+{% block bar %}{% if user.is_authenticated %}<a class="btn" href="{% url 'rt:sites' %}">Your sites</a>{% else %}<a class="btn" href="{% url 'rt:login' %}">Log in</a>{% endif %}{% endblock %}
+{% block content %}
+{% if invite %}
+<div class="card">
+  <h1>Join {{ team }}</h1>
+  <p class="lead">You are invited as {{ role }}. Use the email this invite was sent to, <b>{{ to }}</b>.</p>
+  <div class="pair">
+    <a class="btn go" href="{% url 'rt:login' %}">Log in</a>
+  </div>
+</div>
+<p class="after">No account yet? Ask the person who runs this server to make one. Then set this email under Account, Emails, and open the link again.</p>
+{% else %}
+<div id="link" data-start="none">
+  <section data-state="invite" hidden>
+    <div class="card">
+      <h1>Join the team</h1>
+      <p class="lead">Press the button to open your invite.</p>
+      <form method="post" class="stack" data-busy="Opening">{% csrf_token %}
+        <input type="hidden" name="token" value="">
+        <button class="btn go full" type="submit">Continue</button>
+      </form>
+    </div>
+  </section>
+  <section data-state="none">
+    <div class="card">
+      <h1>{% if problem %}This invite does not work{% else %}Open the link from your email{% endif %}</h1>
+      <p class="lead">{% if problem %}{{ problem }}{% else %}This page needs the full link from your invite.{% endif %}</p>
+      {% if wrong_login %}<form class="stack" method="post" action="{% url 'rt:logout' %}">{% csrf_token %}<button class="btn" type="submit">Log out</button></form>{% endif %}
+    </div>
+  </section>
+  <noscript><p class="lead">Turn on JavaScript, then open the link from your email again.</p></noscript>
+</div>
+{% endif %}
+{% endblock %}

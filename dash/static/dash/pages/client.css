@@ -1,0 +1,26 @@
+/* pages a client opens */
+.main { margin: 0 auto; max-width: 1320px; }
+.top { display: flex; align-items: center; gap: 11px; min-height: 64px; padding: 10px var(--gut); border-bottom: 1px solid var(--line); }
+.top .fav { width: 26px; height: 26px; border-radius: 7px; }
+.top h1 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -.015em; }
+.who0 { display: flex; align-items: center; min-width: 0; flex: none; max-width: 45%; }
+.who0 img { display: block; width: auto; height: auto; max-width: 190px; max-height: 38px; }
+.who0 strong { font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -.015em; }
+.cut { width: 1px; height: 26px; margin: 0 5px; background: var(--ring); flex: none; }
+.fl0 { display: flex; gap: 6px; margin-left: auto; }
+.end0 { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; margin: 0 var(--gut); padding: 16px 0 28px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.end0 strong { font-weight: 600; color: var(--ink-2); }
+html[data-own] { --go: var(--b); --go2: var(--b); }
+html[data-own] .go { color: var(--on); }
+html[data-own] .go:hover { filter: brightness(.94); }
+html[data-own] body:not(.embed) .main { border-top: 4px solid var(--b); }
+@media (max-width: 860px) {
+  .top { padding: 9px 14px; min-height: 56px; }
+  .who0 img { max-width: 120px; max-height: 32px; }
+  .who0 strong, .top h1 { font-size: 16px; }
+  .cut { margin: 0; }
+  .ttl { flex-wrap: nowrap; }
+  .fl0 .pill { padding: 0 10px; }
+  .fl0 .pill .i { display: none; }
+  .end0 { margin: 0 12px; }
+}

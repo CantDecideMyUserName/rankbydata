@@ -1,0 +1,115 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<style>
+#on > [hidden], #off[hidden], #on[hidden], #kp[hidden], #bar[hidden], .ch > [hidden], .cf[hidden] { display: none !important; }
+.dot { width: 9px; height: 9px; border-radius: 3px; background: var(--c); flex: none; }
+.lg button { white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 9px; border-radius: 8px; background: var(--side); font-size: 13px; font-weight: 500; }
+.lg button:hover { background: var(--soft); }
+.lg button[aria-pressed="false"] { background: none; color: var(--muted); text-decoration: line-through; }
+.lg button[aria-pressed="false"] .dot { background: var(--line); }
+.k .v .muted { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.spl { padding: 4px 16px 16px; }
+.sbar { display: flex; gap: 3px; height: 44px; }
+.sbar i { min-width: 5px; border-radius: 4px; }
+.sbar i:first-child { border-radius: 10px 4px 4px 10px; }
+.sbar i:last-child { border-radius: 4px 10px 10px 4px; }
+.skey { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 12px -8px 0; }
+.skey button { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 9px; border-radius: 8px; }
+.skey button:hover { background: var(--side); }
+.skey b { font-weight: 600; }
+.snote { margin: 10px 0 0; font-size: 13px; }
+.rs { list-style: none; margin: 0; padding: 0 16px; }
+.rs li { display: grid; grid-template-columns: 240px minmax(0, 1fr) auto; gap: 6px 24px; align-items: center; padding: 14px 0; border-top: 1px solid var(--hair); }
+.rn, .rm { display: grid; gap: 2px; }
+.rm > :last-child { font-style: italic; }
+.rn b { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+.rn .muted { font-size: 13px; padding-left: 18px; }
+.rm > :first-child { color: var(--muted); }
+#why h4 { margin: 6px 16px 10px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.mv { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 54px; padding: 6px 8px; border-radius: 8px; }
+.mv:hover { background: var(--side); }
+.mv .lb { justify-self: start; }
+.mv b { display: flex; min-width: 0; font-weight: 500; }
+.mv .muted { font-size: 13px; }
+#mv .em, #sm .em { min-height: 96px; }
+.tb .l { text-align: left; }
+.tb td.pg { max-width: 0; width: 36%; }
+.tb td.pg > div { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.tb td.pg .i { width: 14px; height: 14px; }
+.tb td.pg [data-tip] { display: inline-flex; }
+.nb { font-weight: 500; min-width: 0; display: flex; }
+.sx { display: inline-flex; align-items: center; gap: 8px; }
+.mst.sx { display: none; }
+.tb thead th button { height: 34px; }
+.tb th:last-child, .tb td:last-child { padding-right: 16px; }
+.tb .ac0 { width: 40px; padding-right: 8px; }
+.tb .ac0 .dd { display: inline-block; }
+.pt { flex-wrap: wrap; }
+.pt .in { width: 220px; }
+.sm1 td { height: 44px !important; }
+.sm1 tbody tr { cursor: default; }
+.sm1 tbody tr:hover { background: none; }
+.tb tbody tr:last-child td { border-bottom: 0; }
+.tl { list-style: none; margin: 0; padding: 4px 20px 24px; }
+.tl li { position: relative; padding: 14px 0 6px 22px; }
+.tl li::before { content: ""; position: absolute; left: 4px; top: 32px; bottom: -16px; width: 1px; background: var(--line); }
+.tl li:last-child::before { display: none; }
+.tl .dot { position: absolute; left: 0; top: 20px; }
+.tl b { font-weight: 600; }
+.tl p { margin: 1px 0 8px; color: var(--muted); font-size: 13px; }
+.tl dl { margin: 0; display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 6px 12px; font-size: 13px; }
+.tl dt { color: var(--muted); }
+.tl dd { margin: 0; overflow-wrap: anywhere; }
+.sb { padding: 14px 20px 0; color: var(--muted); font-size: 13px; }
+.db .ac { padding: 14px 20px 4px; }
+.db h4 { margin: 18px 20px 0; font-size: 14px; font-weight: 600; }
+.todo { margin: 14px 20px 0; padding: 12px 14px; border-radius: 10px; background: var(--p3); }
+.todo b { font-weight: 600; }
+.todo p { margin: 4px 0 0; }
+#off[hidden] + .wrap { padding-top: 16px; }
+.em b { display: block; color: var(--ink); }
+/* same as forms.css */
+.tb .rt { display: inline-flex; vertical-align: middle; }
+.swt { display: block; appearance: none; width: 36px; height: 20px; margin: 0; border-radius: 10px; background: #D5D7DC; position: relative; cursor: pointer; flex: none; transition: background .15s; }
+.swt::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.swt:checked { background: var(--p); }
+.swt:checked::after { transform: translateX(16px); }
+.swt:disabled { opacity: .5; cursor: default; }
+.fm h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.fm .er { color: var(--ink); background: var(--side); border-radius: 9px; padding: 8px 11px; font-size: 13px; overflow-wrap: anywhere; }
+.fm .er:empty { display: none; }
+@media (max-width: 960px) { .md { display: none; } }
+@media (max-width: 860px) {
+  #lg { gap: 5px; }
+  #lg button { padding: 0 7px; gap: 5px; }
+  .pt .in { width: 100%; order: 9; }
+  .pt .sp { flex-basis: 100%; }
+  .tb td.pg { width: 76%; }
+  #pg .tb td { height: 56px; }
+  .mst.sx { display: inline-flex; color: var(--muted); font-size: 13px; }
+  .rs li { grid-template-columns: minmax(0, 1fr); }
+  .rs .pill { justify-self: start; margin-top: 4px; }
+  .rm { padding-left: 18px; }
+  .rs .pill { margin-left: 18px; }
+  .skey button { flex: 1 1 100%; }
+  .skey .muted { margin-left: auto; }
+}
+</style>{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/forms.js' %}" defer></script><script src="{% static 'dash/pages/indexing.js' %}" defer></script><script src="{% static 'dash/pages/indexnow.js' %}" defer></script>{% endblock %}
+{% block content %}{% with long=site.index_days.count %}
+<div class="bar" id="bar"{% if long < 7 %} hidden{% endif %}><details id="b-date"></details></div>
+<div class="ttl"><p id="sub">{{ site.domain }}</p></div>
+<p class="warn" id="wn" hidden></p>
+<div class="kp four" id="kp"></div>
+<div class="wrap" id="off" hidden></div>
+<div class="wrap" id="on">
+  <section class="card full{% if long > 6 %} cc{% endif %}" id="cc">
+    <div class="ch"><h3 id="cc-t"{% if long > 6 %} hidden{% endif %}>Where your pages stand</h3><div class="lg" id="lg" role="group" aria-label="Show on the chart" hidden></div><span class="sp"></span><span class="tools"></span></div>
+    <div class="plot" id="plot"></div>
+  </section>
+  <section class="card full" id="why"><div class="ch"><h3>Why pages are not on Google</h3></div><div class="bd"></div><div class="cf"><span class="ct"></span></div></section>
+  <section class="card" id="mv"><div class="ch"><h3>Came in and dropped out</h3><span class="sp"></span><div id="mvs" role="group" aria-label="Changes to show"></div></div><div class="bd"></div><div class="cf"></div></section>
+  <section class="card" id="sm"><div class="ch"><h3>Sitemaps</h3><span class="sp"></span><button class="pill" type="button" id="sm-r">{% icon "refresh" %}Read again</button><button class="pill" type="button" id="sm-a">{% icon "plus" %}Add sitemaps</button></div><div class="bd"></div><div class="cf"><span class="ct"></span></div></section>
+  <section class="card full" id="pg"><div class="ch pt"><h3>Pages</h3><span class="muted" id="pn"></span><span class="sp"></span><input class="in" id="pgq" type="search" placeholder="Search pages" aria-label="Search pages" autocomplete="off"><details id="p-st"></details><details id="p-f"></details><button class="lk" type="button" id="p-x" style="margin:0" hidden>Clear</button></div><div class="bd"></div><div class="cf"></div></section>
+</div>
+{% include "dash/_indexnow.html" %}
+{% endwith %}{% endblock %}

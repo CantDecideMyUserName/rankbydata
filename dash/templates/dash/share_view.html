@@ -1,0 +1,62 @@
+{% load static dash %}<!doctype html>
+<html lang="en" class="noside" data-look="{{ look }}"{% if client.on %} data-own{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>{% if portal %}{{ site.name }}, {{ portal.name }}{% else %}{{ site.name }}, search results{% endif %}</title>
+  <link rel="icon" href="{{ icon }}">
+  <link rel="preload" href="{% static 'dash/fonts/InstrumentSans-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'dash/theme.css' %}">
+  <link rel="stylesheet" href="{% static 'dash/kit.css' %}">
+  {% include "dash/_client_look.html" %}
+  <style>
+    #to { margin-left: auto; color: var(--muted); white-space: nowrap; }
+    .crumb { display: none; }
+    #fs, hr:has(+ #fs) { display: none; }
+    .fixed #b-date, .fixed #b-cmp { display: none; }
+    .bar:not(:has(> :not([hidden], .sp, .chips:empty))) { display: none; }
+    .bar:empty:has(~ .kp:empty, ~ .kp .sk) { display: flex; min-height: 53px; }
+    .wrap:empty { display: none; }
+    #sub { flex: 1; min-width: 0; }
+    .fl0 { display: flex; gap: 6px; margin-left: auto; }
+    .wrap > .card:last-child:nth-child(even) { grid-column: 1 / -1; }
+    @media (max-width: 860px) {
+      .bar .pop { top: 120px; }
+      .embed .bar .pop { top: 56px; }
+    }
+  </style>
+  <script src="{% static 'dash/kit/icons.js' %}" defer></script>
+  <script src="{% static 'dash/kit/core.js' %}" defer></script>
+  <script src="{% static 'dash/kit/charts.js' %}" defer></script>
+  <script src="{% static 'dash/kit/bar.js' %}" defer></script>
+  <script src="{% static 'dash/kit/cards.js' %}" defer></script>
+  <script src="{% static 'dash/pages/sheet.js' %}" defer></script>
+  <script src="{% static 'dash/pages/client.js' %}" defer></script>
+  <script src="{% static 'dash/pages/share_view.js' %}" defer></script>
+</head>
+<body class="{% if embed %}embed{% endif %}{% if boot.fixed %} fixed{% endif %}">
+<main class="main" id="main">
+  {% if not embed %}<header class="top">
+    {% if client.on %}<span class="who0">{% if client.logo_w %}<img src="{{ logo }}?v={{ client.version }}" alt="{{ client.name }}" width="{{ client.logo_w }}" height="{{ client.logo_h }}">{% else %}<strong class="t">{{ client.name }}</strong>{% endif %}</span><span class="cut" aria-hidden="true"></span>{% endif %}
+    {% if back %}<a class="ib" id="back" href="{{ back }}" aria-label="All sites" data-tip="All sites">{% icon "cards" %}</a>{% endif %}
+    <span class="fav" data-f="{{ site.domain|first }}"><img src="{{ icon }}" alt=""></span>
+    <h1 class="t">{{ site.name }}</h1>{% if site.name != site.domain %}<span class="muted t hs">{{ site.domain }}</span>{% endif %}
+    <span id="to"></span>
+  </header>{% endif %}
+  <div class="bar" id="bar"></div>
+  <div class="ttl"><p id="sub">&nbsp;</p><span class="fl0">{% for name, url in files %}<a class="pill" href="{{ url }}" data-file download>{% icon "download" %}{{ name }}</a>{% endfor %}</span></div>
+  <p class="warn" id="wn" hidden></p>
+  <div class="kp four" id="kp"></div>
+  <div class="wrap" id="cards">
+    <section class="card full cc" id="cc">
+      <div class="ch"><div class="lg" id="lg"></div><span class="sp"></span><div id="gr" role="group" aria-label="Group by"></div></div>
+      <div class="plot" id="plot"></div>
+    </section>
+  </div>
+  {% if client.on and not embed %}<footer class="end0"><strong>{{ client.name }}</strong>{% if client.footer %}<span>{{ client.footer }}</span>{% endif %}</footer>{% endif %}
+</main>
+{{ boot|json_script:"boot" }}
+</body>
+</html>

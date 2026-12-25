@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Rank by Data Google, Bing, Analytics and Clarity sync
+
+[Timer]
+OnCalendar=*-*-* 02/6:30:00 UTC
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

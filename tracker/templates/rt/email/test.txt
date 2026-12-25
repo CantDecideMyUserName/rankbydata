@@ -1,0 +1,8 @@
+{% autoescape off %}Email works
+
+This is a test from Rank by Data. Drop alerts and the weekly indexing report will reach you at {{ address }}.
+
+You asked for this test email in Alerts or in Account, Emails.{% if settings_href %}
+Alerts: {{ settings_href }}{% endif %}{% if emails_href %}
+Account, Emails: {{ emails_href }}{% endif %}
+{% endautoescape %}

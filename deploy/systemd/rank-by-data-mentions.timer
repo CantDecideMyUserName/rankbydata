@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Rank by Data AI mentions
+
+[Timer]
+OnCalendar=*-*-* 09:30:00 UTC
+Persistent=true
+RandomizedDelaySec=5m
+
+[Install]
+WantedBy=timers.target

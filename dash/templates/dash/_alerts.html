@@ -1,0 +1,11 @@
+{% load dash %}
+<div class="ttl"><p id="sub">{% if site %}Drops in clicks and positions, and pages that change or break{% else %}Drops in clicks and positions, and pages that change or break, on all sites{% endif %}</p>{% if site %}<div id="fresh">&nbsp;</div>{% endif %}</div>
+<div class="warn" id="wn" hidden></div>
+<div class="kp five" id="kp"></div>
+<div class="wrap" id="wrap">
+  <section class="card full" id="now"></section>
+  <section class="card full" id="pgs"{% if not site %} hidden{% endif %}></section>
+  <section class="card full" id="rec" hidden></section>
+  {% if not site %}<section class="card full" id="sites"></section>{% endif %}
+  <section class="card full" id="mail"></section>
+</div>

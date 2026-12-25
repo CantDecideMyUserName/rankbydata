@@ -1,0 +1,12 @@
+[Unit]
+Description=Rank by Data AI mentions
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@APP_DIR@/current
+ExecStart=@APP_DIR@/current/.venv/bin/python manage.py ask_ai_answers
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=10h

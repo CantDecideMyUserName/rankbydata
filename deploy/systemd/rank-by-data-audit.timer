@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Rank by Data site audit
+
+[Timer]
+OnCalendar=*-*-* *:15,45:00 UTC
+Persistent=true
+RandomizedDelaySec=2m
+
+[Install]
+WantedBy=timers.target

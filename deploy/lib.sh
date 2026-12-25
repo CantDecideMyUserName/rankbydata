@@ -1,0 +1,76 @@
+# shellcheck shell=bash
+CONFIG_DIR=${RBD_CONFIG:-/etc/rank-by-data}
+KEYS="DOMAIN APP_USER APP_DIR BACKUP_DIR LOG_DIR DB_NAME DB_USER DB_PORT APP_PORT WEB_WORKERS WEB_THREADS WEB_MEMORY JOB_MEMORY CONFIG_DIR"
+
+say() { printf '==> %s\n' "$*"; }
+die() { printf 'STOPPED: %s\n' "$*" >&2; exit 1; }
+
+# root runs only what root alone can change
+root_only() {
+  local dir=$1 bad
+  bad=$(find "$dir" \( ! -user 0 -o ! -type l \( -perm -020 -o -perm -002 \) \) -print -quit)
+  while [ -z "$bad" ] && [ "$dir" != / ]; do
+    dir=$(dirname "$dir")
+    bad=$(find "$dir" -maxdepth 0 \( ! -user 0 -o -perm -020 -o -perm -002 \))
+  done
+  [ -z "$bad" ] || die "Others than root can change $bad. Run root's own copy, see https://rankbydata.com/how-to-run-yourself"
+}
+
+load_settings() {
+  local k
+  [ -r "$CONFIG_DIR/settings.env" ] || die "$CONFIG_DIR/settings.env is missing. Copy settings.example.env there."
+  # an older settings.env lacks these
+  # shellcheck disable=SC2034
+  WEB_MEMORY=2000M JOB_MEMORY=2000M SHARED_SERVER=0 DB_PORT=5432
+  # shellcheck disable=SC1091
+  . "$CONFIG_DIR/settings.env"
+  for k in $KEYS REPO_URL BRANCH KEEP_RELEASES BACKUP_DAYS; do
+    [ -n "${!k:-}" ] || die "$k is empty in $CONFIG_DIR/settings.env"
+  done
+  # these end up in root owned files
+  for k in $KEYS; do
+    [[ ${!k} =~ ^[A-Za-z0-9._/-]+$ ]] || die "$k has a character that is not allowed"
+    [[ $k != *_MEMORY || ${!k} =~ ^[1-9][0-9]*[MG]$ ]] || die "$k must look like 2000M"
+    [[ $k != *_PORT || ${!k} =~ ^[1-9][0-9]+$ ]] || die "$k must be a number"
+  done
+  # psql and createdb read it
+  export PGPORT=$DB_PORT
+  JOURNAL=journalctl
+  # shellcheck disable=SC2034
+  ! shared || JOURNAL="journalctl --namespace=rank-by-data"
+}
+
+shared() { [ "$SHARED_SERVER" = 1 ]; }
+
+# one value from app.env, never sourced
+app_env() { sed -n "s/^$1=//p" "$CONFIG_DIR/app.env" | tail -n 1; }
+
+render() {
+  local text k
+  text=$(cat "$1")
+  for k in $KEYS ${2:-}; do text=${text//"@$k@"/"${!k}"}; done
+  [[ $text =~ @[A-Z_]+@ ]] && die "$1 still has ${BASH_REMATCH[0]}"
+  printf '%s\n' "$text"
+}
+
+use_app_database() {
+  PGHOST=$(app_env DB_HOST) PGPORT=$(app_env DB_PORT) PGUSER=$(app_env DB_USER)
+  PGPASSWORD=$(app_env DB_PASSWORD) PGDATABASE=$(app_env DB_NAME)
+  export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
+}
+
+answers() {
+  local head=(-H "Host: $DOMAIN" -H "X-Forwarded-Proto: https")
+  curl -fsS -m 10 -o /dev/null "${head[@]}" "http://127.0.0.1:$APP_PORT/dashboard/healthz/" &&
+    curl -fsS -m 10 -o /dev/null "${head[@]}" "http://127.0.0.1:$APP_PORT/dashboard/login/"
+}
+
+wait_until_up() {
+  local n
+  for n in $(seq 1 "${HEALTH_TRIES:-20}"); do
+    if answers 2>/dev/null; then return 0; fi
+    sleep "${HEALTH_WAIT:-2}"
+  done
+  say "No good answer after $n tries"
+  return 1
+}

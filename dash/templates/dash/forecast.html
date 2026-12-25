@@ -1,0 +1,72 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<link rel="stylesheet" href="{% static 'dash/pages/improve.css' %}"><style>
+.fcf { padding: 10px 16px 11px; line-height: 19px; }
+.lg i.bn { width: 14px; height: 10px; border-radius: 3px; opacity: .22; }
+.lg i.ds { width: 14px; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--c); }
+.mt { table-layout: fixed; }
+.mt th, .mt td { height: 44px; padding-right: 16px; }
+.mt tbody tr, .mt tbody tr:hover, .wi tbody tr, .wi tbody tr:hover { cursor: default; background: none; }
+.mt tr:last-child td { border-bottom: 0; }
+.mt td.x { font-weight: 600; }
+.mt .r { color: var(--muted); }
+.mt .c { width: 92px; } .mt .rg { width: 190px; }
+#months .bd { container-type: inline-size; }
+@container (max-width: 600px) { .mt .ot { display: none; } .mt .c { width: 92px; } .mt .rg { width: 156px; } }
+.ck { display: grid; gap: 14px; padding: 4px 16px 16px; align-content: start; }
+.ck p { margin: 0; color: var(--ink-2); }
+.cb { display: grid; gap: 10px; }
+.cb > div { display: grid; grid-template-columns: 138px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 34px; }
+.cb .b { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.cb .b i { height: 26px; border-radius: 6px; background: var(--c); min-width: 3px; flex: 0 1 auto; width: var(--w); }
+.cb b { font-weight: 600; } .cb .b .muted { font-size: 13px; }
+.wf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); border-top: 1px solid var(--hair); flex: 1; }
+.wf > div { min-width: 0; }
+.wf > div + div { border-left: 1px solid var(--hair); }
+.wc { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 4px 16px 14px; }
+.wc .po { display: inline-flex; align-items: center; gap: 10px; }
+.wc .seg button { min-width: 30px; padding: 0 6px; }
+.wk { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--hair); }
+.wk > div { padding: 12px 16px 13px; } .wk > div + div { border-left: 1px solid var(--hair); }
+.wk .l { color: var(--muted); } .wk strong { font-size: 22px; line-height: 30px; font-weight: 600; letter-spacing: -.02em; }
+.wi { table-layout: fixed; }
+.wi th, .wi td { height: 38px; padding-right: 16px; }
+.wi th:first-child, .wi td:first-child { overflow: hidden; }
+.wi a { display: block; } .wi a:hover { color: var(--p); }
+.wi .c { width: 98px; }
+.wi tr:last-child td { border-bottom: 0; }
+.ra { padding: 14px 16px 16px; }
+.ra h4 { margin: 0 0 12px; font-size: 14px; line-height: 20px; font-weight: 600; display: flex; gap: 6px; align-items: center; }
+.ra ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.ra li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 52px; gap: 8px; align-items: center; height: 24px; color: var(--muted); font-size: 13px; }
+.ra li span { height: 18px; border-radius: 5px; background: var(--p160); width: var(--w); min-width: 3px; }
+.ra li.on { color: var(--ink); font-weight: 600; } .ra li.on span { background: var(--p); }
+.ra li b { font-weight: inherit; text-align: right; }
+.pk { display: grid; max-height: 320px; overflow: auto; margin: 0 -8px; }
+.pk button { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 4px 8px; border-radius: 8px; min-width: 0; }
+.pk button:hover { background: var(--p3); } .pk .muted { margin-left: auto; flex: none; font-size: 13px; }
+@media (max-width: 1180px) { .wf { grid-template-columns: minmax(0, 1fr); } .wf > div + div { border-left: 0; border-top: 1px solid var(--hair); } }
+@media (max-width: 640px) {
+  .mt .hs { display: none; } .mt .c { width: 74px; } .mt .rg { width: 124px; } .mt th, .mt td { padding-right: 12px; }
+  .cb > div { grid-template-columns: 96px minmax(0, 1fr); }
+  .cb .b .muted { display: none; }
+  .wc .po { flex-wrap: wrap; } .wi .p2 { display: none; } .wi .c { width: 74px; }
+  .wi a.t { white-space: normal; overflow-wrap: anywhere; padding: 6px 0; line-height: 18px; }
+  .wk > div { padding: 10px 12px; } .wk strong { font-size: 18px; }
+}
+</style>{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/forecast.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="bar" id="fb"><details id="f-of"></details><div id="f-ah" role="group" aria-label="How far ahead"></div><span class="sp"></span><div id="f-ms" role="group" aria-label="Metric"></div></div>
+<div class="ttl"><p id="sub">&nbsp;</p><div id="fresh">&nbsp;</div></div>
+<div class="kp four" id="kp"></div>
+<div class="wrap">
+  <section class="card full cc" id="cc">
+    <div class="ch"><div class="lg" id="lg"></div><span class="sp"></span><span class="tools"></span></div>
+    <div class="plot" id="plot"></div>
+    <div class="cf fcf" id="how" hidden></div>
+  </section>
+  <section id="months"></section>
+  <section id="check"></section>
+  <section class="card tl full" id="wi"></section>
+</div>
+{% endblock %}

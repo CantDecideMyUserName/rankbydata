@@ -1,0 +1,36 @@
+{% load static %}<!doctype html>
+<html lang="en" data-look="{{ look }}"{% if client.on %} data-own{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Report emails</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'dash/theme.css' %}">
+  <link rel="stylesheet" href="{% static 'dash/kit.css' %}">
+  {% include "dash/_client_look.html" %}
+  <style>
+    body { min-height: 100dvh; display: grid; place-items: center; background: var(--side); }
+    html[data-own] body { border-top: 4px solid var(--b); }
+    main { width: min(420px, calc(100vw - 32px)); padding: 28px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+    .who0 { max-width: none; margin-bottom: 20px; }
+    h1 { margin: 0 0 6px; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -.015em; }
+    p { margin: 0 0 18px; color: var(--muted); overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<main>
+  {% if client.on %}<div class="who0">{% if picture %}<img src="{{ picture }}" alt="{{ client.name }}" width="{{ client.logo_w }}" height="{{ client.logo_h }}">{% else %}<strong>{{ client.name }}</strong>{% endif %}</div>{% endif %}
+  {% if reader.stopped_at %}<h1>The emails are stopped</h1>
+  <p>{{ reader.email }} gets no more reports about {{ site.name }}.</p>
+  <form method="post"><input type="hidden" name="again" value="1"><button class="pill">Get them again</button></form>
+  {% elif done %}<h1>You get the reports again</h1>
+  <p>Reports about {{ site.name }} go to {{ reader.email }}.</p>
+  <form method="post"><button class="pill">Stop these emails</button></form>
+  {% else %}<h1>Stop these emails?</h1>
+  <p>Reports about {{ site.name }} go to {{ reader.email }}.</p>
+  <form method="post"><button class="go">Stop these emails</button></form>{% endif %}
+</main>
+</body>
+</html>

@@ -1,0 +1,97 @@
+{% extends "dash/base.html" %}{% load static dash %}
+{% block head %}<style>
+.bar[hidden], .kp[hidden], .wrap [hidden] { display: none !important; }
+.cn { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr) minmax(0, 1fr); }
+.cn > * { padding: 22px 24px 24px; }
+.cn > * + * { border-left: 1px solid var(--line); }
+.cn h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; }
+.cn .fm { align-content: start; gap: 16px; }
+.cn .go { justify-self: start; padding: 0 18px; }
+.cn .in { height: 34px; }
+.cn .er { margin: 0; color: var(--ink); font-weight: 500; font-size: 13px; }
+.cn dl { margin: 14px 0 20px; display: grid; gap: 14px; }
+.cn dt { font-weight: 500; }
+.cn dd { margin: 2px 0 0; color: var(--muted); }
+.cn ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.cn li { display: flex; gap: 10px; }
+.cn li .i { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.card.st { flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 10px 10px 16px; min-height: 0; }
+.st > .i > svg { color: var(--p); }
+.pb .rw, .pb .hd { grid-template-columns: minmax(0, 1fr) 130px 100px 200px; }
+.pb .rw { height: 52px; }
+.pb .nm { height: 44px; }
+.tri .rw, .tri .hd { grid-template-columns: minmax(0, 1fr) 54px 74px; column-gap: 8px; }
+.pb .rw[aria-pressed="true"] { background: var(--side); }
+.pb .nm .i { width: 18px; height: 18px; }
+.pb .nm b { font-weight: 500; display: block; line-height: 18px; }
+.pb .nm small { display: block; font-size: 13px; line-height: 16px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg td:first-child { max-width: 0; width: 44%; }
+.pg td button { display: flex; width: 100%; min-width: 0; text-align: left; }
+.pg tr[data-i] { cursor: pointer; }
+.pg tr[data-i]:hover { background: var(--side); }
+.tri { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 960px) {
+  .cn { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cn .fm { grid-row: span 2; }
+  .cn > ul, .cn > div:last-child { border-top: 1px solid var(--line); }
+  .tri { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .cn { grid-template-columns: minmax(0, 1fr); }
+  .cn .fm { grid-row: auto; }
+  .cn > * { padding: 18px 16px; }
+  .cn > * + * { border-left: 0; border-top: 1px solid var(--line); }
+  .pb .rw, .pb .hd { grid-template-columns: minmax(0, 1fr) 96px; }
+  .pb .rw > :nth-child(n + 3), .pb .hd > :nth-child(n + 3) { display: none; }
+  .pg td:first-child { width: 58%; }
+  .pg .seg button { padding: 0 7px; }
+  .tri .rw, .tri .hd { grid-template-columns: minmax(0, 1fr) 84px; }
+  #cc .lg { flex: 1 1 0; width: auto; }
+  #cc .ch { flex-wrap: nowrap; }
+  .tri { gap: 12px; }
+}
+.dk { height: 34px; padding: 0 13px; border-radius: 9px; background: var(--ink); color: #fff; font-weight: 600; }
+</style>{% endblock %}
+{% block js %}<script src="{% static 'dash/pages/ga4.js' %}" defer></script><script src="{% static 'dash/pages/clarity.js' %}" defer></script>{% endblock %}
+{% block content %}{% with has=site.clarity_days.exists %}
+<div class="bar" id="bar"{% if not has %} hidden{% endif %}><details id="b-r"></details></div>
+<div class="ttl"><h1>{{ title }}</h1><p id="sub">{{ site.domain }}</p></div>
+<div class="kp five" id="kp"{% if not has %} hidden{% endif %}></div>{% endwith %}
+<div class="wrap" id="wrap">
+  <section class="card full cn" id="cn" hidden>
+    <form class="fm" id="cf" autocomplete="off" novalidate>
+      <h2>Connect Microsoft Clarity</h2>
+      <label>Project ID<input class="in" name="project" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
+      <label>API token<input class="in" name="token" type="password" autocomplete="off" spellcheck="false"></label>
+      <p class="er" id="er" role="alert" hidden></p>
+      <button class="go">Connect</button>
+    </form>
+    <div>
+      <h2>Where to find them</h2>
+      <dl>
+        <div><dt>Project ID</dt><dd>In the address of your Clarity project, after /view/</dd></div>
+        <div><dt>API token</dt><dd>In Clarity: Settings, Data Export, Generate new API token. Only project admins can make one.</dd></div>
+      </dl>
+      <a class="pill" target="_blank" rel="noopener" href="https://clarity.microsoft.com/projects">{% icon "external" %}Open Clarity</a>
+    </div>
+    <div>
+      <h2>What you get</h2>
+      <ul>
+        <li>{% icon "clicks" %}<span>Rage clicks, dead clicks and quick backs for every page</span></li>
+        <li>{% icon "chevronUpDown" %}<span>How far people scroll and how long they stay</span></li>
+        <li>{% icon "alert" %}<span>Script errors and clicks that caused one</span></li>
+        <li>{% icon "users" %}<span>Devices, countries and sources</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="card full st" id="st" hidden></section>
+  <section class="card full cc" id="cc" hidden>
+    <div class="ch"><div class="lg" id="lg"></div><span class="sp"></span><span class="tools"></span></div>
+    <div class="plot" id="plot"></div>
+  </section>
+  <section class="card full pb" id="pb" hidden></section>
+  <section class="card full pg" id="pg" hidden></section>
+  <div class="tri" id="tri" hidden><section class="card" id="devices"></section><section class="card" id="countries"></section><section class="card" id="sources"></section></div>
+  <section class="card full" id="none" hidden></section>
+</div>
+{% endblock %}

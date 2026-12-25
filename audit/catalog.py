@@ -1,0 +1,136 @@
+from dataclasses import dataclass
+
+from .models import CRITICAL, IMPORTANT, MINOR
+
+
+@dataclass(frozen=True)
+class Check:
+    kind: str
+    title: str
+    level: str
+    why: str
+    fix: str
+    # unseen pages: one step lower
+    seen: bool = True
+    # what the page list shows
+    shows: str = "Found"
+
+
+CHECKS = [
+    Check("noindex_clicks", "Pages with clicks that tell Google to leave them out", CRITICAL,
+          "The page says noindex, so Google drops it and its clicks end.",
+          "Take the noindex rule out of the page, or out of the X-Robots-Tag header.", False),
+    Check("blocked", "Pages shown in Google that robots.txt blocks", CRITICAL,
+          "Google cannot read the page any more, so it loses its description and then its place.",
+          "Change the line in robots.txt that covers this address.", False),
+    Check("server_error", "Pages that answer with a server error", CRITICAL,
+          "Visitors get an error, and Google drops pages that keep failing.",
+          "Open the page and look in your server's error log for the same minute.", False),
+    Check("canonical_broken", "Canonical points to a page that is gone", CRITICAL,
+          "The page tells Google to show another address, and that address does not work.",
+          "Point the canonical to the page's own address, or to one that works.", False, "Canonical"),
+    Check("canonical_moved", "Canonical points to an address that redirects", IMPORTANT,
+          "Google gets two different answers about which address to show.",
+          "Put the last address in the canonical, the one that opens without a redirect.", True, "Canonical"),
+    Check("canonical_away", "Canonical points to another page", IMPORTANT,
+          "The page asks Google to show the other page and leave this one out. That is right for copies only.",
+          "If this page should be found by itself, point the canonical to its own address.", True, "Canonical"),
+    Check("ai_search", "Search bots that robots.txt keeps out", IMPORTANT,
+          "These bots find pages for AI search and answers. A site they may not read cannot be shown as a source there.",
+          "Give them their own lines in robots.txt with Allow: /. If you keep them out on purpose, ignore this.", False,
+          "Kept out"),
+    Check("noindex_sitemap", "Pages in the sitemap that tell Google to leave them out", IMPORTANT,
+          "The sitemap asks for the page to be shown and the page asks for the opposite.",
+          "Take the page out of the sitemap, or take the noindex rule out of the page.", False),
+    Check("sitemap_gone", "Pages in the sitemap that do not work", IMPORTANT,
+          "Google spends its visits on addresses that fail, and trusts the sitemap less.",
+          "Take the address out of the sitemap, or bring the page back.", False),
+    Check("sitemap_blocked", "Pages in the sitemap that robots.txt blocks", IMPORTANT,
+          "The sitemap sends Google to a page it is not allowed to read.",
+          "Allow the page in robots.txt, or take it out of the sitemap.", False),
+    Check("sitemap_moved", "Pages in the sitemap that redirect", MINOR,
+          "A sitemap should list the last address, so Google does not take a detour.",
+          "Put the last address in the sitemap.", False, "Goes to"),
+    Check("sitemap_missing", "Pages with clicks that are not in the sitemap", MINOR,
+          "Google finds changes to these pages later than it could.",
+          "Add the page to the sitemap.", False),
+    Check("redirect_loop", "Links that redirect in a circle", IMPORTANT,
+          "Nobody can open the address, neither visitors nor Google.",
+          "Find the two rules that send visitors back and forth, and remove one.", False),
+    Check("redirect_chain", "Links that redirect more than once", MINOR,
+          "Each step costs time, and Google can stop before the end.",
+          "Link to the last address, and make the first redirect go straight there.", False),
+    Check("orphan", "Pages no other page links to", IMPORTANT,
+          "Visitors cannot reach the page from your site, and Google treats it as unimportant.",
+          "Add a link to it from a page about a close subject.", False),
+    Check("title_none", "Pages without a title", IMPORTANT,
+          "The title is the blue line in Google. Without one, Google makes something up.",
+          "Write a title of 30 to 60 characters that says what the page is for."),
+    Check("title_same", "The same title on several pages", IMPORTANT,
+          "Google and visitors cannot tell the pages apart, so they compete with each other.",
+          "Give each page its own title, or join the pages if they do the same job.", True, "Title"),
+    Check("title_long", "Titles too long for Google", MINOR,
+          "Google cuts the end off, so the last words are not seen.",
+          "Bring it under 60 characters, with the important words first.", True, "Title"),
+    Check("title_short", "Very short titles", MINOR,
+          "There is room for the words people search for.",
+          "Say what the page offers, in 30 to 60 characters.", True, "Title"),
+    Check("description_none", "Pages without a description", MINOR,
+          "Google picks a piece of the page by itself, often a poor one.",
+          "Write one or two sentences, 70 to 155 characters, that give a reason to click."),
+    Check("description_same", "The same description on several pages", MINOR,
+          "The text under the title does not say what is different about each page.",
+          "Write one for each page, starting with the pages people see most.", True, "Description"),
+    Check("description_long", "Descriptions too long for Google", MINOR,
+          "Google cuts the end off, so the last words are not seen.",
+          "Bring it under 155 characters.", True, "Description"),
+    Check("description_short", "Very short descriptions", MINOR,
+          "There is room for a reason to click.",
+          "Use 70 to 155 characters.", True, "Description"),
+    Check("h1_none", "Pages without a main heading", IMPORTANT,
+          "The main heading (H1) tells visitors and Google what the page is about.",
+          "Make the visible name of the page its H1, as text and not only as a picture."),
+    Check("h1_many", "Pages with several main headings", MINOR,
+          "Google copes with it, but the subject of the page is less clear.",
+          "Keep one H1 and turn the others into H2.", True, "Main headings"),
+    Check("empty", "Pages with almost no text until a script runs", IMPORTANT,
+          "Pages are read the way simple robots do. Google reads the rest later, most AI assistants never do.",
+          "Send the text with the page from the server.", True, "Text"),
+    Check("thin", "Pages with very little text", IMPORTANT,
+          "A page with little on it seldom answers a search.",
+          "Add what a visitor would ask next, join it with another page, or leave it out of Google.", True, "Text"),
+    Check("alike", "Pages that are nearly the same", IMPORTANT,
+          "Google shows one of them and leaves out the others.",
+          "Join them into one page, or write what is different on each.", True, "Nearly the same as"),
+    Check("schema_broken", "Structured data that cannot be read", IMPORTANT,
+          "Google skips the whole block, so the page loses its extra lines in the results.",
+          "Look for a missing comma, bracket or quote in the JSON-LD block.", True),
+    Check("schema_fields", "Structured data without a field Google requires", IMPORTANT,
+          "Google shows no rich result until the field is there.",
+          "Add the field if you have the true value. Never make up a rating or a review.", True, "Missing"),
+    Check("hreflang", "Language versions that do not link back", IMPORTANT,
+          "Google ignores a language link unless both pages name each other.",
+          "List every version, the page itself too, on all of them.", True, "Does not link back"),
+    Check("canonical_none", "Pages without a canonical address", MINOR,
+          "When the same page opens at two addresses, Google chooses which one to show.",
+          "Add a canonical link with the page's own address."),
+    Check("alt_none", "Pictures without a text", MINOR,
+          "People who cannot see the picture, and Google Images, do not know what it shows.",
+          "Describe the picture in a few words. A picture that is only decoration may stay without.", True, "Pictures"),
+    Check("http_links", "Old http links on https pages", MINOR,
+          "The link takes an extra step, and browsers hide or block http pictures.",
+          "Write https in the address.", True, "Addresses"),
+]
+BY_KIND = {c.kind: c for c in CHECKS}
+ORDER = {CRITICAL: 0, IMPORTANT: 1, MINOR: 2}
+LOWER = {CRITICAL: IMPORTANT, IMPORTANT: MINOR, MINOR: MINOR}
+
+SKIPPED = {
+    "sitemap": "Your sitemap is not read yet. Turn on indexing checks in Indexing.",
+    "sitemap_failed": "Your sitemap could not be read last time.",
+    "clicks": "This needs Google clicks. Connect Search Console first.",
+    "fields": "Read at the next check of your pages.",
+    "links": "This shows when the links of all pages are read.",
+    "robots": "Your robots.txt is read at the next check of your pages.",
+    "robots_failed": "Your robots.txt could not be read last time.",
+}

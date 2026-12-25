@@ -1,0 +1,50 @@
+/* brand colours, picked by LOOK in config/settings.py */
+[data-look="purple"] {
+  --p900: #581C87; --p800: #6B21A8; --p750: #7820C4; --p700: #7E22CE; --p: #9333EA; --p500: #A855F7;
+  --p400: #C084FC; --p300: #D8B4FE; --p250: #DDC3F8; --p200: #E4D3F7; --p180: #E9D8FB; --p160: #EADDF9;
+  --p-grey: #E9E3F1; --p100: #EFE7F8; --p2: #F3E8FF; --p3: #FAF5FF;
+}
+[data-look="blue"] {
+  --p900: #14307F; --p800: #1A3C9E; --p750: #1A43B8; --p700: #1A43B8; --p: #1D4FD8; --p500: #4F7DF0;
+  --p400: #86A8F7; --p300: #B7CBFB; --p250: #BCD0FB; --p200: #D0DDFA; --p180: #D5E1FC; --p160: #DCE6FB;
+  --p-grey: #E1E6F0; --p100: #E4EBF9; --p2: #E6EDFE; --p3: #F5F8FF;
+}
+:root {
+  --go: #009966; --go2: #007F56;
+  --ink: #1B1D22; --ink-2: #262B36; --muted: #3F4655; --faint: #565E6E; --dis: #737B8C; --off: #C9CCD2;
+  --line: #ECEDEF; --hair: #F0F1F3; --ring: #E6E7EA; --track: #F0F1F3; --side: #F7F7F8; --soft: #F1F1F3; --tip: #1B1D22;
+  --ic-blue: #1D4FD8; --ic-violet: #B4238F; --ic-orange: #E06A00; --ic-teal: #12A08C; --ic-amber: #8A6A00; --ic-pink: #D6336C; --ic-iris: #7A3FF2; --ic-red: #D92D20; --ic-gold: #C98A00;
+  --font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* opens tight word gaps */
+  --font-ws: 0.06em;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/InstrumentSans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/InstrumentSans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/InstrumentSans-Italic-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/InstrumentSans-Italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}

@@ -1,0 +1,14 @@
+{% autoescape off %}{{ by }} gave you a task on {{ domain }}
+
+{{ title }}
+{% if about %}About: {{ about }}
+{% endif %}{% if due %}Due: {{ due }}
+{% endif %}{% if note %}
+{{ note }}
+{% endif %}
+Open the task:
+{{ url }}
+
+Change which emails you get:
+{{ emails_href }}
+{% endautoescape %}

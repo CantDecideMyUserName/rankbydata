@@ -1,0 +1,12 @@
+[Unit]
+Description=Rank by Data drop alerts
+After=network-online.target postgresql.service rank-by-data-sync.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@APP_DIR@/current
+ExecStart=@APP_DIR@/current/.venv/bin/python manage.py check_alerts
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h

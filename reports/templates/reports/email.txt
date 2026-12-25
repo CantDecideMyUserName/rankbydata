@@ -1,0 +1,20 @@
+{% autoescape off %}{% if test %}This is a test. Only you got it.
+
+{% endif %}{{ site.name }}
+{{ dates }}{% if before %}, compared with {{ before }}{% endif %}
+{% if message %}
+{{ message }}
+{% endif %}
+{% for n in numbers %}{{ n.label }}: {{ n.value }}{% if n.said %} ({{ n.said }}){% endif %}
+{% empty %}No data in these dates
+{% endfor %}{% for l in lists %}
+{{ l.title }}, clicks
+{% for r in l.rows %}{{ r.name }}: {{ r.clicks }}{% if r.said %} ({{ r.said }}){% endif %}
+{% endfor %}{% endfor %}
+See the full report: {{ open_url }}
+{% if attach %}The PDF is attached. {% endif %}Data to {{ through }}.
+
+{{ maker }}{% if look.on and look.footer %}
+{{ look.footer }}{% endif %}{% if stop_url %}
+Stop these emails: {{ stop_url }}{% endif %}
+{% endautoescape %}

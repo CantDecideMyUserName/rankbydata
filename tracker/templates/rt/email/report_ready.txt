@@ -1,0 +1,9 @@
+{% autoescape off %}{{ name }}
+
+The report for {{ dates }} {% if reminder %}is still waiting{% else %}is ready{% endif %}{% for e in first %}. It goes to {{ e }}{% if more %} and {{ more }} more{% endif %}{% endfor %}.
+Read it, add a note, then send it or skip it. Without an answer by {{ until }} it is not sent.
+
+Read the report: {{ page }}
+
+You get this because "Wait for my OK" is on for this report. Change it in Share with client, Emails.
+{% endautoescape %}

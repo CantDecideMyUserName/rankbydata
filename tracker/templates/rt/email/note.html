@@ -1,0 +1,6 @@
+{% extends "rt/email/base.html" %}
+{% block body %}
+<tr><td style="padding:0 0 8px;font-size:20px;line-height:1.3;font-weight:600;">{{ subject }}</td></tr>
+<tr><td style="padding:0 0 20px;font-size:14px;color:#374151;">{{ message }}</td></tr>
+{% endblock %}
+{% block footer %}Change what you get in {% include "rt/email/_where.html" %}{% endblock %}

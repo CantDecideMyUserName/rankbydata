@@ -1,0 +1,38 @@
+{% load static dash %}<!doctype html>
+<html lang="en" data-look="{{ look }}"{% if client.on %} data-own{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Password</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'dash/theme.css' %}">
+  <link rel="stylesheet" href="{% static 'dash/kit.css' %}">
+  {% include "dash/_client_look.html" %}
+  <style>
+    body { min-height: 100dvh; display: grid; place-items: center; background: var(--side); }
+    html[data-own] body { border-top: 4px solid var(--b); }
+    main { width: min(380px, calc(100vw - 32px)); padding: 28px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+    .who0 { max-width: none; margin-bottom: 20px; }
+    h1 { margin: 0 0 16px; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -.015em; }
+    label { display: block; margin-bottom: 6px; font-weight: 500; }
+    .in { width: 100%; }
+    .go { width: 100%; justify-content: center; margin-top: 14px; }
+    .er { margin: 10px 0 0; font-weight: 500; }
+  </style>
+</head>
+<body>
+<main>
+  {% if client.on %}<div class="who0">{% if client.logo_w %}<img src="{{ logo }}?v={{ client.version }}" alt="{{ client.name }}" width="{{ client.logo_w }}" height="{{ client.logo_h }}">{% else %}<strong>{{ client.name }}</strong>{% endif %}</div>{% endif %}
+  <h1>Your search results</h1>
+  <form method="post" action="{{ root }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="pw">Password</label>
+    <input class="in" id="pw" name="password" type="password" autocomplete="current-password" maxlength="200" required autofocus{% if wrong %} aria-invalid="true" aria-describedby="er"{% endif %}>
+    {% if wrong %}<p class="er" id="er" role="alert">{{ wrong }}</p>{% endif %}
+    <button class="go">Open</button>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{% load dash %}<a class="nv" href="{{ i.href }}"{% if site %} data-keep{% endif %}{% if i.on %} aria-current="page"{% endif %}>{% icon i.icon %}<span>{{ i.label }}</span>{% if i.alerts %}{% include "dash/_new.html" %}{% endif %}</a>

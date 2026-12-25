@@ -1,0 +1,38 @@
+{% extends "accounts/base.html" %}
+{% block title %}Connect {{ app.name }}{% endblock %}
+{% block bar %}<span class="who">{{ user.email|default:user.username }}</span>{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Connect {{ app.name }} to Rank by Data?</h1>
+  <p class="lead">You are logged in as <b>{{ user.email|default:user.username }}</b>.</p>
+  <dl class="facts">
+    <div><dt>App name</dt><dd>{{ app.name }}<small>Written by the app. Not checked.</small></dd></div>
+    {% if app_host %}<div><dt>App address</dt><dd>{{ app_host }}</dd></div>{% endif %}
+    <div><dt>Sends you back to</dt><dd>{{ host }}{% if local %}<small>An app on your computer</small>{% endif %}</dd></div>
+  </dl>
+  <form method="post" class="stack" data-busy="Connecting">{% csrf_token %}
+    {% if local %}<div class="note">{% include "accounts/_mark.html" with name="info" %}<span>Only continue if you just started this from an app on this computer.</span></div>{% endif %}
+    {% include "accounts/_problem.html" with text=wrong %}
+    <fieldset class="pick">
+      <legend>What it can do</legend>
+      <div class="opts">
+      <label><input type="radio" name="level" value="read"{% if level == "read" %} checked{% endif %}><span>Read only<small>Reports, settings and lists</small></span></label>
+      <label><input type="radio" name="level" value="change"{% if level == "change" %} checked{% endif %}><span>Read and change<small>Also notes, topics, keywords and alerts</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset class="pick">
+      <legend>Sites</legend>
+      <div class="opts">
+      <label><input type="radio" name="which" value="all"{% if not some %} checked{% endif %}><span>All your sites<small>Also sites you add later</small></span></label>
+      {% if sites %}<label><input type="radio" name="which" value="some"{% if some %} checked{% endif %}><span>Only some sites</span></label>
+      <div class="some">{% for domain, on in sites %}<label><input type="checkbox" name="sites" value="{{ domain }}"{% if on %} checked{% endif %}><span>{{ domain }}</span></label>{% endfor %}</div>{% endif %}
+      </div>
+    </fieldset>
+    <div class="pair">
+      <button class="btn go" type="submit">Connect</button>
+      <a class="btn" href="{{ cancel }}">Cancel</a>
+    </div>
+  </form>
+</div>
+<p class="after small">You can change this or disconnect it later in your account settings.</p>
+{% endblock %}
