@@ -1,9 +1,10 @@
 from functools import partial
 
 from django.db import transaction
-from django.db.models.signals import pre_delete
+from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
 
+from tracker.history import store
 from tracker.models import BingConnection, GoogleConnection, Site
 
 from . import oauth
@@ -25,3 +26,9 @@ def end_google_access(sender, instance, **kwargs):
 @receiver(pre_delete, sender=BingConnection)
 def release_bing_sites(sender, instance, **kwargs):
     Site.all_objects.filter(bing_conn=instance).update(bing_site_url="")
+
+
+@receiver(post_delete, sender=Site)
+def drop_history(sender, instance, **kwargs):
+    if store.on():
+        transaction.on_commit(partial(store.drop_site, instance.pk))

@@ -612,7 +612,8 @@ class DeleteSiteTests(Base):
 
         other, port = self.seed_site()
         SiteMigration.objects.create(owner=self.user, name="M", from_site=self.site, to_site=other)
-        call_command("delete_site", "--site", DOMAIN, stdout=open(os.devnull, "w"))
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command("delete_site", "--site", DOMAIN, stdout=open(os.devnull, "w"))
         self.assertFalse(Site.objects.filter(domain=DOMAIN).exists())
         self.assertFalse(GscSiteDay.objects.exists() or Note.objects.exists() or SiteMigration.objects.exists())
         self.assertEqual(list(port.sites.values_list("domain", flat=True)), ["other.example"])

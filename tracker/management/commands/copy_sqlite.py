@@ -1,10 +1,14 @@
 from pathlib import Path
 
 from django.apps import apps
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, connections, models, transaction
 from django.db.models import Count, Max, Min, Sum
 from django.db.models.functions import Cast
+
+from tracker.history import store
+from tracker.models import SyncRun
 
 SOURCE = "copy_source"
 CHUNK = 20000
@@ -27,7 +31,7 @@ def clean(value):
     return value
 
 
-def fingerprint(model, alias):
+def fingerprint(model, alias, files=False):
     aggs = {"all_rows": Count("*")}
     for f in model._meta.concrete_fields:
         if isinstance(f, models.BooleanField):
@@ -37,7 +41,8 @@ def fingerprint(model, alias):
                 aggs[f"sum_{f.attname}"] = Sum(Cast(f.attname, models.FloatField()))
         elif isinstance(f, models.DateField):
             aggs[f"min_{f.attname}"], aggs[f"max_{f.attname}"] = Min(f.attname), Max(f.attname)
-    return model._base_manager.using(alias).order_by().aggregate(**aggs)
+    rows = model.objects.all() if files else model._base_manager.using(alias)
+    return rows.order_by().aggregate(**aggs)
 
 
 def same(a, b):
@@ -66,12 +71,15 @@ class Command(BaseCommand):
                                         "OPTIONS": {"uri": True, "timeout": 30}}
         try:
             self.same_schema()
+            self.has_history(path)
             if opts["check"]:
-                self.compare()
+                self.compare(files=store.on())
                 return
             with transaction.atomic():
                 self.copy_all(opts["replace"])
                 self.compare()
+            if store.on():
+                self.move_history()
             with connection.cursor() as cur:
                 cur.execute("ANALYZE")
         finally:
@@ -93,11 +101,29 @@ class Command(BaseCommand):
         if missing:
             raise CommandError(f"Run migrate on both databases first. Different: {', '.join(missing)}")
 
+    # that computer keeps them in files
+    def has_history(self, path):
+        synced = SyncRun.objects.using(SOURCE).filter(ok=True, rows__gt=0).exists()
+        if synced and not any(m._base_manager.using(SOURCE).exists() for m in store.models()):
+            raise CommandError(
+                f"{path} lacks the daily numbers. The other computer has HISTORY_DIR in its settings, so they are "
+                "in files there. Run manage.py move_history --back on it, then copy the database again.")
+
+    # the files of the old sites go
+    def move_history(self):
+        for site_id in store.site_ids():
+            store.drop_site(site_id)
+        self.stdout.write("Moving the daily numbers into files")
+        call_command("move_history", stdout=self.stdout)
+        self.compare(files=True)
+
     def copy_all(self, replace):
         todo = tables()
         names = [connection.ops.quote_name(m._meta.db_table) for m in todo]
         full = [m._meta.db_table for m in todo
                 if m._meta.db_table not in SEEDED and m._base_manager.using("default").exists()]
+        if store.on() and store.site_ids():
+            full.append("the history files")
         if full and not replace:
             raise CommandError(f"The target has rows in {', '.join(full)}. Add --replace to empty it first.")
         with connection.cursor() as cur:
@@ -122,10 +148,10 @@ class Command(BaseCommand):
                 n += 1
         return n
 
-    def compare(self):
+    def compare(self, files=False):
         bad = []
         for model in tables():
-            a, b = fingerprint(model, SOURCE), fingerprint(model, "default")
+            a, b = fingerprint(model, SOURCE), fingerprint(model, "default", files and model in store.models())
             diff = [f"{k}: {a[k]} and {b[k]}" for k in a if not same(a[k], b[k])]
             if diff:
                 bad.append(f"{model._meta.db_table} ({'; '.join(diff)})")

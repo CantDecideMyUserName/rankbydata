@@ -156,6 +156,8 @@ class Data:
         test = self.ctx.filters.tester(FIELDS[table])
         lo, hi = min(p.start for p in periods), max(p.end for p in periods)
         qs = model.objects.filter(site=self.ctx.site, date__gte=lo, date__lte=hi).values_list("date", *dims, *mets)
+        # equal rows keep this order
+        qs = qs.order_by("date", *dims)
         nd = len(dims)
         # only site_day users are exact
         drop = mets.index("users") if "users" in mets and table != "site_day" else None

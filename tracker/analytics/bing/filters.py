@@ -11,7 +11,7 @@ from tracker.analytics.errors import StateError
 from tracker.analytics import state as gstate
 from tracker.analytics.filters import (
     OP_LABELS, POS_RANGES, PRESET_REGEX, SLOW_LABEL, brand_key, brand_predicate, compile_rules,
-    filter_label as google_label, foreign_label, memo, priority_items, rule_predicate, validate_rules,
+    filter_label as google_label, foreign_label, memo, pages_of, priority_items, rule_predicate, validate_rules,
 )
 from tracker.analytics.rx import SlowRegex
 from tracker.models import (
@@ -140,15 +140,7 @@ def priority_pages(site, rng):
     data = [(q, p) for q, p in items if q is not None]
     pages = set()
     if data and rng is not None:
-        pairs = (BingQueryPageWeek.objects.filter(site=site, week__gte=rng.start, week__lte=rng.end)
-                 .values_list("query", "page").distinct())
-        for q, p in pairs.iterator(chunk_size=20000):
-            if p in pages:
-                continue
-            for qp, pp in data:
-                if qp(q) and (pp is None or pp(p)):
-                    pages.add(p)
-                    break
+        pages = pages_of(BingQueryPageWeek.objects.filter(site=site, week__gte=rng.start, week__lte=rng.end), data)
     return memo(lambda p: p in pages or any(t(p) for t in pure))
 
 

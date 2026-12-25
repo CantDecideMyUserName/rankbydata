@@ -16,7 +16,7 @@ from django.views.decorators.debug import sensitive_variables
 from tracker import setup_status
 from tracker.access import is_admin
 from tracker.crypto import CryptoError, decrypt, encrypt
-from tracker.models import GoogleConnection
+from tracker.models import AnalyticsPlace, GoogleConnection
 from tracker.sources import creds
 
 log = logging.getLogger(__name__)
@@ -57,7 +57,22 @@ def available(request):
 
 # unapproved, Google warns everyone and stops at 100 people
 def asks_analytics(user):
-    return os.environ.get("GOOGLE_ASK_ANALYTICS", "1").strip() != "0" or is_admin(user)
+    if is_admin(user):
+        return True
+    if os.environ.get("GOOGLE_ASK_ANALYTICS", "1").strip() == "0":
+        return False
+    places = _places()
+    return (places is None or AnalyticsPlace.objects.count() < places
+            or GoogleConnection.objects.filter(owner=user, scopes__contains=ANALYTICS).exists())
+
+
+def _places():
+    n = os.environ.get("GOOGLE_ANALYTICS_PLACES", "").strip()
+    return int(n) if n else None
+
+
+def warns(user):
+    return _places() is not None and asks_analytics(user)
 
 
 def redirect_uri(request):
@@ -161,6 +176,7 @@ def finish(request, pending):
         raise OAuthError(NEITHER if ANALYTICS not in granted and asks_analytics(request.user) else NO_SEARCH_CONSOLE)
     refresh = data.get("refresh_token")
     mine = {"owner": request.user, "kind": GoogleConnection.OAUTH, "account_id": account_id}
+    had = GoogleConnection.objects.filter(**mine, scopes__contains=ANALYTICS).exists()
     values = {"client_email": email[:254], "needs_reconnect": False, "last_error": ""}
     if refresh:
         values.update(secret=encrypt(refresh), scopes=" ".join(sorted(granted)))
@@ -171,6 +187,8 @@ def finish(request, pending):
                 raise OAuthError(REFUSED)
             raise ConsentNeeded(email)
     conn, _ = GoogleConnection.objects.update_or_create(**mine, defaults=values)
+    if ANALYTICS in granted and not had:
+        AnalyticsPlace.objects.create()
     creds.forget(conn.pk)
     return conn
 

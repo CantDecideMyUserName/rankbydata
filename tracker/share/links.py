@@ -1,6 +1,7 @@
 import secrets
 from dataclasses import replace
 
+from django.contrib.auth.hashers import make_password
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import QueryDict
@@ -53,14 +54,22 @@ def clean_params(raw, site=None, user=None):
     return gstate.state_to_query(state), state, dropped
 
 
-def create(site, user, params):
-    token = secrets.token_urlsafe(24)
+def _hashed(password):
+    return make_password(password) if password else ""
+
+
+def create(site, user, params, password=None):
+    token, hashed = secrets.token_urlsafe(24), None if password is None else _hashed(password)
     for attempt in range(2):
         try:
             with transaction.atomic():
-                ShareLink.objects.filter(site=site, revoked__isnull=True).update(revoked=timezone.now())
+                old = ShareLink.objects.filter(site=site, revoked__isnull=True)
+                # none given: keep the old one
+                kept = old.values_list("password", flat=True).first() or "" if hashed is None else hashed
+                old.update(revoked=timezone.now())
                 link = ShareLink.objects.create(site=site, token_hash=ShareLink.hash_token(token),
-                                                prefix=token[:6], params=params or "", created_by=user)
+                                                prefix=token[:6], params=params or "", created_by=user,
+                                                password=kept)
             return link, token
         except IntegrityError:
             # another request made one first
@@ -79,9 +88,10 @@ def resolve(token):
     return link
 
 
-def change(site, params):
+def change(site, params, password=None):
     # same address, new view
-    return ShareLink.objects.filter(site=site, revoked__isnull=True).update(params=params)
+    new = {"params": params} if password is None else {"params": params, "password": _hashed(password)}
+    return ShareLink.objects.filter(site=site, revoked__isnull=True).update(**new)
 
 
 def revoke(site):
@@ -102,7 +112,7 @@ def link_json(link, viewer=None):
         return None
     view, chosen = options.split(link.params)
     return {"prefix": link.prefix, "params": view.urlencode(), "options": options.options_json(chosen),
-            "created": _iso(link.created),
+            "has_password": bool(link.password), "created": _iso(link.created),
             "created_by": name_for(viewer, link.created_by), "views": link.views,
             "last_viewed": _iso(link.last_viewed)}
 

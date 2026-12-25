@@ -234,19 +234,13 @@
       return !q || `${c.domain} ${c.name} ${teamOf(c)}`.toLowerCase().includes(q);
     };
 
-  const step = (c) => {
-    const x = soon[c.domain];
-    return !x || x.state === "done"
-      ? ""
-      : `<span class="muted" title="${esc(x.text)}">${x.state === "running" ? `${x.pct}%` : x.state === "waiting" ? "Next" : "Stopped"}</span>`;
-  };
   const open = (id) => !!$("q").value.trim() || (id in more ? more[id] : id === "hidden" || !live().length);
   function box(id, title, L, act) {
     if (!L.length) return "";
     const on = open(id);
     return `<div class="ch"><button class="fo" data-all="${id}" aria-expanded="${on}">${ico("chevronDown")}<span><b>${num(L.length)}</b> ${title}</span></button><span class="sp"></span>${act || ""}</div>${
       on
-        ? `<div class="wt">${L.map((c) => `<div class="wi">${fav(c.domain)}<a class="t" href="${esc(link(c.domain))}">${esc(c.domain)}</a>${id === "wait" ? step(c) : ""}${id === "hidden" ? `<button class="lk" style="margin:0" data-unhide="${esc(c.domain)}">Show</button>` : `<button class="ib s" data-more="${esc(c.domain)}" aria-haspopup="true" aria-label="Actions for ${esc(c.domain)}">${ico("more")}</button>`}</div>`).join("")}</div>`
+        ? `<div class="wt">${L.map((c) => `<div class="wi">${fav(c.domain)}<a class="t" href="${esc(link(c.domain))}">${esc(c.domain)}</a>${id === "hidden" ? `<button class="lk" style="margin:0" data-unhide="${esc(c.domain)}">Show</button>` : `<button class="ib s" data-more="${esc(c.domain)}" aria-haspopup="true" aria-label="Actions for ${esc(c.domain)}">${ico("more")}</button>`}</div>`).join("")}</div>`
         : ""
     }`;
   }
@@ -353,7 +347,8 @@
           }
         }),
     );
-    const wait = rest.filter((c) => c.connected && !c.unavailable && !c.through),
+    // those load on top of the page
+    const wait = rest.filter((c) => c.connected && !c.unavailable && !c.through && !soon[c.domain]),
       out = rest.filter((c) => !c.connected);
     const why = (c) => c.connected && !c.unavailable && c.through,
       bad = rest.filter((c) => c.connected && c.unavailable),
@@ -365,9 +360,7 @@
         "wait",
         "waiting for first data",
         wait,
-        coming()
-          ? `<span class="wait" role="status">${ico("refresh")}Getting data</span>`
-          : wait.some(works) && `<button class="pill" id="sy">${ico("refresh")}Get data</button>`,
+        wait.some(works) && `<button class="pill" id="sy">${ico("refresh")}Get data</button>`,
       ) +
       box(
         "off",
@@ -383,20 +376,14 @@
     $("rest").innerHTML = more0 ? `<section class="card full rs">${more0}</section>` : "";
   }
   // first import, shown until it ends
-  let soon = {},
-    timer;
-  const coming = () => Object.values(soon).some((x) => /waiting|running/.test(x.state));
-  async function progress() {
-    clearTimeout(timer);
-    if (!cards.some((c) => c.connected && !c.through)) return;
-    const was = coming(),
-      r = await api("setup/status/").catch(() => null);
-    if (!r) return;
-    soon = Object.fromEntries(r.sites.filter((x) => !x.through).map((x) => [x.domain, x]));
-    if (was && !coming()) return load();
-    draw();
-    if (coming()) timer = setTimeout(progress, 5000);
-  }
+  let soon = {};
+  const progress = () =>
+    K.importing((r, more) => {
+      const was = Object.keys(soon).join();
+      soon = Object.fromEntries(r.sites.filter((x) => /waiting|running/.test(x.state)).map((x) => [x.domain, x]));
+      if (more) load();
+      else if (was !== Object.keys(soon).join()) draw();
+    });
   async function start(b) {
     b.disabled = true;
     try {
@@ -478,7 +465,6 @@
         ),
       });
       draw();
-      progress();
     } catch (e) {
       if (me !== seq) return;
       R = null;
@@ -707,4 +693,5 @@
     }, 120);
   };
   load();
+  progress();
 })();

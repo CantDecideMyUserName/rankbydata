@@ -85,10 +85,10 @@ def _fill(page, snap):
     page.noindex = is_noindex(snap.robots)
     page.hreflang = [tuple(r) for r in snap.hreflang]
     page.broken_schema, page.missing = schema.read(snap.schema)
-    page.named = {address for address, text in snap.images if text}
-    page.no_alt = sorted({address for address, text in snap.images if not text} - page.named)
-    page.never = {address for address, text in snap.images if text is None}
-    page.images = len({address for address, _ in snap.images})
+    page.named = {r[0] for r in snap.images if r[1]}
+    page.no_alt = sorted({r[0] for r in snap.images if not r[1]} - page.named)
+    page.never = {r[0] for r in snap.images if r[1] is None}
+    page.images = len({r[0] for r in snap.images})
     page.http = _http(snap)
 
 

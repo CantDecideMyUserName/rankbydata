@@ -48,7 +48,7 @@ install -d -m 700 -o "$APP_USER" -g "$APP_USER" "$BACKUP_DIR"
 # never as root inside the app's folder
 as_app() { (cd / && runuser -u "$APP_USER" -- env HOME="$APP_DIR" "$@"); }
 as_app install -d -m 755 "$APP_DIR/releases" "$APP_DIR/shared"
-as_app install -d -m 700 "$APP_DIR/.ssh" "$APP_DIR/shared/exports"
+as_app install -d -m 700 "$APP_DIR/.ssh" "$APP_DIR/shared/exports" "$APP_DIR/shared/history"
 install -d -m 750 -o root -g adm "$LOG_DIR"
 install -d -m 755 "$CONFIG_DIR" "$CONFIG_DIR/nginx" /var/www/certbot
 install -d -m 700 "$CONFIG_DIR/tls"
@@ -196,6 +196,15 @@ else
 fi
 for unit in "$here"/systemd/*.timer; do systemctl enable -q --now "$(basename "$unit")"; done
 wait_until_up || die "The app does not answer. Read: $JOURNAL -u rank-by-data-web -n 50"
+
+# servers from before the files, once
+if ! grep -q '^HISTORY_DIR=' "$CONFIG_DIR/app.env"; then
+  if knows_files "$APP_DIR/current"; then
+    "$here/history.sh" on
+  else
+    say "After the next deploy, run this again. The daily numbers then move into compressed files"
+  fi
+fi
 
 off() { [ -n "$(app_env "$1")" ] || say "Not filled in: $1, so $2"; }
 off GOOGLE_OAUTH_CLIENT_ID "Google needs an uploaded key"

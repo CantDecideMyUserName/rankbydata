@@ -47,7 +47,7 @@ def suggest(site, names, have=()):
     if through is None:
         return []
     rows = (GscQueryDay.objects.filter(site=site, date__gt=through - timedelta(days=DAYS), date__lte=through)
-            .order_by().values_list("query").annotate(i=Sum("impressions"), c=Sum("clicks")).order_by("-i")[:READ])
+            .order_by().values_list("query").annotate(i=Sum("impressions"), c=Sum("clicks")).order_by("-i", "-query")[:READ])
     known = mentions.Names(site.domain, [n.lower() for n in names])
     taken, old = [_key(t) for t in have], re.compile(r"\b20\d\d\b")
     asked, topics = [], []

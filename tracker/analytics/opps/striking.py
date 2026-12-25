@@ -42,12 +42,11 @@ def top_queries(ctx, store):
     brand = C.brand_test(ctx)
     best = {}
     for (q, p), a in store.items():
-        if brand is not None and brand(q):
-            continue
         k = (a[0], a[1])
         have = best.get(p)
         if have is None or k > have[0] or (k == have[0] and q < have[1]):
-            best[p] = (k, q)
+            if brand is None or not brand(q):
+                best[p] = (k, q)
     return {p: q for p, (_, q) in best.items()}
 
 

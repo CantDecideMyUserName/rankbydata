@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from competitors.packed import PackedJSONField
 from tracker.models import Site
 
 
@@ -78,8 +79,8 @@ class AnswerPrompt(models.Model):
 
 
 class Answer(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="answers")
-    prompt = models.ForeignKey(AnswerPrompt, on_delete=models.CASCADE, related_name="answers")
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False, related_name="answers")
+    prompt = models.ForeignKey(AnswerPrompt, on_delete=models.CASCADE, db_index=False, related_name="answers")
     company = models.CharField(max_length=20)
     model = models.CharField(max_length=100, blank=True)
     at = models.DateTimeField(default=timezone.now)
@@ -92,7 +93,7 @@ class Answer(models.Model):
     places = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Length of that list")
     searched = models.BooleanField(default=False)
     # [{"url", "title", "own"}]
-    sources = models.JSONField(default=list, blank=True)
+    sources = PackedJSONField(default=list, blank=True)
     # good, neutral, bad, or unclear
     tone = models.CharField(max_length=8, blank=True)
     tone_text = models.CharField(max_length=600, blank=True)

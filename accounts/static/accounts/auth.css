@@ -9,7 +9,7 @@ button, input { font: inherit; color: inherit; word-spacing: inherit; }
 :focus-visible { outline: 2px solid var(--p); outline-offset: 2px; border-radius: 8px; }
 
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding: 0 24px; }
-.logo { display: inline-flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+.logo { display: inline-flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; color: var(--p); }
 .logo img { width: 24px; height: 24px; }
 .bar-end { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 14px; color: var(--ink-2); }
 .bar-end > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -36,7 +36,7 @@ label { font-size: 14px; line-height: 20px; font-weight: 500; }
 .card .note { margin: 0; }
 .note svg { flex: none; width: 20px; height: 20px; color: var(--p); }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: #fff; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgb(27 29 34 / .05); transition: background .13s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: #fff; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: 0 0 0 1px var(--p), 0 1px 2px rgb(27 29 34 / .05); transition: background .13s; }
 .btn:hover { background: #FAFAFB; }
 .btn.go { background: var(--go); color: #fff; font-weight: 600; box-shadow: none; }
 .btn.go:hover { background: var(--go2); }

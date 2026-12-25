@@ -24,7 +24,7 @@ class Audit(models.Model):
 
 
 class Problem(models.Model):
-    site = models.ForeignKey("tracker.Site", on_delete=models.CASCADE, related_name="audit_problems")
+    site = models.ForeignKey("tracker.Site", on_delete=models.CASCADE, db_index=False, related_name="audit_problems")
     kind = models.CharField(max_length=30)
     url = models.TextField()
     url_hash = models.CharField(max_length=40)

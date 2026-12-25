@@ -114,14 +114,12 @@ class PeriodTests(Base):
                           ("m1", "Month 1", "2026-09-20", "2026-10-17", 28, True),
                           ("m2", "Month 2", "2026-10-18", "2026-11-14", 28, True),
                           ("m3", "Month 3", "2026-11-15", "2026-12-12", 16, False)])
-        with connection.cursor() as cur:
-            for p in out["periods"]:
-                cur.execute("select sum(clicks), sum(impressions), sum(position * impressions) from tracker_gscpageday "
-                            "where site_id = %s and page = %s and date >= %s and date <= %s and date <= %s",
-                            [self.site.pk, PAGE, p["start"], p["end"], tr._bounds(self.site, "google")[1]])
-                c, i, pw = cur.fetchone()
-                self.assertEqual((p["clicks"], p["impressions"], p["ctr"], p["position"]),
-                                 (c, i, round(c / i, 4), round(pw / i, 1)))
+        for p in out["periods"]:
+            days = GscPageDay.objects.filter(site=self.site, page=PAGE, date__gte=p["start"], date__lte=p["end"]).filter(
+                date__lte=tr._bounds(self.site, "google")[1])
+            c, i, pw = map(sum, zip(*((d.clicks, d.impressions, d.position * d.impressions) for d in days)))
+            self.assertEqual((p["clicks"], p["impressions"], p["ctr"], p["position"]),
+                             (c, i, round(c / i, 4), round(pw / i, 1)))
         self.assertIsNone(out["last_year"])
 
     def test_a_month_that_has_not_begun_is_empty(self):
@@ -320,9 +318,8 @@ class VerdictTests(Base):
         self.assertEqual((out["item"]["title"], out["item"]["scope"]["kind"], out["controls"]), ("robots.txt", "site",
                                                                                                   None))
         b = out["periods"][0]
-        with connection.cursor() as cur:
-            cur.execute("select sum(clicks) from tracker_gscsiteday where date between %s and %s", [b["start"], b["end"]])
-            self.assertEqual(cur.fetchone()[0], b["clicks"])
+        days = GscSiteDay.objects.filter(date__range=(b["start"], b["end"]))
+        self.assertEqual(sum(d.clicks for d in days), b["clicks"])
         self.assertEqual(out["verdict"]["label"], "no_clear_change")
         GscSiteDay.objects.filter(date__gte=EDIT).update(clicks=80)
         v = self.impact(change=robots.pk)["verdict"]

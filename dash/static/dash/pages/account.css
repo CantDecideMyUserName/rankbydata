@@ -76,6 +76,7 @@
 .cx0 h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -.01em; }
 .cx0 p { margin: 0; color: var(--muted); max-width: 440px; }
 .cx0 .go { margin-top: 12px; }
+.cx0 .go + p { margin-top: 8px; }
 .cx0 > :is(.i, .lo) { width: 28px; height: 28px; margin-bottom: 8px; }
 
 .tb td .nm0 { display: flex; align-items: center; gap: 10px; font-weight: 500; min-width: 0; }

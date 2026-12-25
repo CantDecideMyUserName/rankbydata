@@ -1,18 +1,22 @@
+import json
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import date, timedelta
 from operator import itemgetter
 
-from django.db.models import Exists, F, FloatField, OuterRef, Q, Sum, Value
+from django.core.exceptions import EmptyResultSet
+from django.db.models import CharField, Exists, F, FloatField, Lookup, OuterRef, Q, Value
+from django.db.models import Sum as DjangoSum
 
 from aisearch.models import AiCountryDay, AiDeviceDay
 from aisearch.sync import FIRST_DAY as AI_FIRST_DAY
+from tracker.history import store as history
 from tracker.models import (
     GscCountryDay, GscDeviceDay, GscPageDay, GscQueryDay, GscQueryPageDay, GscSiteDay, GscTypePageDay,
     GscTypeSiteDay,
 )
 
-from .dates import short_date
+from .dates import once, short_date
 
 MAX_ROWS = 50000
 LIVE_CAP_WARNING = "Live data capped at 50,000 rows."
@@ -39,6 +43,41 @@ _stores = ContextVar("gsc_stores", default=None)
 EXTRA = {"query_page_day": "Query and page", "country_day": "Country", "device_day": "Device"}
 
 
+# sums are numbers already
+class Sum(DjangoSum):
+    convert_value = staticmethod(DjangoSum._convert_value_noop)
+
+
+# a long list as one value
+@CharField.register_lookup
+class OneOf(Lookup):
+    lookup_name = "one_of"
+    prepare_rhs = False
+
+    def _sql(self, compiler, connection, rows, value):
+        if not self.rhs:
+            raise EmptyResultSet
+        lhs, params = self.process_lhs(compiler, connection)
+        return f"{lhs} IN (SELECT {rows})", [*params, value]
+
+    def as_sql(self, compiler, connection):
+        return self._sql(compiler, connection, "unnest(%s::text[])", self.rhs)
+
+    def as_sqlite(self, compiler, connection):
+        return self._sql(compiler, connection, "value FROM json_each(%s)", json.dumps(self.rhs))
+
+
+def among(qs, field, values):
+    return qs.filter(**{f"{field}__one_of": list(values)})
+
+
+# rows whose column passes a test
+def passing(qs, field, test):
+    if test is None:
+        return qs
+    return among(qs, field, filter(test, qs.values_list(field, flat=True).distinct()))
+
+
 class Unavailable(Exception):
     def __init__(self, code, message=None):
         super().__init__(message or code)
@@ -49,7 +88,7 @@ class Unavailable(Exception):
 # several reports on one site, read once
 @contextmanager
 def share_stores():
-    token = _stores.set({})
+    token = _stores.set({} if _stores.get() is None else _stores.get())
     try:
         yield
     finally:
@@ -79,6 +118,10 @@ def add_into(store, key, c, i, pw, pi):
         a[3] += pi
 
 
+def _passing(rows, k, pred):
+    return (r for r in rows if pred(r[k]))
+
+
 class Data:
     def __init__(self, ctx):
         self.ctx = ctx
@@ -91,23 +134,18 @@ class Data:
             out.append(self.ctx.compare)
         return out
 
-    def _core_bounds(self):
-        key = "core_bounds"
+    def _ends(self, name, qs):
+        key = ("bounds", self.ctx.site.pk, name)
         if key not in self.ctx.memo:
-            qs = GscSiteDay.objects.filter(site=self.ctx.site, impressions__gt=0).order_by("date")
-            first = qs.values_list("date", flat=True).first()
-            last = qs.reverse().values_list("date", flat=True).first()
-            self.ctx.memo[key] = (first, last)
+            days = qs.filter(site=self.ctx.site).order_by("date").values_list("date", flat=True)
+            self.ctx.memo[key] = once(key, lambda: (days.first(), days.reverse().first()))
         return self.ctx.memo[key]
 
+    def _core_bounds(self):
+        return self._ends("core", GscSiteDay.objects.filter(impressions__gt=0))
+
     def _bounds(self, source):
-        key = f"bounds:{source}"
-        if key not in self.ctx.memo:
-            qs = TABLES[source][0].objects.filter(site=self.ctx.site).order_by("date")
-            first = qs.values_list("date", flat=True).first()
-            last = qs.reverse().values_list("date", flat=True).first()
-            self.ctx.memo[key] = (first, last)
-        return self.ctx.memo[key]
+        return self._ends(source, TABLES[source][0].objects.all())
 
     def _asked(self, rng):
         # Google has no earlier AI days
@@ -188,16 +226,26 @@ class Data:
     def _qs(self, source):
         return self._rows(source).filter(self.span_q()).order_by()
 
-    def _plan(self, source, dims):
+    def _preds(self, source):
         _, fields = TABLES[source]
         f = self.ctx.filters
-        preds = [(n, p) for n, p in (("query", f.query), ("page", f.page), ("country", f.country),
-                                     ("device", f.device)) if n in fields and p is not None]
-        group = list(dims)
-        for n, _ in preds:
-            if n not in group:
-                group.append(n)
-        return preds, group
+        return [(n, p) for n, p in (("query", f.query), ("page", f.page), ("country", f.country),
+                                    ("device", f.device)) if n in fields and p is not None]
+
+    # every value these days have
+    def keys(self, source, field):
+        ctx = self.ctx
+        key = ("keys", ctx.site.pk, source, field, ctx.range, ctx.compare, ctx.state.search_type)
+        if key not in ctx.memo:
+            ctx.memo[key] = list(self._qs(source).values_list(field, flat=True).distinct())
+        return ctx.memo[key]
+
+    # filters on columns the rows leave out
+    def _narrow(self, source, qs, dims, preds):
+        for name, pred in preds:
+            if name not in dims:
+                qs = among(qs, name, filter(pred, self.keys(source, name)))
+        return qs
 
     def _pos_db(self, source, qs):
         f = self.ctx.filters
@@ -231,16 +279,29 @@ class Data:
     def keyed(self, source, dims):
         if source == "live":
             return self._live_keyed(dims)
-        preds, group = self._plan(source, dims)
-        return self._db_keyed(source, dims, preds, group)
+        return self._db_keyed(source, dims)
 
     def _db_stream(self, source, dims):
-        _, fields = TABLES[source]
-        preds, group = self._plan(source, dims)
+        return self._db_rows(source, dims, self._pos_db(source, self._qs(source)))
+
+    # day totals of the keys a test keeps, and of the rest
+    def split_days(self, source, field, test):
+        keys = self.keys(source, field)
+        for name, pred in self._preds(source):
+            if name == field:
+                keys = [k for k in keys if pred(k)]
+        mine = {k for k in keys if test(k)}
         qs = self._pos_db(source, self._qs(source))
-        cols = ["date", *group]
+        return [self._db_rows(source, (), among(qs, field, part), skip=field)
+                for part in (mine, [k for k in keys if k not in mine])]
+
+    def _db_rows(self, source, dims, qs, skip=None):
+        _, fields = TABLES[source]
+        preds = [p for p in self._preds(source) if p[0] != skip]
+        qs = self._narrow(source, qs, dims, preds)
+        cols = ["date", *dims]
         n = len(cols)
-        raw = set(group) == set(fields)
+        raw = set(dims) == set(fields)
         nullable = source.startswith(NULLABLE)
         if raw:
             it = qs.values_list(*cols, "clicks", "impressions", "position")
@@ -250,8 +311,8 @@ class Data:
             if nullable:
                 ann["pi"] = Sum("impressions", filter=Q(position__isnull=False))
             it = qs.values_list(*cols).annotate(**ann)
-        idx = {name: k + 1 for k, name in enumerate(group)}
-        checks = [(idx[name], pred) for name, pred in preds]
+        idx = {name: k + 1 for k, name in enumerate(dims)}
+        checks = [(idx[name], pred) for name, pred in preds if name in idx]
         keyf = _keyer([idx[x] for x in dims])
 
         def rows():
@@ -275,16 +336,15 @@ class Data:
 
         return ((r[0], keyf(r), c, i, pw, pi) for r, c, i, pw, pi in rows())
 
-    def _db_keyed(self, source, dims, preds, group):
+    def _db_keyed(self, source, dims):
         nullable = source.startswith(NULLABLE)
         ann = {"c": Sum("clicks"), "i": Sum("impressions"),
                "pw": Sum(F("position") * F("impressions"), output_field=FloatField())}
         if nullable:
             ann["pi"] = Sum("impressions", filter=Q(position__isnull=False))
-        g = len(group)
-        idx = {name: k for k, name in enumerate(group)}
-        checks = [(idx[name], pred) for name, pred in preds]
-        keyf = _keyer([idx[x] for x in dims])
+        g, preds = len(dims), self._preds(source)
+        checks = [(dims.index(name), pred) for name, pred in preds if name in dims]
+        keyf = _keyer(range(g))
         f = self.ctx.filters
         held = _stores.get()
         if held is None:
@@ -298,25 +358,19 @@ class Data:
                 out.append(held[key][1])
                 continue
             qs = self._rows(source).filter(date__gte=rng.start, date__lte=rng.end)
-            qs = self._pos_db(source, qs.order_by())
-            if group:
-                it = qs.values_list(*group).annotate(**ann).iterator(chunk_size=20000)
+            qs = self._narrow(source, self._pos_db(source, qs.order_by()), dims, preds)
+            if dims:
+                it = qs.values_list(*dims).annotate(**ann).iterator(chunk_size=20000)
             else:
                 agg = qs.aggregate(**ann)
                 it = [tuple(agg[name] for name in ann)]
-            store = {}
-            for r in it:
-                ok = True
-                for k, pred in checks:
-                    if not pred(r[k]):
-                        ok = False
-                        break
-                if not ok:
-                    continue
-                c, i = r[g] or 0, r[g + 1] or 0
-                if not c and not i:
-                    continue
-                add_into(store, keyf(r), c, i, r[g + 2] or 0.0, (r[g + 3] or 0) if nullable else i)
+            for k, pred in checks:
+                it = _passing(it, k, pred)
+            store = {keyf(r): (r[g], r[g + 1], r[g + 2] or 0.0, (r[g + 3] or 0) if nullable else r[g + 1])
+                     for r in it if r[g] or r[g + 1]}
+            # PostgreSQL groups in any order
+            if not history.on():
+                store = dict(sorted(store.items()))
             while len(held) >= MAX_STORES:
                 held.pop(next(iter(held)))
             held[key] = (f, store)

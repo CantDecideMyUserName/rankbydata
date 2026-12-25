@@ -11,6 +11,7 @@ from django.http import QueryDict
 from tracker.models import ContentGroup, GscQueryPageDay, SavedFilter, SyncRun, TopicCluster
 
 from .countries import country_name, device_label
+from .data import among
 from .dates import data_bounds
 from .errors import StateError
 from .membership import cached_pred, field_rules
@@ -46,17 +47,18 @@ _HOST = re.compile(r"^https?://[^/]+", re.I)
 SLOW_LABEL = "too slow. Make the regex simpler."
 
 
+class _Memo(dict):
+    def __init__(self, fn):
+        super().__init__()
+        self.fn = fn
+
+    def __missing__(self, s):
+        r = self[s] = self.fn(s)
+        return r
+
+
 def memo(fn):
-    cache = {}
-
-    def wrapped(s):
-        try:
-            return cache[s]
-        except KeyError:
-            r = cache[s] = fn(s)
-            return r
-
-    return wrapped
+    return _Memo(fn).__getitem__
 
 
 def url_path(url):
@@ -308,17 +310,14 @@ def priority_items(site, search_type="web"):
     return out
 
 
-def _priority_pages(site, rng, items):
+def pages_of(rows, items):
+    rows = rows.order_by()
+    queries = list(rows.values_list("query", flat=True).distinct())
+    whole = [qp for qp, pp in items if pp is None]
     pages = set()
-    pairs = (GscQueryPageDay.objects.filter(site=site, date__gte=rng.start, date__lte=rng.end)
-             .values_list("query", "page").distinct())
-    for q, p in pairs.iterator(chunk_size=20000):
-        if p in pages:
-            continue
-        for qp, pp in items:
-            if qp(q) and (pp is None or pp(p)):
-                pages.add(p)
-                break
+    for test, pp in [(lambda q: any(qp(q) for qp in whole), None), *((qp, pp) for qp, pp in items if pp)]:
+        found = among(rows, "query", filter(test, queries)).values_list("page", flat=True).distinct()
+        pages.update(p for p in found if pp is None or pp(p))
     return pages
 
 
@@ -335,7 +334,7 @@ def priority_page_predicate(site, rng, search_type="web"):
         key = f"rt:prio:{site.pk}:{hashlib.sha1(text.encode()).hexdigest()}"
         pages = cache.get(key)
         if pages is None:
-            pages = _priority_pages(site, rng, data)
+            pages = pages_of(GscQueryPageDay.objects.filter(site=site, date__gte=rng.start, date__lte=rng.end), data)
             cache.set(key, pages, 600)
     return memo(lambda p: p in pages or any(t(p) for t in pure))
 

@@ -21,9 +21,11 @@ NAMED = "Answer it under its own heading, and link to the page from related page
 
 
 # filters hide pages that answer
-def _site_pages(ctx):
-    whole = replace(ctx, compare=None, filters=CompiledFilters())
-    queries, pairs = plan._tables(whole, C.Data(whole))
+def _site_pages(ctx, tables):
+    if not ctx.filters.empty:
+        whole = replace(ctx, compare=None, filters=CompiledFilters())
+        tables = plan._tables(whole, C.Data(whole))
+    queries, pairs = tables
     if not pairs:
         return None
     scale, r = 28 / ctx.range.days, rules.rules(ctx)
@@ -62,9 +64,9 @@ def _collect(ctx, data, lo, hi, mi, noise=False):
         only = replace(ctx, compare=None)
         near = C.Data(only)
         try:
-            _, pairs = plan._tables(only, near)
+            tables = _, pairs = plan._tables(only, near)
             pages = {q: _seen_most(pairs[q]) for q in hits if q in pairs}
-            site = _site_pages(ctx)
+            site = _site_pages(ctx, tables)
         except C.Unavailable:
             data.warn("Pages per query are not available for these dates.")
         merge_data(data, near)

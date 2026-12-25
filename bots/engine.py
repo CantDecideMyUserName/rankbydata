@@ -6,7 +6,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from competitors.models import site_hosts, url_hash
+from competitors.models import site_hosts
 from tracker.connections import service
 from tracker.crypto import CryptoError, encrypt
 
@@ -42,7 +42,7 @@ def store(site, source, date, days, pages, add=False):
         if date <= today() - KEEP_PAGES * DAY:
             return
         BotPage.objects.bulk_create([
-            BotPage(**same, bot=b, proof=p, status=s, path=path, path_hash=url_hash(path), visits=n)
+            BotPage(**same, bot=b, proof=p, status=s, path=path, visits=n)
             for (b, p, s, path), n in pages.most_common(PAGES_A_DAY) if n], batch_size=200)
 
 

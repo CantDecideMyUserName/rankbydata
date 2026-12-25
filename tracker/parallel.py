@@ -3,7 +3,9 @@ import os
 import threading
 import time
 from collections import Counter
+from concurrent.futures import Future
 from contextlib import contextmanager
+from contextvars import copy_context
 
 from django.db import connections
 
@@ -12,6 +14,9 @@ BUSY = object()
 POLL = 1.0
 SLOT_WAIT = 6 * 3600
 BUSY_WAIT = 1800
+FETCHERS = 4
+# rows kept in memory
+MOST_ROWS = 300_000
 
 
 # the first free lock
@@ -75,6 +80,64 @@ def run(items, work, workers=1, group=lambda item: None, seconds=None):
         for t in threads:
             t.join()
     return done, waiting
+
+
+def _rows(found):
+    return sum(map(len, found)) if isinstance(found, tuple) else len(found)
+
+
+# asked side by side, handed out in order
+def ahead(items, ask, workers=FETCHERS):
+    items = list(items)
+    workers = min(workers, len(items))
+    if workers <= 1 or connections["default"].in_atomic_block:
+        for item in items:
+            yield item, ask(item)
+        return
+    out, turn = [Future() for _ in items], threading.Condition()
+    # the first answer shows the size
+    asked = given = biggest = 0
+    stop = False
+
+    def may_ask():
+        room = min(workers * 2, max(1, MOST_ROWS // biggest)) if biggest else 1
+        return stop or asked >= len(items) or asked - given < room
+
+    def loop():
+        nonlocal asked, biggest
+        try:
+            while True:
+                with turn:
+                    turn.wait_for(may_ask)
+                    if stop or asked >= len(items):
+                        return
+                    n, asked = asked, asked + 1
+                try:
+                    found = ask(items[n])
+                except BaseException as e:  # noqa: BLE001
+                    out[n].set_exception(e)
+                else:
+                    with turn:
+                        biggest = max(biggest, _rows(found), 1)
+                        turn.notify_all()
+                    out[n].set_result(found)
+        finally:
+            connections.close_all()
+
+    for n in range(workers):
+        threading.Thread(target=copy_context().run, args=(loop,), name=f"ask-{n}", daemon=True).start()
+    try:
+        for n, item in enumerate(items):
+            found = out[n].result()
+            out[n] = None
+            yield item, found
+            with turn:
+                given = n + 1
+                turn.notify_all()
+    finally:
+        with turn:
+            stop = True
+            turn.notify_all()
 
 
 def account(site):

@@ -4,20 +4,13 @@ import re
 from datetime import date, timedelta
 
 import requests
-from django.db import DatabaseError
-from django.utils import timezone
 from google.auth.exceptions import GoogleAuthError
 
 from tracker.crypto import CryptoError
-from tracker.models import LiveCache
 
-from . import creds, gsc, offline
+from . import creds, gsc, live_cache, offline
 
 LIVE_DAYS = 486
-FRESH_RECENT = timedelta(hours=6)
-FRESH_OLD = timedelta(days=7)
-RECENT_DAYS = 4
-PRUNE_DAYS = 8
 # lookarounds and backreferences, not RE2
 NOT_RE2 = re.compile(r"\(\?<?[=!]|\(\?P=|\\[1-9]|\\k<")
 # web requests fail fast
@@ -86,10 +79,8 @@ def live_query(site, start, end, dimensions, filters=(), search_type="web", row_
     offline.note("google")
     # new owner, new cache
     key = cache_key(f"{site.pk}:{site.gsc_property}", start, end, dimensions, filters, search_type, row_limit)
-    fresh = FRESH_RECENT if end >= today - timedelta(days=RECENT_DAYS) else FRESH_OLD
-    hit = LiveCache.objects.filter(key=key, created__gte=timezone.now() - fresh).first()
-    if hit is not None:
-        return hit.payload
+    if (hit := live_cache.read(key)) is not None:
+        return hit
     if why := offline.reason(site):
         raise LiveError(why)
     try:
@@ -103,14 +94,5 @@ def live_query(site, start, end, dimensions, filters=(), search_type="web", row_
     except (CryptoError, GoogleAuthError, OSError, ValueError) as exc:
         raise LiveError("Google sign-in failed.") from exc
     rows = [_row(r, dimensions) for r in raw]
-    try:
-        # one statement, avoids SQLite lock upgrade
-        LiveCache.objects.bulk_create([LiveCache(key=key, site=site, payload=rows)], update_conflicts=True,
-                                      unique_fields=["key"], update_fields=["payload", "created"])
-    except DatabaseError:
-        pass
+    live_cache.write(site, key, rows, end)
     return rows
-
-
-def prune(days=PRUNE_DAYS):
-    return LiveCache.objects.filter(created__lt=timezone.now() - timedelta(days=days)).delete()[0]

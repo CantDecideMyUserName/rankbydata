@@ -8,7 +8,6 @@ from django.utils import timezone
 
 from accounts.tests.fake import LoginMixin
 from tracker.connections import service
-from tracker.mcp import jobs
 from tracker.models import BingConnection, GscSiteDay, Site, SyncRun
 
 User = get_user_model()
@@ -34,7 +33,7 @@ class FreshTests(LoginMixin, TestCase):
 
     def test_says_how_old_the_data_is(self):
         self.assertEqual(self.client.get(URL).json(),
-                         {"ok": True, "through": None, "old": False, "running": False, "due": False, "checked": None,
+                         {"ok": True, "through": None, "old": False, "running": False, "pct": None, "due": False, "checked": None,
                           "failed": False, "connected": True})
         for n, old in ((4, False), (5, True)):
             day = self.days_old(n)
@@ -51,7 +50,7 @@ class FreshTests(LoginMixin, TestCase):
 
     def test_a_sync_that_waits_its_turn_is_running(self):
         self.days_old(2)
-        fd = service.lock(jobs._site_sync(self.site, "gsc"))
+        fd = service.lock(service.source_lock(self.site, "gsc"))
         try:
             got = self.client.get(URL).json()
             self.assertEqual((got["running"], got["due"]), (True, False))
@@ -61,6 +60,25 @@ class FreshTests(LoginMixin, TestCase):
             os.close(fd)
         got = self.client.get(URL).json()
         self.assertEqual((got["running"], got["due"]), (False, True))
+
+    def test_the_first_bing_import_shows_its_percentage(self):
+        url = URL + "?source=bing"
+        self.site.bing_site_url = "https://mine.example/"
+        self.site.save()
+        fd = service.lock(service.source_lock(self.site, "bing"))
+        try:
+            got = self.client.get(url).json()
+            self.assertEqual((got["running"], got["pct"]), (True, 0))
+            SyncRun.objects.create(site=self.site, source="bing", finished=timezone.now(), ok=True)
+            SyncRun.objects.create(site=self.site, source="bing", dataset="pages", finished=timezone.now(), ok=True)
+            run = SyncRun.objects.create(site=self.site, source="bing", dataset="query_pages", done=50)
+            # 3 and 1 and half of 20
+            self.assertEqual(self.client.get(url).json()["pct"], 58)
+            self.assertIsNone(self.client.get(URL).json()["pct"])
+            SyncRun.objects.filter(pk=run.pk).update(finished=timezone.now(), ok=True)
+            self.assertIsNone(self.client.get(url).json()["pct"])
+        finally:
+            os.close(fd)
 
     def test_new_data_is_due_every_six_hours(self):
         due = lambda: self.client.get(URL).json()["due"]

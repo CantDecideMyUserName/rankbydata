@@ -876,11 +876,11 @@ def meta(ctx):
                                 "end": _iso(r.end) if r else None})
     span = {"site": site, "date__gte": ctx.range.start, "date__lte": ctx.range.end}
     codes = (Ga4CountryDay.objects.filter(site=site).values("country").annotate(s=Sum("sessions"))
-             .order_by("-s").values_list("country", flat=True))
+             .order_by("-s", "-country").values_list("country", flat=True))
     devices = (Ga4DeviceDay.objects.filter(site=site).values("device").annotate(s=Sum("sessions"))
-               .order_by("-s").values_list("device", flat=True))
+               .order_by("-s", "-device").values_list("device", flat=True))
     srcs = (Ga4SourceDay.objects.filter(**span).values("source", "medium").annotate(s=Sum("sessions"))
-            .order_by("-s").values_list("source", "medium")[:50])
+            .order_by("-s", "source", "medium").values_list("source", "medium")[:50])
     ev = {}
     for name, key, n in (Ga4EventDay.objects.filter(**span).values("event_name", "is_key_event")
                          .annotate(n=Sum("event_count")).values_list("event_name", "is_key_event", "n")):

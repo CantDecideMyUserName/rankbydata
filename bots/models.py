@@ -51,7 +51,7 @@ class BotCount(models.Model):
 
 class BotDay(BotCount):
     # kept for good
-    site = models.ForeignKey("tracker.Site", on_delete=models.CASCADE, related_name="bot_days")
+    site = models.ForeignKey("tracker.Site", on_delete=models.CASCADE, db_index=False, related_name="bot_days")
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["site", "source", "date", "bot", "proof", "status"], name="one_bot_day")]
@@ -59,13 +59,12 @@ class BotDay(BotCount):
 
 class BotPage(BotCount):
     # the busiest pages of a day
-    site = models.ForeignKey("tracker.Site", on_delete=models.CASCADE, related_name="bot_pages")
+    site = models.ForeignKey("tracker.Site", on_delete=models.CASCADE, db_index=False, related_name="bot_pages")
     path = models.TextField()
-    path_hash = models.CharField(max_length=40)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["site", "source", "date", "bot", "proof", "status", "path_hash"],
-                                               name="one_bot_page")]
+        # a day is always written whole
+        indexes = [models.Index(fields=["site", "source", "date"], name="bot_page_day")]
 
 
 class BotRange(models.Model):

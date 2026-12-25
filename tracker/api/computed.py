@@ -5,6 +5,7 @@ from importlib import import_module
 from django.http import QueryDict
 
 from prepared import store
+from tracker.analytics.dates import hold_days
 from tracker.analytics.state import state_to_query
 from tracker.sources import offline
 
@@ -69,7 +70,7 @@ def _work_out(site, ask, version, run, used=None, keep=lambda body: True):
     ms = int((time.monotonic() - began) * 1000)
     if version and ms >= store.MIN_MS and _storable(body, asked) and keep(body):
         # data may have moved meanwhile
-        with store.fresh_versions():
+        with store.fresh_versions(), hold_days(fresh=True):
             if not store.syncing(site) and version_of(site, ask) == version:
                 store.save(site, ask, version, body, ms, used)
     return body

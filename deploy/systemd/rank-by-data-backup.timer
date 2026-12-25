@@ -1,5 +1,5 @@
 [Unit]
-Description=Run the Rank by Data database backup
+Description=Run the Rank by Data backup
 
 [Timer]
 OnCalendar=*-*-* 03:30:00 UTC

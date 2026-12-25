@@ -1,25 +1,18 @@
 import hashlib
 import json
 import re
-from datetime import date, timedelta
 
 import requests
-from django.db import DatabaseError
-from django.utils import timezone
 from google.auth.exceptions import GoogleAuthError
 
 from tracker.crypto import CryptoError
-from tracker.models import LiveCache
 
-from . import creds, google, offline
+from . import creds, google, live_cache, offline
 
 API = "https://analyticsdata.googleapis.com/v1beta/"
 PAGE = 100000
 BATCH = 5
 LIVE_LIMIT = 100000
-FRESH_RECENT = timedelta(hours=6)
-FRESH_OLD = timedelta(days=7)
-RECENT_DAYS = 4
 # web requests fail fast
 RETRY = {"tries": 2, "timeout": 20, "backoff": 1}
 QUOTA_MSG = "GA4 quota reached. Try again in an hour."
@@ -146,11 +139,8 @@ def live_report(site, ranges, dims, metrics, dim_filter=None, limit=LIVE_LIMIT):
     offline.note("ga4")
     # new owner, new cache
     key = cache_key(f"{site.pk}:{site.ga4_property}", req)
-    today = date.today()
-    fresh = FRESH_RECENT if max(b for _, b in ranges) >= today - timedelta(days=RECENT_DAYS) else FRESH_OLD
-    hit = LiveCache.objects.filter(key=key, created__gte=timezone.now() - fresh).first()
-    if hit is not None:
-        return hit.payload
+    if (hit := live_cache.read(key)) is not None:
+        return hit
     if why := offline.reason(site):
         raise LiveError(why)
     try:
@@ -174,10 +164,5 @@ def live_report(site, ranges, dims, metrics, dim_filter=None, limit=LIVE_LIMIT):
             keys = keys[:at] + keys[at + 1:]
         rows.append({"r": rng, "k": keys, "m": [float(v or 0) for v in vals]})
     payload = {"rows": rows, "count": int(data.get("rowCount", 0) or 0)}
-    try:
-        # one statement, avoids SQLite lock upgrade
-        LiveCache.objects.bulk_create([LiveCache(key=key, site=site, payload=payload)], update_conflicts=True,
-                                      unique_fields=["key"], update_fields=["payload", "created"])
-    except DatabaseError:
-        pass
+    live_cache.write(site, key, payload, max(b for _, b in ranges))
     return payload

@@ -10,9 +10,11 @@ from django.http import JsonResponse
 from django.middleware.csrf import CsrfViewMiddleware
 from django.views.decorators.csrf import csrf_exempt
 
-from prepared.store import digest, site_state
+from prepared.store import digest, hold_versions, site_state
 
 from ..access import sites_for
+from ..analytics.data import share_stores
+from ..analytics.dates import hold_days
 from ..models import SavedFilter, SyncRun
 
 SAFE = ("GET", "HEAD", "OPTIONS")
@@ -34,6 +36,16 @@ def error(status, code, message, **extra):
     return JsonResponse({"ok": False, "error": {"code": code, "message": message, **extra}}, status=status)
 
 
+# reading needs everything only once
+@contextmanager
+def one_answer(method="GET"):
+    if method not in SAFE:
+        yield
+        return
+    with hold_versions(), hold_days(), share_stores():
+        yield
+
+
 def api(methods):
     def deco(fn):
         @wraps(fn)
@@ -48,7 +60,8 @@ def api(methods):
             if request.method not in SAFE and _csrf.process_view(request, None, (), {}) is not None:
                 return error(403, "csrf", "Reload the page and try again.")
             try:
-                return fn(request, *args, **kwargs)
+                with one_answer(request.method):
+                    return fn(request, *args, **kwargs)
             except BadInput as e:
                 return error(e.status, e.code, str(e), **e.extra)
 

@@ -963,9 +963,9 @@ TOOLS["list_audit_log"] = T(
 
 def _extend():
     # after helpers; modules import them
-    from . import tools_admin, tools_keywords, tools_reports, tools_site, tools_tasks
+    from . import tools_admin, tools_checks, tools_keywords, tools_reports, tools_site, tools_tasks, tools_visits, tools_write
 
-    for mod in (tools_reports, tools_site, tools_keywords, tools_tasks, tools_admin):
+    for mod in (tools_reports, tools_site, tools_keywords, tools_tasks, tools_admin, tools_checks, tools_visits, tools_write):
         clash = TOOLS.keys() & mod.TOOLS.keys()
         if clash:
             raise RuntimeError(f"Duplicate MCP tools: {sorted(clash)}")

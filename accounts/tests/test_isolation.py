@@ -108,12 +108,12 @@ update_site delete_site start_sync run_job list_api_keys create_api_key update_a
 """.split())
 # tool argument: whose id it is
 ARGS = {"portfolio_id": "portfolio", "migration_id": "migration", "competitor_id": "rival", "change_id": "change",
-        "person_id": "user", "link_id": "link"}
+        "person_id": "user", "link_id": "link", "draft_id": "draft", "question_id": "question", "answer_id": "answer"}
 ID_OF = {
     "_note": "note", "_section": "group", "_topic": "cluster", "sitemap": "sitemap",
     "action_item": "item", "saved_filter": "filter", "keyword_volume": "keyword", "keyword_group": "kwgroup",
     "competitor_exclusion": "rule", "tracked_keywords": "keyword", "ai_run": "run", "competitor_check": "check",
-    "task": "task",
+    "task": "task", "live_position": "live", "position_check": "keyword", "client_report": "report", "_draft": "draft",
 }
 FILL = {
     "rules": [{"field": "query", "op": "contains", "value": "a"}], "filters": ["query:contains:a"],

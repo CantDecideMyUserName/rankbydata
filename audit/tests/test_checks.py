@@ -4,6 +4,7 @@ from unittest import mock
 
 from audit import alike, checks, schema
 from audit.models import Audit, Problem
+from competitors.extract import extract
 from competitors.models import LinkTarget, PageLink
 
 from .base import DESCRIPTION, HOME, TEXT, TITLE, AuditCase
@@ -272,6 +273,18 @@ class MarkupTests(AuditCase):
                                 ["https://x/media/1.jpg", ""]])
         self.audit()
         self.assertEqual(self.open("alt_none")["/a"]["addresses"], ["https://x/media/2.jpg"])
+
+    def test_lists_as_a_check_stores_them(self):
+        read = extract(f"""<html><head><title>Sheds</title><link rel="alternate" hreflang="de" href="{HOME}/de">
+            <script type="application/ld+json">{{"@type": "Product", "name": "Shed"}}</script></head><body><main>
+            <h1>Sheds</h1><p>A shed. <a href="http://mine.com/b">See it</a></p>
+            <img src="{HOME}/media/1.jpg" alt="A shed"><img src="{HOME}/uploads/2.jpg"></main></body></html>""", f"{HOME}/a")
+        self.assertEqual({len(row) for row in read.images}, {3})
+        self.page("/a", headings=read.headings, version=read.version, images=read.images, links=read.links,
+                  hreflang=read.hreflang, schema=read.schema, social=read.social)
+        self.audit()
+        self.assertEqual(self.open("alt_none")["/a"]["addresses"], [f"{HOME}/uploads/2.jpg"])
+        self.assertEqual([row[0] for row in self.open("http_links")["/a"]["links"]], ["http://mine.com/b"])
 
     def test_pictures_left_empty_on_purpose(self):
         self.page("/a", images=[["https://x/media/wave-top.svg", ""], ["https://x/media/hero-bg.png", ""],

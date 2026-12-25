@@ -6,7 +6,7 @@ from django.utils import timezone
 from ask import tools as ask_tools
 from ask.tests.base import MINE, THEIRS, AskCase
 from tracker.mcp import tools
-from tracker.models import GscTypeSiteDay
+from tracker.models import GscTypeSiteDay, Site
 from tracker.tests.test_mcp import DOMAIN, OTHER, Base
 
 from . import world as w
@@ -87,7 +87,7 @@ class AskTests(AskCase):
         self.assertNotIn("type=", link["href"])
 
     def test_not_for_another_persons_site(self):
-        self.assertTrue(GscTypeSiteDay.objects.filter(site__domain=THEIRS).exists())
+        self.assertTrue(GscTypeSiteDay.objects.filter(site=Site.objects.get(domain=THEIRS)).exists())
         for name, args in (("get_performance", {"type": "ai"}), ("get_top", {"type": "ai", "what": "pages"})):
             text, sources, ok = ask_tools.run(self.request, self.theirs, name, args)
             self.assertFalse(ok)

@@ -113,9 +113,8 @@ class SearchesTests(Rivals):
         c, day = self.rival(10)
         self.query("group ride trail pass", day - DAY)
         for behind, days in ((4, 32), (5, 33), (9, 35)):
-            GscSiteDay.objects.filter(date__gt=self.today - behind * DAY).delete()
-            GscSiteDay.objects.update_or_create(site=self.site, date=self.today - behind * DAY, defaults={
-                "clicks": 1, "impressions": 9, "position": 3})
+            GscSiteDay.objects.filter(date__gte=self.today - behind * DAY).delete()
+            GscSiteDay.objects.create(site=self.site, date=self.today - behind * DAY, clicks=1, impressions=9, position=3)
             self.assertEqual(self.ask(c)[1]["ready_on"], (day + days * DAY).isoformat(), behind)
 
     def test_no_day_after_yet(self):

@@ -59,17 +59,13 @@ def start_sync(domains, sources, backfill, datasets):
     return _spawn_locked("sync", args)
 
 
-def _site_sync(site, source):
-    return f"sync-{service.db_tag()}-{site.pk}-{source}"
-
-
 # also true while it waits its turn
 def syncing(site, source):
-    return service.locked(_site_sync(site, source)) or bool(busy([site], [source]))
+    return service.locked(service.source_lock(site, source)) or bool(busy([site], [source]))
 
 
 def start_site_sync(site, source):
-    return _spawn_locked(_site_sync(site, source), ["sync", "--site", site.domain, "--source", source])
+    return _spawn_locked(service.source_lock(site, source), ["sync", "--site", site.domain, "--source", source])
 
 
 def start_job(job):

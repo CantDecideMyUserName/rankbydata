@@ -7,6 +7,9 @@ REPLACES = frozenset("add_action_item add_bing_key add_google_bot add_tracked_ke
 OUTSIDE = frozenset("""
 add_competitor monitor_own_site start_competitor_check add_sitemap validate_sitemap refresh_sitemaps
 create_share_link send_test_email start_ai_setup rank_groups_with_ai set_up_all_sites run_job
+create_client_report update_client_report send_client_report
+start_site_audit update_uptime_settings
+run_ai_questions start_position_check
 """.split())
 
 

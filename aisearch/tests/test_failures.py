@@ -126,8 +126,8 @@ class NewPropertyTests(Base):
         other = w.make_site("y.test")
         for site in (self.site, other):
             w.ai(site, start=w.LAST)
-        with mock.patch.object(service, "start_backfill"):
+        with mock.patch.object(service, "start_backfill"), self.captureOnCommitCallbacks(execute=True):
             service.use_properties(self.site, self.conn, google="https://www.x.test/")
         for model in (AiCountryDay, AiDeviceDay, GscTypePageDay, GscTypeSiteDay):
-            self.assertEqual(set(model.objects.values_list("site__domain", flat=True)), {"y.test"}, model)
+            self.assertEqual(set(model.objects.values_list("site_id", flat=True)), {other.pk}, model)
         self.assertFalse(GscSiteDay.objects.filter(site=self.site).exists())

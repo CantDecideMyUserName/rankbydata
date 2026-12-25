@@ -25,6 +25,7 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <aside class="side" id="side">
+  <a class="own" href="{% url 'dash:home' %}" aria-label="Rank by Data, start page"><img src="{% static look_icon %}" alt="" width="24" height="24">Rank by Data</a>
   <nav aria-label="Pages">
     {% for head, items in menu.side %}<div class="ng">{{ head }}</div>
     {% for i in items %}{% include "dash/_link.html" %}{% endfor %}
@@ -35,7 +36,7 @@
 <main class="main" id="main">
   <header class="crumb" id="crumb">
     <details class="dd sw" id="pick">
-      <summary aria-label="{% if site %}{{ site.domain }}{% else %}All sites{% endif %}, change site">{% if site %}<span class="fav" data-f="{{ site.domain|first }}"><img src="{% url 'dash:favicon' site.domain %}" alt=""></span><span class="t" style="--n:{{ site.domain|length }}">{{ site.domain }}</span>{% else %}<span class="fav"><img src="{% static look_icon %}" alt=""></span><span class="t">All sites</span>{% endif %}{% icon "chevronUpDown" %}</summary>
+      <summary aria-label="{% if site %}{{ site.domain }}{% else %}Dashboard{% endif %}, change site">{% if site %}<span class="fav" data-f="{{ site.domain|first }}"><img src="{% url 'dash:favicon' site.domain %}" alt=""></span><span class="t" style="--n:{{ site.domain|length }}">{{ site.domain }}</span>{% else %}<span class="fav lone"><img src="{% static look_icon %}" alt=""></span>{% icon "sites" %}<span class="t">Dashboard</span>{% endif %}{% icon "chevronUpDown" %}</summary>
       <div class="pop"><input class="in" id="pq" placeholder="Find a site" aria-label="Find a site" autocomplete="off"><div id="pl" class="pl"></div></div>
     </details>
     {% if back %}<a class="ib goback" id="goback" href="{{ back.href }}" data-tip="Back to {{ back.label }}" aria-label="Back to {{ back.label }}"{% if back.last %} data-last{% endif %}>{% icon "arrowRight" %}</a>{% endif %}

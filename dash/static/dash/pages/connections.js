@@ -78,7 +78,7 @@
       (none && C.can_connect_google
         ? card(
             "",
-            `<div class="cx0">${mark("google")}<h3>Connect Google to add your sites</h3><p>Rank by Data only reads Search Console${C.asks_analytics ? " and Analytics" : ""}. You pick which sites to add.</p><button class="go" type="button" id="c-g">Connect Google</button></div>`,
+            `<div class="cx0">${mark("google")}<h3>Connect Google to add your sites</h3><p>Rank by Data only reads Search Console${C.asks_analytics ? " and Analytics" : ""}. You pick which sites to add.</p><button class="go" type="button" id="c-g">Connect Google</button>${C.google_warns ? `<p>Google has not checked this app yet, so it may show a warning. To continue, press Advanced, then the link that starts with "Go to".</p>` : ""}</div>`,
           )
         : "") +
       card(

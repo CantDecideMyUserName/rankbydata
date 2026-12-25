@@ -218,7 +218,8 @@ class RemoveSiteTests(Base):
         self.assertEqual(self.client.get("/s/ann.com/").status_code, 404)
         self.assertEqual(Client().get("/share/t/").status_code, 404)
         self.assertEqual(self.spawned(), [["account_cleanup"]])
-        call_command("account_cleanup", stdout=io.StringIO())
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command("account_cleanup", stdout=io.StringIO())
         self.assertFalse(Site.all_objects.exists())
         self.assertFalse(GscSiteDay.objects.exists())
         self.assertFalse(LiveCache.objects.exists())

@@ -106,7 +106,7 @@
     `<a href="${esc(go(boot.path, s.domain))}"${s.domain === site ? ' aria-current="page"' : ""}>${fav(s.domain)}` +
     `<span class="t">${esc(s.domain)}</span><span class="muted">${s.team ? esc(s.team) : s.has_data ? "" : "No data yet"}</span></a>`;
   async function paint() {
-    const top = `<a href="${all("sites/")}"${site ? "" : ' aria-current="page"'}><span class="fav"><img src="${document.querySelector('link[rel="icon"]').href}" alt=""></span><span class="t">All sites</span></a><hr>`;
+    const top = `<a href="${all("sites/")}"${site ? "" : ' aria-current="page"'}><span class="fav">${K.ico("sites")}</span><span class="t">Dashboard</span></a><hr>`;
     if (!asked) $("pl").innerHTML = top;
     try {
       const rows = await sites(),
@@ -150,6 +150,8 @@
   async function fresh(source) {
     const src = source || K.source;
     let box = $("fresh"),
+      // percent of a first import
+      first = null,
       host = document.querySelector(".ttl");
     if (!host) {
       host = document.createElement("div");
@@ -163,10 +165,13 @@
       host.append(box);
     }
     const draw = (r) => {
+      if (r.pct != null) first = r.pct;
+      loading = r.pct == null ? null : { src, pct: r.pct };
+      document.querySelectorAll("[data-load]").forEach((x) => (x.textContent = loading ? `${r.pct}%` : ""));
       const last =
         r.through && `Data to ${K.day(r.through, r.through.slice(0, 4) !== String(new Date().getFullYear()))}`;
       box.innerHTML = r.running
-        ? `<span class="wait" role="status">${K.ico("refresh")}Getting new data</span>`
+        ? `<span class="wait" role="status">${K.ico("refresh")}${r.pct == null ? "Getting new data" : `Getting data, ${r.pct}%`}</span>`
         : `<span${last && r.checked ? ` tabindex="0" data-tip="${esc(`Checked ${ago(r.checked)}|${LATE[src]}`)}"` : ""}>${last || "No data yet"}${r.failed ? ". The last sync did not finish" : ""}</span>${
             r.connected !== false && (r.failed || !last) ? `<button class="lk" type="button">${r.failed ? "Try again" : "Get data"}</button>` : ""
           }`;
@@ -182,14 +187,19 @@
       for (let i = 0; i < 240; i++) {
         await new Promise((ok) => setTimeout(ok, 3000));
         const r = await get().catch(() => null);
-        if (!r || r.running) continue;
-        draw(r);
-        if (r.through === before) return;
+        if (!r) continue;
+        // other sites of this import may still run
+        const on = first == null ? r.running : r.pct != null;
+        if (on) draw(r);
+        if (on && (before || !r.through)) continue;
+        if (!on) draw({ ...r, running: false });
+        if (r.through === before && first == null) return;
         // never under someone's hands
         while (busy()) await new Promise((ok) => setTimeout(ok, 1000));
-        toast(`New data to ${K.day(r.through)}`);
+        if (r.through) toast(on ? `First data to ${K.day(r.through)}` : `New data to ${K.day(r.through)}`);
         K.set({});
-        return;
+        if (!on) return;
+        before = r.through;
       }
     };
     try {
@@ -204,7 +214,10 @@
 
   // one page for "nothing here yet"
   const NAMES = { google: "Google", bing: "Bing", ga4: "Analytics" };
+  let loading = null;
   function nodata(src, connected) {
+    if (connected && loading && loading.src === src)
+      return K.empty(`Getting ${NAMES[src]} data, <span data-load>${loading.pct}%</span>`, "<span>This page fills in by itself</span>");
     const other = src === "google" ? "bing" : "google";
     K.sapi("fresh/", { source: other }, { state: false })
       .then((r) => {
@@ -229,6 +242,46 @@
     b.outerHTML = '<span class="muted">Getting data. This page fills in by itself</span>';
   });
 
+  // first import of every site, on top of the page
+  const SRC = { gsc: "Google", bing: "Bing", ga4: "Analytics" },
+    LOADS = /waiting|running/,
+    meter = (pct, on, name) =>
+      `<span class="pg${on ? " on" : ""}" role="progressbar" aria-label="${esc(name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></span>`,
+    parts = (s) =>
+      Object.keys(SRC)
+        .flatMap((k) => s.sources.filter((x) => x.source === k))
+        .map((x) => {
+          const end = x.state === "done";
+          return `<span class="lb${end ? " p" : ""}">${end ? K.ico("check") : ""}${SRC[x.source]}${end ? "" : ` ${x.pct}%`}</span>`;
+        })
+        .join("");
+  let turn = 0;
+  async function importing(each) {
+    clearTimeout(turn);
+    const el = $("imp"),
+      r = el && (await K.api("setup/status/").catch(() => null));
+    if (!r) return;
+    const mine = r.sites.filter((s) => s.now),
+      left = mine.filter((s) => LOADS.test(s.state)),
+      ready = mine.filter((s) => s.through).length,
+      done = mine.filter((s) => s.state === "done").length,
+      now = `${ready}|${done}`,
+      was = el.dataset.now;
+    el.hidden = !left.length;
+    el.dataset.now = left.length ? now : "";
+    if (left.length) {
+      el.innerHTML = `<div class="big"><strong>${r.pct}%</strong><span class="muted">Getting data, ${done} of ${mine.length} ${mine.length === 1 ? "site" : "sites"} done. You can close this page.</span></div>${meter(r.pct, 1, "Getting data").replace('"pg', '"pg w')}${left.slice(0, 10)
+        .map(
+          (s) =>
+            `<div class="sy"><span class="cell">${fav(s.domain)}<span class="t">${esc(s.domain)}</span></span><span class="so">${parts(s)}</span>${meter(s.pct, s.state === "running", s.domain)}<b class="n">${s.state === "waiting" && !s.pct ? "Next" : `${s.pct}%`}</b></div>`,
+        )
+        .join("")}${left.length > 10 ? `<p class="muted">${left.length - 10} more</p>` : ""}`;
+      turn = setTimeout(() => importing(each), 4000);
+    }
+    // true when a site got numbers
+    each(r, !!was && was !== now);
+  }
+
   // low menus: scroll them into view
   document.addEventListener(
     "toggle",
@@ -249,5 +302,5 @@
   if (said) boot.messages.unshift({ text: said });
   boot.messages.forEach((m, i) => setTimeout(() => toast(m.text, m.bad), i * 2700));
 
-  Object.assign(K, { sites, fresh, from, nodata, unread });
+  Object.assign(K, { sites, fresh, from, nodata, unread, importing, parts });
 })();

@@ -109,6 +109,15 @@ def wanted(request, site, now=None):
     return options.join(params, picked) if picked else params, warnings
 
 
+def _password(request):
+    # None: leave it as it is
+    data = body(request)
+    try:
+        return portals.clean_password(data["password"]) if "password" in data else None
+    except ValueError as e:
+        raise BadInput(str(e)) from None
+
+
 def _link_json(request, site, **extra):
     return JsonResponse({"ok": True, "link": links.link_json(links.live(site), request.user), **extra})
 
@@ -128,13 +137,13 @@ def link(request, domain):
         if now is None:
             raise BadInput("There is no link to change. Make a new one.", code="not_found", status=404)
         params, warnings = wanted(request, site, options.split(now.params)[1])
-        links.change(site, params)
+        links.change(site, params, _password(request))
         return _link_json(request, site, warnings=warnings)
     setup = setup_status.share(request.user)
     if not setup["ready"]:
         return error(503, "not_configured", setup["title"], setup=setup)
     params, warnings = wanted(request, site)
-    _, token = links.create(site, request.user, params)
+    _, token = links.create(site, request.user, params, _password(request))
     resp = _link_json(request, site, url=links.url_for(token, "", request), warnings=warnings)
     resp.status_code = 201
     return resp

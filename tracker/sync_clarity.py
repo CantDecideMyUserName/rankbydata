@@ -1,6 +1,5 @@
 from datetime import datetime, timedelta, timezone
 
-from django.db import transaction
 from django.db.models import F
 
 from .connections.service import mark
@@ -46,10 +45,7 @@ def store(conn, dim, rows, day=None):
     day = day or snapshot_day()
     objs = [ClarityDay(site_id=conn.site_id, project_id=conn.project_id, date=day, dim=dim, key=key, **row)
             for key, row in rows.items()]
-    with transaction.atomic():
-        ClarityDay.objects.filter(site_id=conn.site_id, project_id=conn.project_id, date=day, dim=dim).delete()
-        ClarityDay.objects.bulk_create(objs, batch_size=1000)
-    return len(objs)
+    return ClarityDay.objects.replace_days(conn.site, day, day, objs, only={"project_id": conn.project_id, "dim": dim})
 
 
 def sync(site, dims=None, log=print):

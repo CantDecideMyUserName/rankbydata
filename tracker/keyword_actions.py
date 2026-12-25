@@ -4,7 +4,7 @@ from django.db.models import Count
 from . import metrics
 from .analytics.opps import keywords
 from .api.common import BadInput
-from .models import DismissedSuggestion, Keyword, KeywordGroup
+from .models import DismissedSuggestion, GscSiteDay, Keyword, KeywordGroup
 from .sitechoice import save_choice
 
 SOURCES = ("google", "bing")
@@ -165,3 +165,7 @@ def choose_sites(user, shown_ids):
     shown = {int(x) for x in shown_ids if str(x).isdigit() and int(x) in valid}
     save_choice(user, shown)
     return len(shown), len(sites)
+
+
+def sites_with_data(sites):
+    return set(GscSiteDay.objects.filter(site__in=sites).values_list("site_id", flat=True).distinct())

@@ -5,10 +5,12 @@ import json
 import logging
 import os
 import time
+from importlib import import_module
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
 import requests
+from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
@@ -21,7 +23,7 @@ from django.utils import timezone
 
 from tracker import access, crypto, sync
 from tracker.connections import actions, oauth, service
-from tracker.models import BingConnection, GoogleConnection, GscSiteDay, Site, SyncRun
+from tracker.models import AnalyticsPlace, BingConnection, GoogleConnection, GscSiteDay, Site, SyncRun
 from tracker.sources import creds, google
 from tracker.tests.test_turn import app_args
 
@@ -359,6 +361,39 @@ class CallbackTests(Base):
         self.ann.save()
         self.assertTrue(self.info()["asks_analytics"])
 
+    def test_analytics_places(self):
+        only = f"openid {EMAIL_SCOPE} {oauth.SEARCH_CONSOLE}"
+        with mock.patch.dict(os.environ, GOOGLE_ANALYTICS_PLACES="1"):
+            self.assertIn(oauth.ANALYTICS, self.start()["scope"])
+            self.assertTrue(oauth.warns(self.ann))
+            # not approved, not counted
+            self.g.scope = only
+            self.connect()
+            self.assertEqual(AnalyticsPlace.objects.count(), 0)
+            self.g.scope = ALL
+            conn = self.connect()
+            self.assertEqual(AnalyticsPlace.objects.count(), 1)
+            self.connect()
+            self.assertEqual(AnalyticsPlace.objects.count(), 1)
+            # who has it keeps it
+            self.assertIn(oauth.ANALYTICS, self.start()["scope"])
+            self.client.force_login(self.bob)
+            self.assertNotIn(oauth.ANALYTICS, self.start()["scope"])
+            self.assertFalse(oauth.warns(self.bob))
+            self.assertFalse(self.info()["asks_analytics"])
+            # Google never gives one back
+            conn.delete()
+            self.assertNotIn(oauth.ANALYTICS, self.start()["scope"])
+        self.assertIn(oauth.ANALYTICS, self.start()["scope"])
+        self.assertFalse(oauth.warns(self.bob))
+
+    def test_the_update_counts_people_who_have_analytics(self):
+        self.g.scope = ALL
+        self.connect()
+        AnalyticsPlace.objects.all().delete()
+        import_module("tracker.migrations.0021_analytics_places").count_old(apps, None)
+        self.assertEqual(AnalyticsPlace.objects.count(), 1)
+
     def test_exchange_failures(self):
         for bad in ((400, {"error": "invalid_grant", "error_description": "Bad 4/AUTH-CODE"}), (500, ["oops"]),
                     (200, {"nothing": 1})):
@@ -575,7 +610,7 @@ class PickTests(Base):
         call_command(*self.spawned()[0], stdout=io.StringIO())
         for site in Site.objects.all():
             self.assertFalse(site.backfill_pending, site.domain)
-            self.assertGreaterEqual(GscSiteDay.objects.filter(site=site).count(), 16)
+            self.assertTrue(GscSiteDay.objects.filter(site=site).exists(), site.domain)
         self.conn.refresh_from_db()
         self.assertIsNotNone(self.conn.last_ok)
         self.assertEqual(len(self.g.named("refresh_token")), 1)

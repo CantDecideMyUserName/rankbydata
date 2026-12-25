@@ -1,5 +1,6 @@
 import math
 from collections import Counter
+from itertools import chain
 
 from django.core.cache import cache
 
@@ -63,22 +64,20 @@ def _vocabulary(ctx, names):
     key = f"rt:opps:words:{ctx.site.pk}:{ctx.through}:{','.join(sorted(names))}"
     out = cache.get(key)
     if out is None:
-        seen, total = {}, 0
         queries = _universe(ctx.site, "query", ctx.through, ctx.memo)
-        own = {q for q in queries if any(n in W.squash(q) for n in names)}
+        own, stems = set(), {}
+        for q in queries:
+            name, stems[q] = W.squash(q), W.stems(q)
+            if any(n in name for n in names):
+                own.add(q)
         # then it is the subject, not a brand
         if len(own) > SUBJECT * len(queries):
             if sum(any(n in w for n in names for w in W.words(q)) for q in own) > SUBJECT * len(queries):
                 names = set()
             own = set()
-        for q in queries:
-            if q in own:
-                continue
-            total += 1
-            for w in W.stems(q):
-                seen[w] = seen.get(w, 0) + 1
+        seen = Counter(chain.from_iterable(ws for q, ws in stems.items() if q not in own))
         # rare words need no row
-        out = {w: n for w, n in seen.items() if n > 1}, total, W.script(" ".join(sorted(queries)[::97][:300])), names
+        out = {w: n for w, n in seen.items() if n > 1}, len(queries) - len(own), W.script(" ".join(sorted(queries)[::97][:300])), names
         cache.set(key, out, TTL)
     return out
 
@@ -127,13 +126,15 @@ class Rules:
             return "own"
         if any(n in squashed and self._spoken(q, n, position) for n in self.names):
             return "own"
-        if not ws or W.OPERATOR.search(q) or len(ws) > MAX_WORDS or not any(c.isalpha() for c in q):
+        # both patterns need one of these
+        marks = ":" in q or "." in q or '"' in q
+        if not ws or (marks and W.OPERATOR.search(q)) or len(ws) > MAX_WORDS or not any(c.isalpha() for c in q):
             return "junk"
         if self.latin and not W.script(q):
             return "junk"
         if all(w in W.TALK for w in ws) and not all(self._named(w, pages) for w in ws):
             return "chat"
-        if W.SITE_NAME.search(q) or any(n in squashed and self._spoken(q, n, None) for n in self.rivals):
+        if (marks and W.SITE_NAME.search(q)) or any(n in squashed and self._spoken(q, n, None) for n in self.rivals):
             return "rival"
         if any(w in W.PLATFORMS and not self.common(w) for w in ws):
             return "rival"

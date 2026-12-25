@@ -99,7 +99,10 @@ While the project is in Testing, Google ends each person's access after 7 days. 
 
 Until Google verifies the app, people see an unverified app warning and only 100 people in total can connect, for the life of the project.
 
-That comes from Analytics. Search Console alone needs no approval. Set `GOOGLE_ASK_ANALYTICS=0` until Google says yes: people are then asked only for Search Console, without the warning and without using up the 100. Admins are still asked for both, so you can record the video. When Google approves, take the line out and restart. They then see "Approve Analytics" on their Google account.
+That comes from Analytics. Search Console alone needs no approval. Set `GOOGLE_ASK_ANALYTICS=0` until Google says yes: people are then asked only for Search Console, without the warning and without using up the 100. Admins are still asked for both, so you can record the video.
+
+To offer Analytics before Google says yes, set `GOOGLE_ASK_ANALYTICS=1` and `GOOGLE_ANALYTICS_PLACES=90`. The first 90 people who approve it get Analytics and see Google's warning first. Everybody after that is asked only for Search Console, so nobody is locked out at 100. Leave 10 free: people you tested with count too, and Google never gives a place back. The Audience page in Google Cloud shows how many are used.
+When Google approves, take both lines out and restart. Everybody else then sees "Approve Analytics" on their Google account.
 
 1. Verify `example.com` in Search Console with a Google account that is an Owner or Editor of the project: https://search.google.com/search-console
 2. On the Audience page press Publish app.

@@ -10,7 +10,7 @@
   --p-grey: #E1E6F0; --p100: #E4EBF9; --p2: #E6EDFE; --p3: #F5F8FF;
 }
 :root {
-  --go: #009966; --go2: #007F56;
+  --go: #007A52; --go2: #006443; --yes: #009966;
   --ink: #1B1D22; --ink-2: #262B36; --muted: #3F4655; --faint: #565E6E; --dis: #737B8C; --off: #C9CCD2;
   --line: #ECEDEF; --hair: #F0F1F3; --ring: #E6E7EA; --track: #F0F1F3; --side: #F7F7F8; --soft: #F1F1F3; --tip: #1B1D22;
   --ic-blue: #1D4FD8; --ic-violet: #B4238F; --ic-orange: #E06A00; --ic-teal: #12A08C; --ic-amber: #8A6A00; --ic-pink: #D6336C; --ic-iris: #7A3FF2; --ic-red: #D92D20; --ic-gold: #C98A00;

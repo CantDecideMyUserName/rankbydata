@@ -16,7 +16,7 @@ from tracker.analytics import indexing, tracking
 from tracker.analytics.dates import DateRange
 from tracker.analytics.state import parse_filter
 from tracker.api import views
-from tracker.api.common import BadInput, body, error, get_site
+from tracker.api.common import BadInput, body, error, get_site, one_answer
 from tracker.indexing.status import LABELS, inspect_link
 from tracker.mcp import auth, tools
 from tracker.models import GscPageDay, IndexPage, Note
@@ -58,7 +58,8 @@ def _answer(request, fn, method):
         resp["Retry-After"] = str(wait)
         return resp
     try:
-        return JsonResponse({"ok": True, **fn(request)})
+        with one_answer(method):
+            return JsonResponse({"ok": True, **fn(request)})
     except BadInput as e:
         return error(e.status, e.code, str(e), **e.extra)
     except (tools.ToolError, tools.BadParams) as e:

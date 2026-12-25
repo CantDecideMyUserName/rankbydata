@@ -1,9 +1,9 @@
 import math
 from datetime import timedelta
 
-from django.db.models import Exists, F, FloatField, OuterRef, Sum
+from django.db.models import Exists, F, FloatField, OuterRef
 
-from tracker.analytics.data import add_into
+from tracker.analytics.data import Sum, add_into
 from tracker.models import GscQueryDay, GscQueryPageDay
 
 from . import common as C

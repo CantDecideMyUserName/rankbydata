@@ -152,12 +152,19 @@ SESSION_COOKIE_PATH = CSRF_COOKIE_PATH = APP_PREFIX or "/"
 
 # Fernet key for stored credentials; falls back to SECRET_KEY
 CREDENTIALS_KEY = env("CREDENTIALS_KEY")
+# older search data as files, empty: database
+HISTORY_DIR = env("HISTORY_DIR")
+HISTORY_MEMORY = env("HISTORY_MEMORY", "400MB")
+HISTORY_THREADS = int(env("HISTORY_THREADS", "2"))
 GOOGLE_KEY_FILE = env("GOOGLE_KEY_FILE", str(Path.home() / ".config/rank-by-data/google-key.json"))
 BING_KEY_FILE = env("BING_KEY_FILE", str(Path.home() / ".config/rank-by-data/bing-key"))
 if sys.argv[1:2] == ["test"]:
     # tests never call outside
     GOOGLE_KEY_FILE = BING_KEY_FILE = "/no-key-in-tests"
     COMPETITORS_ICONS = False
+    # HISTORY_TESTS=1 runs them on files
+    if env("HISTORY_TESTS") == "1":
+        TEST_RUNNER = "tracker.history.testing.Runner"
 DEEPSEEK_API_KEY = env("DEEPSEEK_API_KEY")
 DEEPSEEK_BASE_URL = env("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 DEEPSEEK_MODEL = env("DEEPSEEK_MODEL", "deepseek-flash")

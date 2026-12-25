@@ -34,8 +34,13 @@ def plain(q):
     return q.lower().replace("’", "'").replace("'", "")
 
 
+@lru_cache(maxsize=4096)
+def _words(q):
+    return tuple(WORD.findall(plain(q)))
+
+
 def words(q):
-    return WORD.findall(plain(q))
+    return list(_words(q))
 
 
 @lru_cache(maxsize=65536)
@@ -76,6 +81,7 @@ def alike(a, b):
 
 
 # same words, any order or spelling
+@lru_cache(maxsize=65536)
 def same(q):
     return " ".join(sorted(stems(q)))
 
@@ -85,6 +91,8 @@ def squash(text):
 
 
 def years(q):
+    if "19" not in q and "20" not in q:
+        return []
     q = NAMED.sub(" ", q.lower())
     out = [int(y) for y in YEAR.findall(q)]
     out += [int(a) // 100 * 100 + int(b) for a, b in SPAN.findall(q)]
@@ -92,6 +100,8 @@ def years(q):
 
 
 def script(text):
+    if text.isascii():
+        return any(map(str.isalpha, text))
     letters = [c for c in text if c.isalpha()]
     return bool(letters) and sum(c < "\u0250" or "\u1e00" <= c < "\u1f00" for c in letters) * 2 >= len(letters)
 

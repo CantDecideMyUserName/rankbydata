@@ -172,16 +172,21 @@ def keyword_falls(setting, through):
     return sorted(out, key=lambda r: (r[1], -r[2]["impressions"]["before"], r[0]["label"]))
 
 
-def watched(setting, through):
+# the week before and this week, by site
+def site_clicks(sites, through):
+    start, cur_start, end = windows(through)
+    rows = GscSiteDay.objects.filter(site__in=sites, date__gte=start, date__lte=end).values_list("site")
+    found = {pk: (prev, cur) for pk, prev, cur in _split(rows, cur_start)}
+    return {s.pk: found.get(s.pk, (0, 0)) for s in sites}
+
+
+def watched(setting, through, clicks=None):
     site = setting.site
     start, cur_start, end = windows(through)
     out = []
     if setting.site_clicks:
-        agg = GscSiteDay.objects.filter(site=site, date__gte=start, date__lte=end).aggregate(
-            prev=Sum("clicks", filter=Q(date__lt=cur_start), default=0),
-            cur=Sum("clicks", filter=Q(date__gte=cur_start), default=0))
-        out.append({"kind": "site", "key": "", "label": site.domain, "metric": "clicks", "before": agg["prev"],
-                    "after": agg["cur"]})
+        prev, cur = clicks or site_clicks([site], through)[site.pk]
+        out.append({"kind": "site", "key": "", "label": site.domain, "metric": "clicks", "before": prev, "after": cur})
     rows = _Rows(site, start, cur_start, end)
     if setting.priority_groups:
         out += _rule_items("group", ContentGroup.objects.filter(site=site, priority=True), rows)

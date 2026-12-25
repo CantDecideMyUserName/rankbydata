@@ -8,6 +8,8 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from reports import portals
+from reports.models import Portal
 from tracker.connections import service
 from tracker.models import (
     ContentGroup, GoogleConnection, GscPageDay, GscQueryDay, GscSiteDay, Keyword, KeywordGroup, Note, SavedFilter,
@@ -498,3 +500,93 @@ class ChangeTests(Base):
         session.save()
         self.assertEqual(client.get(f"/share/preview-{self.site.pk}/").status_code, 404)
         self.assertEqual(client.get(f"/share/preview-{self.site.pk}/api/s/{DOMAIN}/queries/").status_code, 404)
+
+
+@override_settings(SITE_URL="https://rank.example.com")
+class PasswordTests(Base):
+    SECRET = "blue-kettle-42"
+
+    def setUp(self):
+        super().setUp()
+        self.api = reverse("rt:api:share_link", args=[DOMAIN])
+
+    def send(self, method, **data):
+        r = getattr(self.client, method)(self.api, {"params": "range=3m", **data}, content_type="application/json")
+        self.assertIn(r.status_code, (200, 201), r.content)
+        return r.json()
+
+    def locked(self, **data):
+        return self.root(self.send("post", password=self.SECRET, **data)["url"].rstrip("/").rsplit("/", 1)[1])
+
+    def test_nothing_opens_without_it(self):
+        root = self.locked()
+        page = self.anon.get(root)
+        self.assertContains(page, 'name="password"')
+        self.assertNotContains(page, DOMAIN)
+        for path in ("meta/", "chart/", "queries/", "markers/", "expand/queries/", "export/queries.csv"):
+            self.assertEqual(self.anon.get(f"{root}api/s/{DOMAIN}/{path}").status_code, 401, path)
+        for kind in ("pdf", "xlsx"):
+            self.assertEqual(self.anon.get(f"{root}report.{kind}").status_code, 401)
+        self.assertEqual(self.anon.get(f"{root}icon/").status_code, 404)
+        self.assertEqual(self.anon.get(f"{root}s/{DOMAIN}/").status_code, 404)
+        self.assertEqual(ShareLink.objects.get().views, 0)
+
+    def test_the_right_one_opens_it(self):
+        root = self.locked()
+        self.assertEqual(self.anon.post(root, {"password": "wrong"}).status_code, 403)
+        r = self.anon.post(root, {"password": self.SECRET, "next": "https://evil.example/"})
+        self.assertEqual((r.status_code, r["Location"]), (303, root))
+        page = self.anon.get(root)
+        self.assertContains(page, DOMAIN)
+        self.assertEqual(page["Cache-Control"], "private, no-store")
+        self.assertEqual(page["X-Frame-Options"], "DENY")
+        self.assertEqual(self.anon.get(f"{root}api/s/{DOMAIN}/queries/").status_code, 200)
+        self.assertEqual(ShareLink.objects.get().views, 1)
+
+    def test_kept_as_a_hash(self):
+        self.locked()
+        link = ShareLink.objects.get()
+        self.assertNotIn(self.SECRET, link.password)
+        got = self.client.get(self.api)
+        self.assertIs(got.json()["link"]["has_password"], True)
+        self.assertNotIn(link.password.encode(), got.content)
+
+    def test_change_and_take_off(self):
+        root = self.locked()
+        self.anon.post(root, {"password": self.SECRET})
+        self.assertIs(self.send("patch")["link"]["has_password"], True)
+        self.assertContains(self.anon.get(root), DOMAIN)
+        self.send("patch", password="green-kettle-43")
+        self.assertNotContains(self.anon.get(root), DOMAIN)
+        self.assertIs(self.send("patch", password="")["link"]["has_password"], False)
+        page = self.anon.get(root)
+        self.assertContains(page, DOMAIN)
+        self.assertNotIn("X-Frame-Options", page)
+
+    def test_a_new_link_keeps_it(self):
+        self.locked()
+        again = self.send("post")
+        self.assertIs(again["link"]["has_password"], True)
+        root = self.root(again["url"].rstrip("/").rsplit("/", 1)[1])
+        self.assertEqual(self.anon.post(root, {"password": self.SECRET}).status_code, 303)
+        self.assertIs(self.send("post", password="")["link"]["has_password"], False)
+
+    def test_one_cookie_opens_one_link(self):
+        root = self.locked()
+        self.anon.post(root, {"password": self.SECRET})
+        cookie = self.anon.cookies["rbd_portal"].value
+        portal, token = portals.create(self.user, "Acme", [self.site], "range=3m", self.SECRET)
+        Portal.objects.filter(pk=portal.pk).update(password=ShareLink.objects.get().password)
+        self.assertNotContains(Client(HTTP_COOKIE=f"rbd_portal={cookie}").get(self.root(token)), DOMAIN)
+
+    def test_guessing_is_slowed(self):
+        root = self.locked()
+        codes = [self.anon.post(root, {"password": f"guess-{n}"}).status_code for n in range(11)]
+        self.assertEqual((codes[0], codes[-1]), (403, 429))
+        self.assertEqual(self.anon.post(root, {"password": self.SECRET}).status_code, 429)
+
+    def test_wrong_values(self):
+        for bad in ("short", 5, None, "x" * 201):
+            r = self.client.post(self.api, {"params": "", "password": bad}, content_type="application/json")
+            self.assertEqual(r.status_code, 400)
+        self.assertFalse(ShareLink.objects.exists())

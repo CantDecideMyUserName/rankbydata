@@ -1,4 +1,6 @@
 import calendar
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date, timedelta
 from zoneinfo import ZoneInfo
@@ -14,6 +16,7 @@ DAY = timedelta(days=1)
 GOOGLE_ZONE = ZoneInfo("America/Los_Angeles")
 # clicks still arrive after midnight
 SETTLE = timedelta(hours=12)
+_held = ContextVar("held_days", default=None)
 
 
 @dataclass(frozen=True)
@@ -96,12 +99,11 @@ def _ai_span(rows):
             rows[sid] = (min(a, rows[sid][0]), max(b, rows[sid][1]))
 
 
-def google_days(site_ids, search_type="web"):
+def _google_days(ids, search_type):
     if search_type == "web":
         qs, dataset = GscSiteDay.objects.all(), ""
     else:
         qs, dataset = GscTypeSiteDay.objects.filter(search_type=search_type), "ai" if search_type == "ai" else "types"
-    ids = list(site_ids)
     fetched = dict(SyncRun.objects.filter(site_id__in=ids, source="gsc", dataset=dataset, ok=True).order_by()
                    .values("site_id").annotate(m=Max("started")).values_list("site_id", "m"))
     now = timezone.now()
@@ -114,6 +116,37 @@ def google_days(site_ids, search_type="web"):
         through = max(first, min(last, last_ended(fetched.get(sid) or now)))
         out[sid] = (first, through, last if last > through else None)
     return out
+
+
+# one answer asks for its days once
+@contextmanager
+def hold_days(fresh=False):
+    token = _held.set(None if fresh else {} if _held.get() is None else _held.get())
+    try:
+        yield
+    finally:
+        _held.reset(token)
+
+
+def once(key, find):
+    held = _held.get()
+    if held is None:
+        return find()
+    if key not in held:
+        held[key] = find()
+    return held[key]
+
+
+# sites without data are left out
+def google_days(site_ids, search_type="web"):
+    held, ids = _held.get(), list(site_ids)
+    if held is None:
+        return _google_days(ids, search_type)
+    new = [i for i in ids if ("own", i, search_type) not in held]
+    if new:
+        found = _google_days(new, search_type)
+        held.update({("own", i, search_type): found.get(i) for i in new})
+    return {i: d for i in ids if (d := held["own", i, search_type])}
 
 
 def own_days(site, search_type="web"):

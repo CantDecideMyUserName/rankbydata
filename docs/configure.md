@@ -184,3 +184,15 @@ EXTENSION_IDS=the 32 letters of the extension's ID
 - Type the address of your app in the extension's settings, for example `https://rank.example.com/dashboard`.
   It starts with `http://127.0.0.1:8000`.
 - Limits per key: 60 requests a minute and 2,000 a day.
+
+## 7. Daily numbers in files
+
+```
+HISTORY_DIR=/srv/rank-by-data/shared/history
+```
+
+- The numbers per day or week from Google, Bing, Analytics and Clarity are in compressed files there. Empty: in the database,
+  that is the default on your own computer.
+- Do not fill it in on an app that has numbers already. On a server run `history.sh on` or `off`. On
+  your own computer stop the app, set it and run `manage.py move_history`, or `manage.py move_history --back` and empty it.
+- `HISTORY_MEMORY` (default 400MB) and `HISTORY_THREADS` (default 2) are what each copy of the app may use to read them.

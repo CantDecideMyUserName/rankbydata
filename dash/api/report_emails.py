@@ -83,6 +83,16 @@ def one_report(request, domain, pk):
     return _answer(schedules.save(row, form, emails))
 
 
+def may_send(request, row):
+    for setup in (setup_status.share(request.user), setup_status.email(request.user)):
+        if not setup["ready"]:
+            raise BadInput(setup["title"], code="not_configured", status=503, extra={"setup": setup})
+    if not row.on:
+        raise BadInput("Turn this report on first.")
+    if not row.readers.filter(stopped_at=None).exists():
+        raise BadInput("Everyone on this report stopped the emails.")
+
+
 @api(("POST",))
 def answer(request, domain, pk):
     # look, send or skip
@@ -101,13 +111,7 @@ def answer(request, domain, pk):
     if do not in ("send", "skip"):
         raise BadInput("Pick send or skip.")
     if do == "send":
-        for setup in (setup_status.share(request.user), setup_status.email(request.user)):
-            if not setup["ready"]:
-                return error(503, "not_configured", setup["title"], setup=setup)
-        if not row.on:
-            raise BadInput("Turn this report on first.")
-        if not row.readers.filter(stopped_at=None).exists():
-            raise BadInput("Everyone on this report stopped the emails.")
+        may_send(request, row)
     if not schedules.answer(hold, do == "send", note):
         raise BadInput("This report is not waiting any more.", code="answered", status=409)
     return _answer(row)

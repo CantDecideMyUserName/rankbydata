@@ -6,7 +6,7 @@ from .models import (
     Ga4CountryDay, Ga4DeviceDay, Ga4EventDay, Ga4NotFoundDay, Ga4PageDay, Ga4SiteDay, Ga4SourceDay, SyncRun,
 )
 from .sources import ga4
-from .sync import REFRESH_DAYS, _chunks, _run, _window
+from .sync import REFRESH_DAYS, _chunks, _run, _window, fetched
 
 DATASETS = ("site", "country", "device", "events", "notfound")
 MAIN = ["sessions", "engagedSessions", "keyEvents", "totalRevenue", "activeUsers"]
@@ -105,21 +105,17 @@ def build(site, name, rows):
     return out
 
 
-def _replace(site, models, start, end, objs):
-    with transaction.atomic():
-        for model in models:
-            model.objects.filter(site=site, date__range=(start, end)).delete()
-        for batch in objs:
-            batch[0].objects.bulk_create(batch[1], batch_size=5000)
-
-
 def _core(site, start, end):
     total = 0
-    for a, b in _chunks(start, end):
-        pages, sources = ga4.batch(site.ga4_property, [spec("pages", a, b), spec("sources", a, b)])
-        p, s = build(site, "pages", pages), build(site, "sources", sources)
-        _replace(site, (Ga4PageDay, Ga4SourceDay), a, b, [(Ga4PageDay, p), (Ga4SourceDay, s)])
-        total += len(p) + len(s)
+
+    def ask(chunk):
+        return tuple(ga4.batch(site.ga4_property, [spec("pages", *chunk), spec("sources", *chunk)]))
+
+    for (a, b), (pages, sources) in fetched(_chunks(start, end), ask):
+        with transaction.atomic():
+            total += Ga4PageDay.objects.replace_days(site, a, b, build(site, "pages", pages))
+            # last, the next sync starts from it
+            total += Ga4SourceDay.objects.replace_days(site, a, b, build(site, "sources", sources))
     return total
 
 
@@ -156,9 +152,7 @@ def sync(site, backfill=False, log=print, datasets=DATASETS, core=True):
         return got["rows"]
 
     def work(n, name, a):
-        objs = build(site, name, fetch()[n])
-        _replace(site, (MODELS[name],), a, end, [(MODELS[name], objs)])
-        return len(objs)
+        return MODELS[name].objects.replace_days(site, a, end, build(site, name, fetch()[n]))
 
     for n, (name, a) in enumerate(plan):
         runs.append(_run(site, "ga4", a, end, lambda n=n, name=name, a=a: work(n, name, a), log, dataset=name))

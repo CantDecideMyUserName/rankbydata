@@ -101,7 +101,7 @@ class WorldMixin(LoginMixin):
         self.new(BotCloudflare, site=site, zone="0" * 32, zone_name=domain, plan=SECRET, secret=encrypt(f"{SECRET}token"), last_error=SECRET)
         self.new(BotLog, site=site, added=at, first_at=at, last_at=at, lines=777000001, visits=777000001)
         self.new(BotDay, site=site, source="log", date=day, bot="gptbot", status=200, visits=777000001)
-        self.new(BotPage, site=site, source="log", date=day, bot="gptbot", status=404, path=f"/{SECRET}", path_hash="x", visits=777000001)
+        self.new(BotPage, site=site, source="log", date=day, bot="gptbot", status=404, path=f"/{SECRET}", visits=777000001)
         self.new(Watch, site=site, on=True, since=at, state="down", reason=SECRET, checked=at, url=f"https://{domain}/{SECRET}", domain=domain,
                  cert_from=SECRET, domain_note=SECRET)
         self.new(WatchPerson, user=user, site=site)

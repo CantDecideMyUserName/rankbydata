@@ -7,6 +7,8 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from .analytics.rx import check
+from .history import HistoryManager
+from .zipped import ZippedJSONField
 
 
 class LiveSites(models.Manager):
@@ -102,12 +104,14 @@ class DismissedSuggestion(models.Model):
 
 
 class GscQueryDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     query = models.CharField(max_length=300)
     clicks = models.PositiveIntegerField()
     impressions = models.PositiveIntegerField()
     position = models.FloatField()
+
+    objects = HistoryManager()
 
     class Meta:
         unique_together = [("site", "date", "query")]
@@ -115,30 +119,34 @@ class GscQueryDay(models.Model):
 
 
 class GscPageDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     page = models.CharField(max_length=600)
     clicks = models.PositiveIntegerField()
     impressions = models.PositiveIntegerField()
     position = models.FloatField()
 
+    objects = HistoryManager()
+
     class Meta:
         unique_together = [("site", "date", "page")]
 
 
 class GscSiteDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     clicks = models.PositiveIntegerField()
     impressions = models.PositiveIntegerField()
     position = models.FloatField()
+
+    objects = HistoryManager(by="year")
 
     class Meta:
         unique_together = [("site", "date")]
 
 
 class GscQueryPageDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     query = models.CharField(max_length=300)
     page = models.CharField(max_length=600)
@@ -146,29 +154,35 @@ class GscQueryPageDay(models.Model):
     impressions = models.PositiveIntegerField()
     position = models.FloatField()
 
+    objects = HistoryManager()
+
     class Meta:
         unique_together = [("site", "date", "query", "page")]
 
 
 class GscCountryDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     country = models.CharField(max_length=3, help_text="Lowercase ISO alpha-3, as GSC returns it")
     clicks = models.PositiveIntegerField()
     impressions = models.PositiveIntegerField()
     position = models.FloatField()
 
+    objects = HistoryManager(by="year")
+
     class Meta:
         unique_together = [("site", "date", "country")]
 
 
 class GscDeviceDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     device = models.CharField(max_length=10, help_text="DESKTOP, MOBILE or TABLET")
     clicks = models.PositiveIntegerField()
     impressions = models.PositiveIntegerField()
     position = models.FloatField()
+
+    objects = HistoryManager(by="year")
 
     class Meta:
         unique_together = [("site", "date", "device")]
@@ -178,25 +192,29 @@ SEARCH_TYPES = [("discover", "Discover"), ("news", "News"), ("image", "Image"), 
 
 
 class GscTypeSiteDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     search_type = models.CharField(max_length=8, choices=SEARCH_TYPES)
     clicks = models.PositiveIntegerField()
     impressions = models.PositiveIntegerField()
     position = models.FloatField(null=True, help_text="Discover has none")
+
+    objects = HistoryManager(by="year")
 
     class Meta:
         unique_together = [("site", "date", "search_type")]
 
 
 class GscTypePageDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     search_type = models.CharField(max_length=8, choices=SEARCH_TYPES)
     page = models.CharField(max_length=600)
     clicks = models.PositiveIntegerField()
     impressions = models.PositiveIntegerField()
     position = models.FloatField(null=True, help_text="Discover has none")
+
+    objects = HistoryManager(by="year")
 
     class Meta:
         unique_together = [("site", "date", "search_type", "page")]
@@ -252,17 +270,20 @@ class SavedFilter(models.Model):
 class LiveCache(models.Model):
     key = models.CharField(max_length=64, unique=True, help_text="sha256 of the site and request")
     site = models.ForeignKey(Site, null=True, on_delete=models.CASCADE, related_name="+")
-    created = models.DateTimeField(auto_now=True, db_index=True)
-    payload = models.JSONField()
+    created = models.DateTimeField(auto_now=True)
+    expires = models.DateTimeField(default=timezone.now, db_index=True, help_text="Never read after this")
+    payload = ZippedJSONField()
 
 
 class BingQueryWeek(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     week = models.DateField(help_text="Date Bing gives the bucket")
     query = models.CharField(max_length=300)
     clicks = models.PositiveIntegerField()
     impressions = models.PositiveIntegerField()
     position = models.FloatField()
+
+    objects = HistoryManager(by="year")
 
     class Meta:
         unique_together = [("site", "week", "query")]
@@ -270,29 +291,33 @@ class BingQueryWeek(models.Model):
 
 
 class BingSiteDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     clicks = models.PositiveIntegerField()
     impressions = models.PositiveIntegerField()
+
+    objects = HistoryManager(by="year")
 
     class Meta:
         unique_together = [("site", "date")]
 
 
 class BingPageWeek(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     week = models.DateField(help_text="Date Bing gives the bucket")
     page = models.CharField(max_length=600)
     clicks = models.PositiveIntegerField()
     impressions = models.PositiveIntegerField()
     position = models.FloatField()
 
+    objects = HistoryManager(by="year")
+
     class Meta:
         unique_together = [("site", "week", "page")]
 
 
 class BingQueryPageWeek(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     week = models.DateField(help_text="Date Bing gives the bucket")
     query = models.CharField(max_length=300)
     page = models.CharField(max_length=600)
@@ -300,12 +325,14 @@ class BingQueryPageWeek(models.Model):
     impressions = models.PositiveIntegerField()
     position = models.FloatField()
 
+    objects = HistoryManager(by="year")
+
     class Meta:
         unique_together = [("site", "week", "query", "page")]
 
 
 class Ga4PageDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     page = models.CharField(max_length=600)
     channel = models.CharField(max_length=60)
@@ -316,12 +343,14 @@ class Ga4PageDay(models.Model):
     revenue = models.FloatField(default=0)
     users = models.PositiveIntegerField(default=0, help_text="Daily active users, not additive")
 
+    objects = HistoryManager(by="year")
+
     class Meta:
         unique_together = [("site", "date", "page", "channel")]
 
 
 class Ga4SourceDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     source = models.CharField(max_length=190)
     medium = models.CharField(max_length=60)
@@ -331,12 +360,14 @@ class Ga4SourceDay(models.Model):
     revenue = models.FloatField(default=0)
     users = models.PositiveIntegerField(default=0, help_text="Daily active users, not additive")
 
+    objects = HistoryManager(by="year")
+
     class Meta:
         unique_together = [("site", "date", "source", "medium")]
 
 
 class Ga4SiteDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     sessions = models.PositiveIntegerField()
     engaged = models.PositiveIntegerField()
@@ -345,12 +376,14 @@ class Ga4SiteDay(models.Model):
     users = models.PositiveIntegerField(help_text="Exact daily active users")
     views = models.PositiveIntegerField()
 
+    objects = HistoryManager(by="year")
+
     class Meta:
         unique_together = [("site", "date")]
 
 
 class Ga4CountryDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     country = models.CharField(max_length=3, help_text="GA4 countryId, ISO alpha-2 upper; ZZ unknown")
     sessions = models.PositiveIntegerField()
@@ -359,12 +392,14 @@ class Ga4CountryDay(models.Model):
     revenue = models.FloatField()
     users = models.PositiveIntegerField(help_text="Daily active users, not additive")
 
+    objects = HistoryManager(by="year")
+
     class Meta:
         unique_together = [("site", "date", "country")]
 
 
 class Ga4DeviceDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     device = models.CharField(max_length=20, help_text="GA4 deviceCategory, lowercase")
     sessions = models.PositiveIntegerField()
@@ -373,30 +408,36 @@ class Ga4DeviceDay(models.Model):
     revenue = models.FloatField()
     users = models.PositiveIntegerField(help_text="Daily active users, not additive")
 
+    objects = HistoryManager(by="year")
+
     class Meta:
         unique_together = [("site", "date", "device")]
 
 
 class Ga4EventDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     event_name = models.CharField(max_length=100)
     is_key_event = models.BooleanField(default=False)
     event_count = models.PositiveIntegerField()
     users = models.PositiveIntegerField(help_text="Daily active users, not additive")
 
+    objects = HistoryManager(by="year")
+
     class Meta:
         unique_together = [("site", "date", "event_name")]
 
 
 class Ga4NotFoundDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE)
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False)
     date = models.DateField()
     page_path = models.CharField(max_length=600)
     page_title = models.CharField(max_length=300)
     source_medium = models.CharField(max_length=250)
     sessions = models.PositiveIntegerField()
     views = models.PositiveIntegerField()
+
+    objects = HistoryManager(by="year")
 
     class Meta:
         unique_together = [("site", "date", "page_path", "page_title", "source_medium")]
@@ -414,6 +455,7 @@ class SyncRun(models.Model):
     ok = models.BooleanField(default=False)
     error = models.TextField(blank=True)
     dataset = models.CharField(max_length=20, blank=True, default="", help_text="Empty = core sync")
+    done = models.PositiveSmallIntegerField(default=0, help_text="Percent, while it runs")
 
     class Meta:
         ordering = ["-started"]
@@ -597,7 +639,7 @@ class IndexSitemap(models.Model):
 
 
 class IndexPage(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="index_pages")
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False, related_name="index_pages")
     url = models.CharField(max_length=600)
     sitemap = models.ForeignKey(IndexSitemap, null=True, blank=True, on_delete=models.SET_NULL,
                                 related_name="pages")
@@ -619,7 +661,7 @@ class IndexPage(models.Model):
 
 
 class IndexInspection(models.Model):
-    page = models.ForeignKey(IndexPage, on_delete=models.CASCADE, related_name="inspections")
+    page = models.ForeignKey(IndexPage, on_delete=models.CASCADE, db_index=False, related_name="inspections")
     inspected_at = models.DateTimeField(help_text="First check that saw this state")
     checked_at = models.DateTimeField(help_text="Last check that saw this state")
     checks = models.PositiveIntegerField(default=1)
@@ -641,7 +683,7 @@ class IndexInspection(models.Model):
 
 
 class IndexDay(models.Model):
-    site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="index_days")
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False, related_name="index_days")
     date = models.DateField()
     total = models.PositiveIntegerField(default=0)
     counts = models.JSONField(default=dict, help_text="status key to page count, plus pending")
@@ -718,6 +760,7 @@ class ShareLink(models.Model):
     token_hash = models.CharField(max_length=64, unique=True)
     prefix = models.CharField(max_length=8, help_text="Start of the token, to tell links apart")
     params = models.TextField(blank=True, help_text="Google tab querystring the link opens with")
+    password = models.CharField(max_length=128, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")
     created = models.DateTimeField(auto_now_add=True)
@@ -923,9 +966,14 @@ class ClarityConnection(models.Model):
         return self.project_id
 
 
+class AnalyticsPlace(models.Model):
+    # Google counts for life, no name kept
+    at = models.DateTimeField(auto_now_add=True)
+
+
 class ClarityDay(models.Model):
     DIMS = [("site", "Site"), ("url", "Page"), ("device", "Device"), ("country", "Country"), ("source", "Source")]
-    site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="clarity_days")
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False, related_name="clarity_days")
     project_id = models.CharField(max_length=40)
     date = models.DateField(help_text="UTC day holding most of the 24 hours")
     dim = models.CharField(max_length=8, choices=DIMS)
@@ -938,6 +986,8 @@ class ClarityDay(models.Model):
     total_time = models.PositiveIntegerField(default=0, help_text="Seconds, all sessions")
     active_time = models.PositiveIntegerField(default=0, help_text="Seconds, all sessions")
     friction = models.JSONField(default=dict, help_text="metric: [percent of sessions, count, sessions]")
+
+    objects = HistoryManager(by="year")
 
     class Meta:
         constraints = [

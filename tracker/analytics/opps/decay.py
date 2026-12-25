@@ -2,9 +2,10 @@ import math
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 
-from django.db.models import Exists, F, FloatField, OuterRef, Q, Sum
+from django.db.models import Exists, F, FloatField, OuterRef, Q
 from django.db.models.functions import TruncMonth, TruncWeek
 
+from tracker.analytics.data import Sum, passing
 from tracker.analytics.dates import DateRange, add_months, make_buckets, short_date
 from tracker.models import GscPageDay, GscQueryDay, GscQueryPageDay
 
@@ -37,6 +38,7 @@ MESSAGES = {
 PAGE_ONE = 10.5
 # impressions needed to judge
 DEMAND_MIN = 50
+DEMAND_SEEN = 5
 NOTE_PAGE = ("Clicks include anonymized queries. Top 10 queries and the query lists only count the queries "
              "Google shows, as in Search Console.")
 NOTE_QUERY = ("With query filters, clicks only count the queries Google shows, so they are lower than the "
@@ -118,11 +120,6 @@ def _pos(ctx, qs):
     return qs.filter(Exists(day))
 
 
-def _keep_query(ctx):
-    qp = ctx.filters.query
-    return (lambda q: True) if qp is None else qp
-
-
 def _keep_page(ctx):
     pp = ctx.filters.page
     return (lambda p: True) if pp is None else pp
@@ -148,12 +145,11 @@ def _page_windows(ctx, src, wins):
             if keep_p(p):
                 pages[p] = [v or 0 for v in vals]
         return pages, queries
-    keep_q = _keep_query(ctx)
     queries = defaultdict(list)
-    qs = _pos(ctx, GscQueryPageDay.objects.filter(site=ctx.site).filter(span))
-    qs = qs.order_by().values_list("page", "query").annotate(**_win_ann(last, before, yoy))
+    qs = passing(GscQueryPageDay.objects.filter(site=ctx.site).filter(span).order_by(), "query", ctx.filters.query)
+    qs = _pos(ctx, qs).values_list("page", "query").annotate(**_win_ann(last, before, yoy))
     for p, q, *vals in qs.iterator(chunk_size=20000):
-        if not keep_q(q) or not keep_p(p):
+        if not keep_p(p):
             continue
         vals = [v or 0 for v in vals]
         a = pages.get(p)
@@ -181,7 +177,9 @@ def _page_query_lists(ctx, data, pages, wins):
     for n in range(0, len(pages), CHUNK):
         qs = (GscQueryPageDay.objects.filter(site=ctx.site, page__in=pages[n:n + CHUNK],
                                              date__gte=before.start, date__lte=last.end)
-              .order_by().values_list("page", "query").annotate(**ann))
+              .order_by().values_list("page", "query").annotate(**ann)
+              # other queries count nowhere
+              .filter(Q(bc__gt=0) | Q(bi__gte=DEMAND_SEEN)))
         for p, q, lc, bc, _, li, lpw, bi, bpw in qs.iterator(chunk_size=20000):
             out[p].append((q, bc or 0, lc or 0, bi or 0, li or 0, bpw or 0, lpw or 0))
     return out
@@ -191,7 +189,7 @@ def _page_query_lists(ctx, data, pages, wins):
 def demand(items):
     then = now = 0
     for _, _, _, bi, li, bpw, lpw in items:
-        if bi >= 5 and li and bpw <= PAGE_ONE * bi and lpw <= PAGE_ONE * li:
+        if bi >= DEMAND_SEEN and li and bpw <= PAGE_ONE * bi and lpw <= PAGE_ONE * li:
             then, now = then + bi, now + li
     return now / then if then >= DEMAND_MIN else None
 
@@ -370,12 +368,11 @@ def _heat_cells(ctx, src, buckets, grain):
             if keep_p(p):
                 add(p, b, c, i)
         return cells
-    keep_q = _keep_query(ctx)
-    qs = _pos(ctx, GscQueryPageDay.objects.filter(site=ctx.site, date__gte=start, date__lte=end))
-    qs = qs.order_by().annotate(b=trunc).values_list("b", "page", "query").annotate(c=Sum("clicks"),
-                                                                                   i=Sum("impressions"))
-    for b, p, q, c, i in qs.iterator(chunk_size=20000):
-        if keep_q(q) and keep_p(p):
+    qs = GscQueryPageDay.objects.filter(site=ctx.site, date__gte=start, date__lte=end).order_by()
+    qs = _pos(ctx, passing(qs, "query", ctx.filters.query))
+    qs = qs.annotate(b=trunc).values_list("b", "page").annotate(c=Sum("clicks"), i=Sum("impressions"))
+    for b, p, c, i in qs.iterator(chunk_size=20000):
+        if keep_p(p):
             add(p, b, c, i)
     return cells
 
@@ -460,13 +457,11 @@ def page_queries(ctx, url, vs="2mo", limit=50, cell=None):
                "cp": Sum(pw, filter=_span(cur), output_field=FloatField()),
                "pc": Sum("clicks", filter=_span(prev)), "pi": Sum("impressions", filter=_span(prev)),
                "pp": Sum(pw, filter=_span(prev), output_field=FloatField())}
-        qs = _pos(ctx, GscQueryPageDay.objects.filter(site=ctx.site, page=url).filter(_span(cur) | _span(prev)))
-        keep_q = _keep_query(ctx)
+        qs = GscQueryPageDay.objects.filter(site=ctx.site, page=url).filter(_span(cur) | _span(prev)).order_by()
+        qs = _pos(ctx, passing(qs, "query", ctx.filters.query))
         found = []
         tc, tp = [0, 0, 0.0, 0], [0, 0, 0.0, 0]
         for q, cc, ci, cp, pc, pi, pp in qs.order_by().values_list("query").annotate(**ann).iterator():
-            if not keep_q(q):
-                continue
             a, b = [cc or 0, ci or 0, cp or 0.0, ci or 0], [pc or 0, pi or 0, pp or 0.0, pi or 0]
             if not (a[0] or a[1] or b[0] or b[1]):
                 continue

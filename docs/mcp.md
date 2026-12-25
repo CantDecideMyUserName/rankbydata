@@ -1,7 +1,7 @@
 # Rank by Data MCP server
 
 Rank by Data has its own MCP server, so AI apps can read your
-Search Console, Bing, GA4 and indexing data and, with the right key, do everything the web app does. It has 130 tools.
+Search Console, Bing, GA4 and indexing data and, with the right key, do everything the web app does. It has 161 tools.
 
 ## Address and keys
 
@@ -17,9 +17,9 @@ Search Console, Bing, GA4 and indexing data and, with the right key, do everythi
 - Limits: 60 calls a minute and 10,000 a day, for all keys of one person together (`MCP_PER_MINUTE`, `MCP_PER_DAY`). Over that the answer is HTTP
   429 with `Retry-After`.
 - Each key has a level, picked when you make it and changeable later:
-  - Read only: every report, setting and list. 40 tools.
-  - Read and change: also everything a user can change on a site. 107 tools.
-  - Full admin: also users, Google, Bing and Clarity access, site sources, syncs, background jobs and API keys. 130 tools.
+  - Read only: every report, setting and list. 52 tools.
+  - Read and change: also everything a user can change on a site. 138 tools.
+  - Full admin: also users, Google, Bing and Clarity access, site sources, syncs, background jobs and API keys. 161 tools.
     Admins only.
 - Users who are not admins get the tools listed in `tracker/mcp/member.py`. A new tool stays hidden from them until it is added
   there. For any other tool they get the same answer as for a tool that does not exist.
@@ -180,6 +180,24 @@ More read tools: `get_report` (any Google, Bing or GA4 tab section), `get_compar
 `list_competitors`, `get_competitor`, `list_competitor_changes`, `get_competitor_change`, `get_competitor_check`,
 `list_sync_runs`, `list_tasks`.
 
+Site checks (`tracker/mcp/tools_checks.py`):
+
+| Tool | Key | What it does |
+|---|---|---|
+| `get_site_audit` | Read | Problems on your own pages, worst first, with why, how to fix it and the number of pages. Also what was not checked and which AI bots robots.txt keeps out. `state` is `off`, `waiting` or `ready`. |
+| `list_audit_problems` | Read | One row for each problem on a page, with what is on the page now. `kind`, `level`, `show` (`open`, `new`, `fixed`, `ignored`) and `search` pick some. |
+| `start_site_audit` | Change | Reads your own pages again now. Your site has to be watched first (`monitor_own_site`). |
+| `set_audit_ignored` | Change | Ignores a kind of problem on one page or the whole site, or counts it again. |
+| `get_page_speed` | Read | Speed from real Chrome visits for the site and its top pages, slow pages that lose clicks first. `page` gives one page on both devices, `weeks` adds the history. |
+| `start_speed_check` | Change | Asks Google for new speed numbers, at most once a day. |
+| `get_uptime` | Read | If the site answers, the times it was down, and when its certificate and domain run out. |
+| `update_uptime_settings` | Change | Turns the uptime checks on or off, and your own emails about them. |
+
+- They call the pages Site audit, Speed and Site checks of the app (`dash/api/audit.py`, `speed.py`, `uptime.py`), so the
+  same access rules and daily limits count.
+- `get_site_audit` starts the audit when the pages were read again since the last one, as opening Site audit does. That
+  opens no page.
+
 More change tools (Read and change):
 
 | Area | Tools |
@@ -195,6 +213,40 @@ More change tools (Read and change):
 | Overview | `update_portfolio`, `update_migration`, `set_site_preferences`, `choose_sites`, `rename_site` |
 | Keywords | `add_tracked_keywords`, `move_tracked_keywords`, `delete_tracked_keywords`, `set_keyword_volume`, `create_keyword_group`, `update_keyword_group`, `delete_keyword_group`, `accept_keyword_suggestions`, `dismiss_keyword_suggestions` |
 | Competitors | `add_competitor`, `update_competitor`, `delete_competitor`, `start_competitor_check`, `monitor_own_site`, `set_change_reviewed`, `add_competitor_exclusion`, `delete_competitor_exclusion` |
+
+AI editor and client reports (`tracker/mcp/tools_write.py`):
+
+| Tool | What it does |
+|---|---|
+| `list_editor_pages` | Saved drafts, and the pages with the most impressions for queries their text never mentions, last 90 days. |
+| `get_editor_page` | What the editor works from, for a `page`, a `draft_id` or a `query` for a new page: title, description, text as HTML, queries with their `missing` words, questions, other pages of the site for the same queries, internal links to add. |
+| `create_draft`, `update_draft`, `restore_draft`, `delete_draft` | Drafts. Nothing is published. `update_draft` needs the `rev` you read and is refused when someone saved after that. It keeps the draft as it was as a version, and `restore_draft` puts one back. |
+| `list_client_reports` | The reports of a site with their day, `next` send date, people, how the last one went, and `ready_to_send` when one waits for an OK. Addresses only for people who may change the site. |
+| `create_client_report`, `update_client_report`, `delete_client_report` | Reports by email every week or month. An update sends only what changes, but `emails` is always the whole list. |
+| `send_client_report`, `skip_client_report` | Answer a report that waits for your OK. `period` comes from `ready_to_send`. With `test`, `send_client_report` mails only the owner of the key. |
+
+- These tools never call an AI company. The app that connects does the writing.
+- There is no way to send a report at any moment, because the web app has none. A report goes out on its day, or after
+  your OK when `ask_first` is on.
+- Addresses in `emails` are shown as `[hidden]` in the call log.
+
+AI answers, AI bot visits and live Google positions (`tracker/mcp/tools_visits.py`):
+
+| Tool | Level | What it does |
+|---|---|---|
+| `get_ai_answers` | Read | What ChatGPT, Gemini, Claude and Perplexity answer to the site's questions. `report`: `summary`, `tone` (sentences about the site), `source` (one other site, with `host`) or `suggestions` (questions from the site's own searches). |
+| `get_ai_answer` | Read | One question with the full text and sources of an answer, and the earlier answers. |
+| `add_ai_questions`, `delete_ai_question` | Change | Up to 50 questions a site. Deleting one deletes its answers. |
+| `run_ai_questions` | Change | Asks now, on the site owner's own AI keys. |
+| `update_ai_answers_settings` | Change | On or off, assistants, how often, calls a month, country, names, tone. Only for the owner of the site. |
+| `get_ai_bot_visits` | Read | Visits of each AI and search bot, the pages they read and the pages with a problem, from Cloudflare or a server log. |
+| `get_live_positions`, `get_live_position` | Read | The last looked up Google position of each tracked keyword, and the top 10 results of one keyword. |
+| `start_position_check` | Change | Looks positions up now, on the site owner's own SEO tool key. |
+| `update_position_settings` | Change | Country, language, device, number of results and how often. |
+
+- Some SEO tools do not allow their results to go to an AI agent (`ai` in `datakeys/PROVIDERS.md`). Those positions are
+  left out, and `notes` says from which tool.
+- AI keys, SEO tool keys, the Cloudflare connection and log files are only handled in the app.
 
 Full admin tools:
 
@@ -221,6 +273,13 @@ These change nothing until called again with `confirm: true`. The first answer i
 `{"needs_confirm": true, "would": "<what would happen>"}`:
 `set_user_active` with `active` false, `set_user_admin` with `admin` false, `delete_connection`,
 `update_site` with `active` false, `delete_site`, `start_sync` with `backfill` true, `revoke_api_key`.
+`create_client_report` and `update_client_report` when the report is on afterwards, and `send_client_report` without
+`test`: the answer names the site, the dates and everyone who gets the email.
+
+Tools that spend credits of the site owner's AI keys or SEO tool key do the same: `run_ai_questions`,
+`start_position_check`, and, when it leads to paid calls, `add_ai_questions`, `update_ai_answers_settings` and
+`update_position_settings`. The first answer says how many calls or keywords and what they cost. `start_position_check`
+also needs `cost`, the number from that first answer, and does not start when the check would cost more.
 
 ## Call log
 

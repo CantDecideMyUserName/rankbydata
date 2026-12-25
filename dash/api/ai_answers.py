@@ -198,18 +198,11 @@ def report(request, domain):
         "own": own[:TOP], "own_count": len(own), "others": others[:TOP], "others_count": len(others)})
 
 
-@api(("GET", "POST"))
-def question_list(request, domain):
-    site = get_site(request.user, domain)
-    have = list(AnswerPrompt.objects.filter(site=site).values_list("text", flat=True))
-    if request.method == "GET":
-        state = _state(site)
-        return JsonResponse({"ok": True, "found": questions.suggest(
-            site, state.names if state else answers.names_of(site), have), "places": PLACES, "days": questions.DAYS})
-    _editable(request, site)
-    texts = body(request).get("texts")
+# the ones not there yet, unsaved
+def new_questions(site, texts):
     if not isinstance(texts, list) or not texts:
         raise BadInput("Type a question first.")
+    have = list(AnswerPrompt.objects.filter(site=site).values_list("text", flat=True))
     known, new = {t.lower() for t in have}, []
     for text in map(answers.clean_prompt, texts):
         if len(text) < 5 or len(text) > 300:
@@ -219,6 +212,18 @@ def question_list(request, domain):
             new.append(AnswerPrompt(site=site, text=text))
     if len(have) + len(new) > answers.MAX_PROMPTS:
         raise BadInput(f"A site can have {answers.MAX_PROMPTS} questions. Remove some first.", code="too_many_questions")
+    return new
+
+
+@api(("GET", "POST"))
+def question_list(request, domain):
+    site = get_site(request.user, domain)
+    if request.method == "GET":
+        state, have = _state(site), list(AnswerPrompt.objects.filter(site=site).values_list("text", flat=True))
+        return JsonResponse({"ok": True, "found": questions.suggest(
+            site, state.names if state else answers.names_of(site), have), "places": PLACES, "days": questions.DAYS})
+    _editable(request, site)
+    new = new_questions(site, body(request).get("texts"))
     AnswerPrompt.objects.bulk_create(new, ignore_conflicts=True)
     return JsonResponse({"ok": True, "added": len(new)}, status=201 if new else 200)
 
@@ -350,12 +355,10 @@ def _number(value, low, high, text):
     return value
 
 
-@api(("POST",))
-def setup(request, domain):
-    site = get_site(request.user, domain)
+# checked, not saved
+def changed(request, site, data):
     _managed(request, site)
-    data, old = body(request), _state(site)
-    state = old or AnswerSite(site=site, names=answers.names_of(site))
+    state = _state(site) or AnswerSite(site=site, names=answers.names_of(site))
     was = (state.on, list(state.names), state.tone)
     if "companies" in data:
         state.companies = _companies(data["companies"])
@@ -393,6 +396,14 @@ def setup(request, domain):
         if not was[0]:
             _runs(site)
     state.by = request.user
+    return state, was
+
+
+@api(("POST",))
+def setup(request, domain):
+    site = get_site(request.user, domain)
+    state, was = changed(request, site, body(request))
+    old = state.pk is not None
     # a run may be counting calls
     state.save(update_fields=SETTINGS if old else None)
     if old and state.names != was[1]:
@@ -409,11 +420,10 @@ def _runs(site):
         raise BadInput("This site is switched off.", code="off", status=409)
 
 
-@api(("POST",))
-def ask_now(request, domain):
-    site = get_site(request.user, domain)
+# jobs is None while asking
+def to_ask(request, site, pk=None):
     _editable(request, site)
-    state, pk = _state(site), body(request).get("question")
+    state = _state(site)
     if pk is not None and (isinstance(pk, bool) or not isinstance(pk, int)
                            or not AnswerPrompt.objects.filter(site=site, pk=pk).exists()):
         raise BadInput("There is no such question.", code="not_found", status=404)
@@ -421,12 +431,21 @@ def ask_now(request, domain):
         raise BadInput("AI mentions are not switched on for this site.", code="off", status=409)
     _runs(site)
     if answers.busy(site):
-        return JsonResponse({"ok": True, "waiting": True, "calls": 0})
+        return state, None
     jobs = answers.due(state, forced=True, prompt=pk)
     if not jobs:
         raise BadInput("Everything was asked in the last day.", code="wait", status=409)
     if answers.used(state) >= state.limit:
         raise BadInput("This month's limit is used up.", code="limit", status=409)
+    return state, jobs
+
+
+@api(("POST",))
+def ask_now(request, domain):
+    site, pk = get_site(request.user, domain), body(request).get("question")
+    jobs = to_ask(request, site, pk)[1]
+    if jobs is None:
+        return JsonResponse({"ok": True, "waiting": True, "calls": 0})
     limits.rate(request.user, "ai-answers-now", ((12, 3600),), "Too many tries. Wait an hour, then try again.")
     answers.start(site, pk)
     return JsonResponse({"ok": True, "waiting": True, "calls": len(jobs)}, status=202)

@@ -4,6 +4,7 @@ from django.http import JsonResponse
 from django.urls import path
 from django.utils import timezone
 
+from tracker import progress
 from tracker.analytics.bing.context import data_bounds as bing_bounds
 from tracker.analytics.dates import data_bounds as google_bounds
 from tracker.analytics.ga4.context import data_bounds as ga4_bounds
@@ -33,8 +34,10 @@ def status(site, source):
     last, good = runs.first(), runs.filter(ok=True, finished__isnull=False).first()
     running = jobs.syncing(site, name)
     linked = bool(getattr(site, LINKED[source]))
+    pct = progress.loading(site, name)
+    running = running or pct is not None
     due = bool(first and linked and not running and site.active and (not last or last.started < timezone.now() - AGAIN))
-    return {"through": through.isoformat() if first else None, "old": old, "running": running, "due": due,
+    return {"through": through.isoformat() if first else None, "old": old, "running": running, "pct": pct, "due": due,
             "checked": good.finished.isoformat() if good else None,
             "failed": bool(old and last and last.finished and not last.ok), "connected": linked}
 

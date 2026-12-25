@@ -33,7 +33,8 @@ def setting(site):
     return row
 
 
-def change(user, site, data):
+# checked, not saved
+def changed(user, site, data):
     row = setting(site)
     where = asks.where(data, row)
     row.country, row.language = where["country"], where["language"]
@@ -47,6 +48,11 @@ def change(user, site, data):
         if row.next_run and row.last_run:
             row.next_run = max(row.next_run, row.last_run + GAPS[every])
     row.error = ""
+    return row
+
+
+def change(user, site, data):
+    row = changed(user, site, data)
     row.save()
     return row
 
@@ -128,14 +134,30 @@ def _engine(tool):
     return cls.engine if cls else ""
 
 
-# newest first, one row per day
-def board(site, row):
+def _shown(site, row):
     since = timezone.now() - timedelta(days=400)
+    return LivePosition.objects.filter(site=site, country=row.country, language=row.language, device=row.device,
+                                       got__gt=since)
+
+
+# whose terms let an AI agent read
+def for_agents():
+    return [slug for slug, cls in providers.tools().items() if cls.terms.ai]
+
+
+# names of tools an agent cannot read
+def kept_back(site, row):
+    slugs = _shown(site, row).exclude(tool__in=for_agents()).order_by().values_list("tool", flat=True).distinct()
+    known = providers.tools()
+    return sorted(known[s].name if s in known else s for s in slugs)
+
+
+# newest first, one row per day
+def board(site, row, only=None):
     words = set(Keyword.objects.filter(site=site).values_list("text", flat=True))
-    rows = LivePosition.objects.filter(site=site, country=row.country, language=row.language, device=row.device,
-                                       got__gt=since).order_by("-got", "-pk")
+    rows = _shown(site, row) if only is None else _shown(site, row).filter(tool__in=only)
     seen = defaultdict(dict)
-    for r in rows.defer("results").iterator(chunk_size=2000):
+    for r in rows.order_by("-got", "-pk").defer("results").iterator(chunk_size=2000):
         if r.text in words:
             seen[r.text].setdefault(r.day, r)
     tools, out = {}, {}
@@ -151,10 +173,16 @@ def board(site, row):
     return out
 
 
-def one(site, pk):
+def not_for_agents(name):
+    return f"{name} does not allow its results to go to an AI agent. Read them in Rank by Data."
+
+
+def one(site, pk, only=None):
     r = LivePosition.objects.filter(site=site, pk=pk).first()
     if r is None:
         raise BadInput("Not found.", code="not_found", status=404)
+    if only is not None and r.tool not in only:
+        raise BadInput(not_for_agents(_names([r])[r.tool]), code="tool_terms", status=403)
     return {"keyword": r.text, "day": r.day.isoformat(), "position": r.position, "url": r.url,
             "results": [{**x, "ours": shapes.ours(x["url"] or x["domain"], site.domain)} for x in r.results],
             "features": r.features, "tool": _names([r])[r.tool], "live": r.live, "country": r.country,

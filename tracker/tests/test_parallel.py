@@ -103,6 +103,48 @@ def synced_before(sites):
         model.objects.bulk_create([model(site=s, date=old, **row, **more) for s in sites])
 
 
+class AheadTests(SimpleTestCase):
+    def ask(self, n):
+        with self.lock:
+            self.now += 1
+            self.most = max(self.most, self.now)
+            self.asked.append(n)
+        time.sleep(0.02 if n % 3 else 0.002)
+        with self.lock:
+            self.now -= 1
+        if n == self.bad:
+            raise ValueError("no answer")
+        return [n] * self.size
+
+    def setUp(self):
+        self.lock, self.now, self.most, self.asked, self.bad, self.size = threading.Lock(), 0, 0, [], None, 1
+
+    def test_side_by_side_but_in_order(self):
+        got = list(parallel.ahead(range(40), self.ask))
+        self.assertEqual(got, [(n, [n]) for n in range(40)])
+        self.assertEqual(self.most, parallel.FETCHERS)
+
+    def test_big_answers_come_one_by_one(self):
+        self.size = 10
+        with mock.patch.object(parallel, "MOST_ROWS", 10):
+            self.assertEqual(len(list(parallel.ahead(range(12), self.ask))), 12)
+        self.assertEqual(self.most, 1)
+
+    def test_an_error_comes_after_the_answers_before_it(self):
+        self.bad, got = 5, []
+        with self.assertRaisesMessage(ValueError, "no answer"):
+            for n, _ in parallel.ahead(range(400), self.ask):
+                got.append(n)
+        self.assertEqual(got, [0, 1, 2, 3, 4])
+        time.sleep(0.1)
+        self.assertLess(len(self.asked), 30)
+
+    def test_the_account_goes_with_every_request(self):
+        with creds.use_connections(google=7):
+            got = list(parallel.ahead(range(6), lambda n: [creds.current_google()]))
+        self.assertEqual({x for _, found in got for x in found}, {7})
+
+
 class RunTests(SimpleTestCase):
     def test_every_item_once_and_never_too_many(self):
         now, most, lock = Counter(), Counter(), threading.Lock()
@@ -345,8 +387,8 @@ class ManySitesTests(TransactionTestCase):
         self.assertEqual(GscQueryDay.objects.filter(date=TODAY, query="word").count(), SITES - 2)
         self.assertEqual(GscQueryPageDay.objects.filter(date=TODAY).count(), SITES - 2)
         # never twice, never above 8
-        self.assertEqual({fake.most[prop(n)] for n in range(SITES)}, {1})
-        self.assertLessEqual(fake.most["all"], 8)
+        self.assertLessEqual(max(fake.most[prop(n)] for n in range(SITES)), parallel.FETCHERS)
+        self.assertLessEqual(fake.most["all"], 8 * parallel.FETCHERS)
         self.assertGreater(fake.most["all"], 2)
         # others keep half the places
         first_slow = min(fake.last[prop(n)] for n in slow)
@@ -366,8 +408,8 @@ class ManySitesTests(TransactionTestCase):
             both = [threading.Thread(target=run) for _ in range(2)]
             [t.start() for t in both]
             [t.join() for t in both]
-        self.assertEqual({fake.most[prop(n)] for n in range(40)}, {1})
-        self.assertLessEqual(fake.most["all"], 6)
+        self.assertLessEqual(max(fake.most[prop(n)] for n in range(40)), parallel.FETCHERS)
+        self.assertLessEqual(fake.most["all"], 6 * parallel.FETCHERS)
         self.assertEqual(SyncRun.objects.filter(ok=True).count(), 2 * 40 * 6)
         self.assertEqual(GscQueryDay.objects.filter(date=TODAY).count(), 40)
 

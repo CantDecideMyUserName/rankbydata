@@ -6,8 +6,8 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
-from tracker.models import ContentGroup, GoogleUpdate, LiveCache, Note, Portfolio, Site, SiteMigration, UserSitePref
-from tracker.sources import ga4, gsc, gsc_live, offline
+from tracker.models import ContentGroup, GoogleUpdate, Note, Portfolio, Site, SiteMigration, UserSitePref
+from tracker.sources import ga4, gsc, gsc_live, live_cache, offline
 
 DOMAIN = "mypassdesk.example"
 
@@ -93,7 +93,7 @@ class OfflineTests(Base):
             self.assertEqual(str(err.exception), offline.MESSAGE)
             fetch.assert_not_called()
         key = gsc_live.cache_key(f"{self.site.pk}:{self.site.gsc_property}", start, end, ["query"], [], "web", 50000)
-        LiveCache.objects.create(key=key, payload=[{"keys": ["a"]}])
+        live_cache.write(self.site, key, [{"keys": ["a"]}], end)
         with offline.no_live():
             self.assertEqual(gsc_live.live_query(self.site, start, end, ["query"]), [{"keys": ["a"]}])
         self.assertFalse(offline.live_off())

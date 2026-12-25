@@ -16,6 +16,7 @@ from tracker.models import (
     BingPageWeek, BingQueryPageWeek, BingQueryWeek, BingSiteDay, ContentGroup, Keyword, SavedFilter, Site, SyncRun,
     TopicCluster,
 )
+from tracker.sources import bing
 
 DOMAIN = "bing.example"
 HOST = f"https://{DOMAIN}"
@@ -113,7 +114,7 @@ class SyncTests(TestCase):
         patcher = mock.patch("tracker.sources.bing.call", side_effect=call)
         patcher.start()
         self.addCleanup(patcher.stop)
-        sleep = mock.patch("tracker.sync_bing.time.sleep")
+        sleep = mock.patch("tracker.sources.limits.sleep")
         sleep.start()
         self.addCleanup(sleep.stop)
 
@@ -133,12 +134,46 @@ class SyncTests(TestCase):
         self.assertEqual(sorted(qp.values_list("page", "query")), [("https://s.example/a", "calc"),
                                                                    ("https://s.example/b", "calc")])
 
+    def test_a_busy_bing_is_asked_again(self):
+        answers = [bing.BingBusy("ThrottleUser"), bing.BingBusy("503"), ["ok"]]
+        with mock.patch("tracker.sources.limits.pause") as pause:
+            self.assertEqual(sync_bing._ask(mock.Mock(side_effect=answers)), ["ok"])
+            self.assertEqual([c.args[1] for c in pause.call_args_list], [5, 20])
+            with self.assertRaisesMessage(RuntimeError, "Bing did not accept the sign-in."):
+                sync_bing._ask(mock.Mock(side_effect=RuntimeError("Bing did not accept the sign-in.")))
+            with self.assertRaises(bing.BingBusy):
+                sync_bing._ask(mock.Mock(side_effect=bing.BingBusy("503")))
+
     def test_resync_replaces_weeks(self):
         sync_bing.sync(self.site, log=lambda *a: None)
         sync_bing.sync(self.site, log=lambda *a: None)
         self.assertEqual(BingPageWeek.objects.filter(site=self.site).count(), 4)
         self.assertEqual(BingQueryPageWeek.objects.filter(site=self.site).count(), 2)
         self.assertEqual(SyncRun.objects.filter(site=self.site, source="bing").count(), 6)
+
+    def test_weeks_and_pages_bing_leaves_out_stay(self):
+        pages = [f"https://s.example/{p}" for p in "abc"]
+        weeks = [date(2026, 11, 6), date(2026, 11, 13), date(2026, 11, 20)]
+        BingPageWeek.objects.bulk_create(
+            [BingPageWeek(site=self.site, week=weeks[1], page=p, clicks=9 - n, impressions=90, position=1)
+             for n, p in enumerate(pages)])
+        BingQueryPageWeek.objects.bulk_create(
+            [BingQueryPageWeek(site=self.site, week=w, query="old", page=p, clicks=1, impressions=1, position=1)
+             for w in weeks for p in pages])
+        sent = {pages[0]: [weeks[0], weeks[2]], pages[1]: [weeks[1]], pages[2]: ValueError("Bing is down")}
+
+        def answer(url, page):
+            if isinstance(sent[page], Exception):
+                raise sent[page]
+            return [{"Date": ms(w), "Query": "new", "Clicks": 2, "Impressions": 3} for w in sent[page]]
+
+        with mock.patch("tracker.sources.bing.page_query_stats", side_effect=answer):
+            with self.assertRaises(ValueError):
+                sync_bing._query_pages(self.site, print)
+        rows = BingQueryPageWeek.objects.filter(site=self.site)
+        self.assertEqual(rows.count(), 9)
+        self.assertEqual(set(rows.filter(query="new").values_list("page", "week")),
+                         {(pages[0], weeks[0]), (pages[0], weeks[2]), (pages[1], weeks[1])})
 
     def test_page_cap(self):
         BingPageWeek.objects.bulk_create([BingPageWeek(site=self.site, week=date(2026, 11, 13), page=f"https://s.example/{n}",

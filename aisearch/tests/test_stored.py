@@ -39,7 +39,7 @@ class StoredTests(TestCase):
         SyncRun.objects.create(site=site, source="gsc", dataset="ai", ok=True, finished=timezone.now(), end_date=w.LAST)
 
     def owners(self):
-        return [set(m.objects.values_list("site__domain", flat=True)) for m in TABLES]
+        return [set(m.objects.values_list("site_id", flat=True)) for m in TABLES]
 
     def test_download_holds_my_ai_answers_only(self):
         held = io.BytesIO()
@@ -56,9 +56,11 @@ class StoredTests(TestCase):
 
     def test_removed_with_the_site(self):
         removal.take_out(self.mine)
-        call_command("account_cleanup", stdout=io.StringIO())
-        self.assertEqual(self.owners(), [{"bob.test"}] * 4)
-        call_command("delete_site", "--site", "bob.test", stdout=io.StringIO())
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command("account_cleanup", stdout=io.StringIO())
+        self.assertEqual(self.owners(), [{self.theirs.pk}] * 4)
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command("delete_site", "--site", "bob.test", stdout=io.StringIO())
         self.assertEqual(self.owners(), [set()] * 4)
 
     def test_settings_lists_it(self):

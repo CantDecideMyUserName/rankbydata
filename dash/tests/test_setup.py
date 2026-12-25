@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import date
 from unittest import mock
 from urllib.parse import unquote
@@ -8,7 +9,7 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
-from tracker.connections import oauth
+from tracker.connections import oauth, service
 from tracker.models import GoogleConnection, GscSiteDay, Portfolio, Site
 from tracker.tests.test_google_oauth import Base as GoogleBase
 
@@ -65,6 +66,28 @@ class FirstSyncTests(TestCase):
         Site.objects.filter(pk=self.hers.pk).update(ga4_property="properties/1")
         self.assertEqual(self.send(source="ga4").json()["sites"], ["ann.example"])
         self.assertEqual(self.send(source="yahoo").status_code, 400)
+
+    def test_bing_starts_beside_google(self):
+        Site.objects.filter(pk=self.hers.pk).update(bing_site_url="https://ann.example/")
+        self.send()
+        self.assertEqual([c.args[0] for c in self.spawn.call_args_list], [
+            ["sync", "--pending", "--site", "ann.example"], ["sync", "--source", "bing", "--site", "ann.example"]])
+
+    def test_bing_alone_leaves_no_mark(self):
+        Site.objects.filter(pk=self.hers.pk).update(bing_site_url="https://ann.example/")
+        self.assertEqual(self.send(source="bing").json()["sites"], ["ann.example"])
+        self.spawn.assert_called_once()
+        self.assertEqual(self.spawn.call_args.args[0], ["sync", "--source", "bing", "--site", "ann.example"])
+        self.assertEqual(self.pending(), [])
+
+    def test_a_running_import_is_not_marked_again(self):
+        fd = service._first_lock(self.hers)
+        try:
+            self.assertEqual(self.send().json()["sites"], ["ann.example"])
+        finally:
+            os.close(fd)
+        self.spawn.assert_not_called()
+        self.assertEqual(self.pending(), [])
 
     def test_an_admin_starts_every_site(self):
         self.client.force_login(self.boss)

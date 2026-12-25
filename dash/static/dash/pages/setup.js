@@ -130,7 +130,7 @@
         can || bot
           ? `<a class="${works ? "pill" : "go"}" href="${esc(start())}">${bot ? "Upload key" : "Connect Google"}</a>`
           : '<p class="off">Connecting Google is not set up on this server.</p>'
-      }</div>`,
+      }${can && C.google_warns ? `<p class="off">Google has not checked this app yet, so it may show a warning. To continue, press Advanced, then the link that starts with "Go to".</p>` : ""}</div>`,
       reads = `<ul class="rd">${[
         ["search", "Search Console", "Clicks, impressions, CTR and position for every query and page"],
         ["analytics", "Analytics", C.asks_analytics ? "Sessions, users, key events and visits from AI assistants" : "Analytics is switched off on this server."],
@@ -397,21 +397,15 @@
           ? s.through
             ? `Data to ${day(s.through)}`
             : "No data yet"
-          : s.text ||
-            (s.state === "running"
-              ? from(s)
-                  .filter((x) => x.state === "running")
-                  .map((x) => x.label)
-                  .join(", ")
-              : "");
+          : s.text;
       return `<div class="sy"><span class="cell">${fav(s.domain)}${s.through ? `<a class="t" href="${esc(go(google_in(s) ? "today/" : "bing/", s.domain))}">${esc(s.domain)}</a>` : `<span class="t">${esc(s.domain)}</span>`}</span><span class="so">${from(s)
         .map(
           (x) =>
-            `<span class="lb${x.state === "done" && (s.through || !end) ? " p" : ""}"${x.rows ? ` data-tip="${num(x.rows)} rows"` : ""}>${x.state === "done" && (s.through || !end) ? ico("check") : ""}${esc(x.label)}</span>`,
+            `<span class="lb${x.state === "done" && (s.through || !end) ? " p" : ""}"${x.rows ? ` data-tip="${num(x.rows)} rows"` : ""}>${x.state === "done" && (s.through || !end) ? ico("check") : ""}${esc(x.label)}${x.state === "running" ? ` ${x.pct}%` : ""}</span>`,
         )
         .join(
           "",
-        )}</span><span class="pg${s.state === "running" ? " on" : s.state === "problem" ? " no" : ""}" role="progressbar" aria-label="${esc(s.domain)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${end && !s.through ? 0 : s.pct}"><i style="width:${end && !s.through ? 0 : s.pct}%"></i></span><span class="muted sn t" title="${esc(note)}">${end ? note : `${s.state === "problem" && note ? esc(note) : LABEL[s.state]}${s.state === "running" ? (note ? `, ${esc(note)}` : ` ${s.pct}%`) : ""}`}</span></div>`;
+        )}</span><span class="pg${s.state === "running" ? " on" : s.state === "problem" ? " no" : ""}" role="progressbar" aria-label="${esc(s.domain)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${end && !s.through ? 0 : s.pct}"><i style="width:${end && !s.through ? 0 : s.pct}%"></i></span><span class="muted sn t" title="${esc(note)}">${end ? note : `${s.state === "problem" && note ? esc(note) : LABEL[s.state]}${s.state === "running" ? `, ${s.pct}%` : ""}`}</span></div>`;
     };
     const done = !now && !bad.length;
     $("page").innerHTML =

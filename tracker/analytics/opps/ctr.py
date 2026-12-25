@@ -164,7 +164,7 @@ def _collect(ctx, data, dim, lo, hi, mi, include_branded, noise=False):
             data.warn("Top pages are not available for these dates." if dim == "queries"
                       else "Top queries are not available for these dates.")
         elif dim == "queries":
-            found.tops = _best(store, lambda qp: qp[0], lambda qp: qp[1])
+            found.tops = tops
         else:
             # top non-branded query
             found.tops = _best(store, lambda qp: qp[1], lambda qp: qp[0], lambda qp: not is_branded(qp[0]))

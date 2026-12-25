@@ -1,4 +1,5 @@
 from collections import defaultdict
+from dataclasses import replace
 
 from tracker.analytics import sections as S
 from tracker.analytics.data import add_into
@@ -80,14 +81,17 @@ def _series(ctx, data, source, tests, kind):
     level = KINDS[kind][0]
     plain, mixed = _plain(tests, kind)
     days, known = defaultdict(dict), {}
-    for d, k, *a in data.stream(source, (level,)) if plain else ():
+    # the chart has no comparison
+    now = C.Data(replace(ctx, compare=None))
+    read = lambda src, dims: (data if src == "live" else now).stream(src, dims)  # noqa: E731
+    for d, k, *a in read(source, (level,)) if plain else ():
         ids = known.get(k)
         if ids is None:
             ids = known[k] = [i for i, test in plain if test(k)]
         for i in ids:
             add_into(days[i], d, *a)
     if mixed:
-        for d, k, *a in data.stream(plan.pair_source(ctx, data), ("query", "page")):
+        for d, k, *a in read(plan.pair_source(ctx, data), ("query", "page")):
             for t in mixed:
                 if _hit(t, *k):
                     add_into(days[t[0]], d, *a)
@@ -160,9 +164,7 @@ def board(ctx, kind="topics"):
                 tests.append((row["id"], None, rule_predicate("page", f.op, f.value)))
         whole, before = data.keyed(source, (level,))
         raw, _ = data.keyed(plan.pair_source(ctx, data), ("query", "page"))
-        pairs = defaultdict(dict)
-        for (q, p), a in raw.items():
-            add_into(pairs[q], W.page_url(p), *a)
+        pairs = plan.page_pairs(raw)
         plain, mixed = _plain(tests, kind)
         held = defaultdict(list)
         for (q, p), a in raw.items():

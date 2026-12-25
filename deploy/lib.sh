@@ -53,6 +53,49 @@ render() {
   printf '%s\n' "$text"
 }
 
+# what is in a backup only runs with the app's rights
+app() {
+  if [ "$(id -u)" = 0 ]; then runuser -u "$APP_USER" -- "$@"; else "$@"; fi
+}
+
+# a path inside BACKUP_COPY_TO
+away() {
+  case $BACKUP_COPY_TO in
+    *: | */) echo "$BACKUP_COPY_TO$1" ;;
+    *) echo "$BACKUP_COPY_TO/$1" ;;
+  esac
+}
+
+# manage <history folder> <command>, the live version
+manage() (
+  cd "$APP_DIR/current" || exit
+  app env "HISTORY_DIR=$1" .venv/bin/python manage.py "${@:2}"
+)
+
+knows_files() { [ -e "$1/tracker/management/commands/move_history.py" ]; }
+
+JOBS="cleanup sync indexing competitors audit alerts channels weekly speed mentions data reports backup indexnow bots uptime"
+
+stop_app() {
+  local job
+  say "Stopping the app"
+  for job in $JOBS; do systemctl stop "rank-by-data-$job.timer" "rank-by-data-$job.service" || true; done
+  systemctl stop rank-by-data-web.service
+  # imports the app started go on without it
+  [ "$(id -u)" = 0 ] || return 0
+  pkill -u "$APP_USER" -f 'manage\.py' || return 0
+  for _ in $(seq 1 30); do
+    pgrep -u "$APP_USER" -f 'manage\.py' >/dev/null || return 0
+    sleep 2
+  done
+  pkill -KILL -u "$APP_USER" -f 'manage\.py' || true
+}
+
+start_jobs() {
+  local job
+  for job in $JOBS; do systemctl start "rank-by-data-$job.timer"; done
+}
+
 use_app_database() {
   PGHOST=$(app_env DB_HOST) PGPORT=$(app_env DB_PORT) PGUSER=$(app_env DB_USER)
   PGPASSWORD=$(app_env DB_PASSWORD) PGDATABASE=$(app_env DB_NAME)

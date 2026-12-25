@@ -22,6 +22,7 @@ from tracker.access import sites_for
 from tracker.api.views import FORMULA
 from hooks.models import Channel, Delivery
 from tracker.connections import service
+from tracker.history import store
 from tracker.models import (
     AlertEvent, AlertSetting, ApiKey, EmailPref, IndexInspection, McpCall, Portfolio, SavedFilter, Site, SiteMigration,
     UserSitePref,
@@ -36,7 +37,7 @@ User = get_user_model()
 KEEP = timedelta(days=7)
 STUCK = timedelta(hours=3)
 # no secrets, no other people
-HIDE = {"secret", "token_hash", "key_hash", "site"}
+HIDE = {"secret", "token_hash", "key_hash", "password", "site"}
 # server logs, or listed in account.json
 SKIP = {"tracker.SyncRun", "tracker.ApiKey", "tracker.Portfolio", "tracker.SiteMigration", "tracker.UserSitePref",
         "teams.TeamSite", "reports.ReportDesign"}
@@ -56,8 +57,18 @@ def tables():
 
 
 def columns(model):
+    # rows in files have no id
+    hide = {*HIDE, "id"} if model in store.models() else HIDE
     return [f for f in model._meta.concrete_fields
-            if f.name not in HIDE and not (f.is_relation and f.related_model is User)]
+            if f.name not in hide and not (f.is_relation and f.related_model is User)]
+
+
+# rows from the files or the database
+def rows_of(model, **where):
+    if model in store.models():
+        table = store.TABLES[model._meta.db_table]
+        return model.objects.filter(**where).order_by(table.day, *table.keys)
+    return model._base_manager.filter(**where).order_by("pk")
 
 
 def _cell(value):
@@ -75,7 +86,7 @@ def _slug(model):
 
 def _write_table(zf, folder, model, qs):
     cols = columns(model)
-    rows = qs.order_by("pk").values_list(*[c.attname for c in cols]).iterator(chunk_size=5000)
+    rows = qs.values_list(*[c.attname for c in cols]).iterator(chunk_size=5000)
     first = next(rows, None)
     if first is None:
         return
@@ -170,7 +181,7 @@ def build(row):
                 folder = f"sites/{site.domain}"
                 _json(zf, f"{folder}/site.json", {f: getattr(site, f) for f in SITE_FIELDS})
                 for model, where in tables():
-                    qs = model._base_manager.filter(**{where: site})
+                    qs = rows_of(model, **{where: site})
                     if any(f.name == "user" and not f.null for f in model._meta.concrete_fields):
                         qs = qs.filter(user=user)
                     _write_table(zf, folder, model, qs)

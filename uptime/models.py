@@ -36,7 +36,7 @@ class Watch(models.Model):
 
 class WatchDay(models.Model):
     # one check every four hours
-    site = models.ForeignKey("tracker.Site", on_delete=models.CASCADE, related_name="watch_days")
+    site = models.ForeignKey("tracker.Site", on_delete=models.CASCADE, db_index=False, related_name="watch_days")
     day = models.DateField()
     checks = models.PositiveSmallIntegerField(default=0)
     answered = models.PositiveSmallIntegerField(default=0)

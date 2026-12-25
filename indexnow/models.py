@@ -22,7 +22,7 @@ class IndexNowPage(models.Model):
     WAITING, SENT, REFUSED, DROPPED = "waiting", "sent", "refused", "dropped"
     STATES = [(WAITING, "Waiting"), (SENT, "Sent"), (REFUSED, "Refused"), (DROPPED, "Not sent")]
 
-    site = models.ForeignKey("tracker.Site", on_delete=models.CASCADE, related_name="indexnow_pages")
+    site = models.ForeignKey("tracker.Site", on_delete=models.CASCADE, db_index=False, related_name="indexnow_pages")
     url = models.TextField()
     url_hash = models.CharField(max_length=40)
     why = models.CharField(max_length=8, choices=WHY)

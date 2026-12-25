@@ -96,13 +96,13 @@ class ServerFilesTest(SimpleTestCase):
 
     def test_root_is_never_sent_to_the_apps_own_scripts(self):
         for f in [*server_files(), *(ROOT / "docs").glob("*.md"), ROOT / "README.md"]:
-            self.assertNotRegex(f.read_text(), r"current/deploy/(setup|restore)\.sh", f)
+            self.assertNotRegex(f.read_text(), r"current/deploy/(setup|restore|history)\.sh", f)
         with tempfile.TemporaryDirectory() as folder:
             done = subprocess.run(["bash", "-c", '. "$1"; root_only "$2"', "_", ROOT / "deploy/lib.sh", folder],
                                   capture_output=True, text=True)
         self.assertEqual(done.returncode, 1)
         self.assertIn("Others than root can change", done.stderr)
-        for name in ("setup", "restore"):
+        for name in ("setup", "restore", "history"):
             text = (ROOT / f"deploy/{name}.sh").read_text()
             self.assertLess(text.index('root_only "$here"'), text.index("load_settings"))
 

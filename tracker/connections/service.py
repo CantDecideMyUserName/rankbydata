@@ -14,6 +14,7 @@ from django.utils import timezone
 from google.auth.exceptions import GoogleAuthError, TransportError
 
 from tracker.access import is_admin
+from tracker.history import store
 from tracker.models import BingConnection, GoogleConnection, Site
 from tracker.sources import bing, creds, ga4, gsc
 from tracker.sync import counted
@@ -214,8 +215,7 @@ def properties(conn):
 
 def _data_of(site, prefix):
     # rows of the old property
-    return [rel.related_model.objects.filter(site=site) for rel in Site._meta.related_objects
-            if rel.related_model.__name__.startswith(prefix) and rel.related_model.__name__.endswith("Day")]
+    return [model.objects.filter(site=site) for model in store.models() if model.__name__.startswith(prefix)]
 
 
 def use_properties(site, conn, google=None, analytics=None):
@@ -233,7 +233,8 @@ def use_properties(site, conn, google=None, analytics=None):
         change["backfill_pending"] = True
     with transaction.atomic():
         for rows in stale:
-            rows.delete()
+            # files have no rollback
+            transaction.on_commit(rows.delete) if store.on() else rows.delete()
         Site.objects.filter(pk=site.pk).update(**change)
         if fetch:
             transaction.on_commit(lambda: start_backfill([site.domain]))
@@ -427,6 +428,11 @@ def site_lock(kind, name):
     return f"{kind}-site-{db_tag()}-{hashlib.sha256(str(name).encode()).hexdigest()[:16]}"
 
 
+# held while waiting and running
+def source_lock(site, source):
+    return f"sync-{db_tag()}-{site.pk}-{source}"
+
+
 def _first_lock(site):
     return lock(f"first-sync-{db_tag()}-{site.pk}")
 
@@ -439,28 +445,41 @@ def first_running(site):
     return False
 
 
-def start_backfill(domains):
-    # own sites only, no double import
+# one job, never a site twice
+def _start(sites, take, *args):
     held = {}
     try:
-        for site in Site.objects.filter(domain__in=domains, backfill_pending=True, active=True):
-            fd = _first_lock(site)
+        for site in sites:
+            fd = take(site)
             if fd is not None:
                 held[site.domain] = fd
         if held:
-            spawn(["sync", "--pending", *[arg for d in held for arg in ("--site", d)]], keep_fds=held.values())
+            spawn(["sync", *args, *[arg for d in held for arg in ("--site", d)]], keep_fds=held.values())
     finally:
         for fd in held.values():
             os.close(fd)
     return sorted(held)
 
 
+def start_backfill(domains):
+    mine = Site.objects.filter(domain__in=domains, backfill_pending=True, active=True)
+    started = _start(mine, _first_lock, "--pending")
+    # Bing does not wait for Google
+    both = mine.filter(domain__in=started).exclude(bing_site_url="").exclude(gsc_property="")
+    start_bing(list(both.values_list("domain", flat=True)))
+    return started
+
+
+def _start_source(source, domains):
+    return _start(Site.objects.filter(domain__in=domains), lambda site: lock(source_lock(site, source)), "--source", source)
+
+
 def start_analytics(domains):
-    spawn(["sync", "--source", "ga4", *[arg for d in domains for arg in ("--site", d)]])
+    return _start_source("ga4", domains)
 
 
 def start_bing(domains):
-    spawn(["sync", "--source", "bing", *[arg for d in domains for arg in ("--site", d)]])
+    return _start_source("bing", domains)
 
 
 # a site may have moved to https or www

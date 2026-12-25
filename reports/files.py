@@ -69,7 +69,10 @@ def _open(request, token, domain):
     if opened:
         site = opened.site(domain or "")
         return ((opened.link(site), design.look_for_sites(opened.sites)), None) if site else (None, _gone(request))
-    link = None if domain else previews.find(request, token)
+    try:
+        link = None if domain else previews.find(request, token)
+    except portals.Locked as e:
+        return None, portal_views.locked(request, token, e.opened, status=401)
     if link is None or link.created_by is None or not link.created_by.is_active:
         return None, _gone(request)
     return (link, design.look_for(link.site)), None

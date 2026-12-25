@@ -1,7 +1,9 @@
 import json
+from datetime import timedelta
 from unittest import mock
 
 import requests
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -143,3 +145,11 @@ class TriageTests(TestCase):
         with mock.patch("competitors.triage.requests.post", return_value=api_reply(["maybe"])):
             triage.triage_run(run)
         self.assertEqual(run.changes.get().triage_label, Change.UNKNOWN)
+
+    def test_the_daily_job_forgets_old_answers(self):
+        for n, days in enumerate((1, 89, 91)):
+            hit = TriageCache.objects.create(diff_hash=str(n), label="automated", model="m")
+            TriageCache.objects.filter(pk=hit.pk).update(created=timezone.now() - timedelta(days=days))
+        self.comp.delete()
+        call_command("check_competitors", stdout=mock.Mock())
+        self.assertEqual(set(TriageCache.objects.values_list("diff_hash", flat=True)), {"0", "1"})

@@ -14,7 +14,7 @@ from tracker.models import (
 
 from .context import comparable
 from .countries import COUNTRIES, DEVICE_LABELS, country_info, device_label
-from .data import MAX_ROWS, Data, Unavailable, add_into, live_client
+from .data import MAX_ROWS, Data, Unavailable, add_into, among, live_client
 from .dates import (
     PRESETS, comparison_range, data_bounds, default_granularity, preset_label, preset_range, resolve_range,
     unfinished_day,
@@ -722,12 +722,13 @@ def _branded_days(ctx, data, metric):
             totals[d] += (c, i)[mi]
     b, nb = defaultdict(int), defaultdict(int)
     try:
-        for d, q, c, i, pw, pi in data.stream(row_src, ("query",)):
-            v = c if mi == 0 else i
-            if brand(q):
-                b[d] += v
-            else:
-                nb[d] += v
+        if row_src == "live":
+            for d, q, *a in data.stream(row_src, ("query",)):
+                (b if brand(q) else nb)[d] += a[mi]
+        else:
+            for store, rows in zip((b, nb), data.split_days(row_src, "query", brand)):
+                for d, _, *a in rows:
+                    store[d] = a[mi]
     except SlowRegex:
         raise Unavailable("slow_brand") from None
     days = {}
@@ -817,10 +818,12 @@ def _count_days(ctx, data):
     src = _need(ctx, "query", data)
     counts = defaultdict(lambda: [0, 0, 0, 0, 0])
     f = ctx.filters
-    if src == "query_day" and f.query is None:
+    if src == "query_day":
         qs = GscQueryDay.objects.filter(site=ctx.site, impressions__gt=0).filter(data.span_q())
         if f.positions or f.position:
             qs = qs.filter(f.pos_q())
+        if f.query is not None:
+            qs = among(qs, "query", filter(f.query, data.keys(src, "query")))
         rows = qs.order_by().values("date").annotate(
             n=Count("id"), b1=Count("id", filter=Q(position__lte=3)),
             b2=Count("id", filter=Q(position__gt=3, position__lte=10)),
@@ -829,15 +832,6 @@ def _count_days(ctx, data):
         )
         for r in rows:
             counts[r["date"]] = [r["n"], r["b1"], r["b2"], r["b3"], r["b4"]]
-        return src, counts
-    if src == "query_day":
-        for d, q, c, i, pw, pi in data.stream(src, ("query",)):
-            if i > 0:
-                row = counts[d]
-                row[0] += 1
-                b = _bucket_index(pw / pi if pi else None)
-                if b:
-                    row[b] += 1
         return src, counts
     agg = {}
     for d, q, c, i, pw, pi in data.stream(src, ("query",)):
@@ -1116,7 +1110,7 @@ def meta(ctx):
             saved.append({"id": sf.id, "name": sf.name, "site": sf.site.domain if sf.site else None,
                           "params": sf.params})
     codes = list(GscCountryDay.objects.filter(site=site).values("country")
-                 .annotate(i=Sum("impressions")).order_by("-i").values_list("country", flat=True))
+                 .annotate(i=Sum("impressions")).order_by("-i", "-country").values_list("country", flat=True))
     if not codes:
         codes = sorted(COUNTRIES, key=lambda c: COUNTRIES[c][1])
     return {

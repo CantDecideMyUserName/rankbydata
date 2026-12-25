@@ -86,6 +86,10 @@ def current_google():
     return _conn_id(_current("google"))
 
 
+def current_bing():
+    return _conn_id(_current("bing"))
+
+
 # a slow sign-in blocks itself
 def _lock_of(conn_id):
     with _lock:

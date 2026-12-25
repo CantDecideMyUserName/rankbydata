@@ -82,7 +82,7 @@ def find(request, token):
     out = Opened(portal, _live(portal.created_by, portal.sites.values("pk"))) if portal else None
     if out is None or not out.sites:
         return None
-    if portal.password and not _unlocked(request, portal):
+    if portal.password and not unlocked(request, portal):
         raise Locked(out)
     return out
 
@@ -93,12 +93,17 @@ def page_link(request, token, domain):
     return out.link(site) if site else None
 
 
+def _key(portal):
+    # a share link comes here too
+    return f"link-{portal.pk}" if isinstance(portal, ShareLink) else portal.pk
+
+
 # a new password closes every browser
 def _pass(portal, until):
-    return salted_hmac("reports.portal", f"{portal.pk}:{portal.password}:{until}", algorithm="sha256").hexdigest()
+    return salted_hmac("reports.portal", f"{_key(portal)}:{portal.password}:{until}", algorithm="sha256").hexdigest()
 
 
-def _unlocked(request, portal):
+def unlocked(request, portal):
     until, _, sign = request.COOKIES.get(COOKIE, "").partition(".")
     return until.isdecimal() and len(until) < 12 and int(until) > timezone.now().timestamp() and constant_time_compare(
         sign, _pass(portal, until))
@@ -106,8 +111,8 @@ def _unlocked(request, portal):
 
 def unlock(request, portal, password):
     # True, False, or None after too many
-    if (too_many("portal", f"{portal.pk}:{network(client_ip(request))}", 10, 900)
-            or too_many("portal-all", portal.pk, 300, 3600)):
+    if (too_many("portal", f"{_key(portal)}:{network(client_ip(request))}", 10, 900)
+            or too_many("portal-all", _key(portal), 300, 3600)):
         return None
     return check_password(password[:200], portal.password)
 

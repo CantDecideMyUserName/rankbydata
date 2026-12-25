@@ -31,7 +31,7 @@ class EditorCase(AuditCase):
             row, new = model.objects.get_or_create(site=self.site, date=self.day, query=query, **extra, defaults={
                 "clicks": clicks, "impressions": impressions, "position": position})
             if not new:
-                row.impressions += impressions
-                row.save()
+                model.objects.filter(site=self.site, date=self.day, query=query, **extra).update(
+                    impressions=row.impressions + impressions)
         GscPageDay.objects.get_or_create(site=self.site, date=self.day, page=f"{HOME}{path}", defaults={
             "clicks": clicks, "impressions": impressions, "position": position})

@@ -406,6 +406,10 @@ def _span_q(frame, col="date"):
                                                                           f"{col}__lte": cmp.end})
 
 
+def _with_ga4_days(ids):
+    return set(Ga4SiteDay.objects.filter(site_id__in=ids).order_by().values_list("site_id", flat=True).distinct())
+
+
 def _has_data(source, view, frame, sites):
     ids = [s.pk for s in sites]
     if not ids:
@@ -420,7 +424,7 @@ def _has_data(source, view, frame, sites):
     else:
         found = set(Ga4SiteDay.objects.filter(site_id__in=ids, sessions__gt=0).filter(_span_q(frame)).order_by()
                     .values_list("site_id", flat=True).distinct())
-        stored = set(Ga4SiteDay.objects.filter(site_id__in=ids).order_by().values_list("site_id", flat=True).distinct())
+        stored = _with_ga4_days(ids)
         rest = [i for i in ids if i not in stored]
         if rest:
             found |= set(Ga4SourceDay.objects.filter(site_id__in=rest, sessions__gt=0).filter(_span_q(frame))
@@ -728,7 +732,12 @@ def _compute(sites, state, user, frame, bounds, live):
     source = state.source
     view = state.view
     out = {}
-    with_data = _has_data(source, view, frame, sites)
+    # one read tells both
+    per = _google_days(frame, view, [s.pk for s in sites]) if source == "google" and not view.filters else None
+    if per is None:
+        with_data = _has_data(source, view, frame, sites)
+    else:
+        with_data = {sid for sid, days in per.items() if any(a[1] > 0 for a in days.values())}
     busy = [s for s in sites if s.pk in with_data]
     brand = bool(view.filters) and source != "ga4" and _uses_brand(state, user)
 
@@ -755,11 +764,12 @@ def _compute(sites, state, user, frame, bounds, live):
     busy = [s for s in busy if s.pk not in out]
     fast, slow = [], []
     if not view.filters:
+        daily = _with_ga4_days([s.pk for s in busy]) if source == "ga4" else ()
         for s in busy:
             own = bounds.get(s.pk)
             if source == "bing" and (own is None or own[1] != frame.through):
                 slow.append(s)
-            elif source == "ga4" and not Ga4SiteDay.objects.filter(site_id=s.pk).exists():
+            elif source == "ga4" and s.pk not in daily:
                 slow.append(s)
             else:
                 fast.append(s)
@@ -769,7 +779,6 @@ def _compute(sites, state, user, frame, bounds, live):
     own_frame = {s.pk: clipped(frame, (bounds.get(s.pk) or (None, None))[1]) for s in busy}
     if ids:
         if source == "google":
-            per = _google_days(frame, view, ids)
             results = {sid: _google_fast(own_frame[sid], per.get(sid, {})) for sid in ids}
         elif source == "bing":
             days, pos = _bing_rows(frame, ids)
@@ -1142,7 +1151,7 @@ def _compare_options(frame):
 
 
 def _cached_list(name, ids, compute):
-    stamp = SyncRun.objects.filter(ok=True).aggregate(m=Max("finished"))["m"]
+    stamp = SyncRun.objects.filter(site_id__in=ids, ok=True).aggregate(m=Max("finished"))["m"]
     key = f"rtov:list:{name}:{_digest([sorted(ids), stamp and stamp.timestamp()])}"
     v = cache.get(key)
     if v is None:
@@ -1156,7 +1165,7 @@ def _source_meta(state, frame, ids):
     if source == "google":
         def countries():
             codes = list(GscCountryDay.objects.filter(site_id__in=ids).order_by().values("country")
-                         .annotate(i=Sum("impressions")).order_by("-i").values_list("country", flat=True))
+                         .annotate(i=Sum("impressions")).order_by("-i", "-country").values_list("country", flat=True))
             return [{"code": c, "iso2": country_info(c)[0], "name": country_info(c)[1]} for c in codes]
 
         types = set(GscTypeSiteDay.objects.filter(site_id__in=ids, impressions__gt=0).order_by()
@@ -1174,16 +1183,16 @@ def _source_meta(state, frame, ids):
 
     def countries():
         codes = (Ga4CountryDay.objects.filter(site_id__in=ids).order_by().values("country")
-                 .annotate(s=Sum("sessions")).order_by("-s").values_list("country", flat=True))
+                 .annotate(s=Sum("sessions")).order_by("-s", "-country").values_list("country", flat=True))
         return [{"code": c, "iso2": "" if c == "ZZ" else c.lower(), "name": gafilters.country_name(c)} for c in codes]
 
     def devices():
         codes = (Ga4DeviceDay.objects.filter(site_id__in=ids).order_by().values("device")
-                 .annotate(s=Sum("sessions")).order_by("-s").values_list("device", flat=True))
+                 .annotate(s=Sum("sessions")).order_by("-s", "-device").values_list("device", flat=True))
         return [{"code": d, "label": gafilters.device_label(d)} for d in codes]
 
     srcs = (Ga4SourceDay.objects.filter(**span).order_by().values("source", "medium").annotate(s=Sum("sessions"))
-            .order_by("-s").values_list("source", "medium")[:50])
+            .order_by("-s", "source", "medium").values_list("source", "medium")[:50])
     ev = {}
     for name, key, n in (Ga4EventDay.objects.filter(**span).order_by().values("event_name", "is_key_event")
                          .annotate(n=Sum("event_count")).values_list("event_name", "is_key_event", "n")):

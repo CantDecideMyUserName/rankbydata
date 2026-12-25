@@ -19,9 +19,16 @@ def is_preview(token):
     return bool(TOKEN.fullmatch(token or "")) or portals.is_preview(token)
 
 
+def _shared(request, token):
+    link = links.resolve(token)
+    if link and link.password and not portals.unlocked(request, link):
+        raise portals.Locked(portals.Opened(link, [link.site]))
+    return link
+
+
 def find(request, token, domain=None):
     if not TOKEN.fullmatch(token or ""):
-        return links.resolve(token) or schedules.find(token) or portals.page_link(request, token, domain)
+        return _shared(request, token) or schedules.find(token) or portals.page_link(request, token, domain)
     # the owner looks before sharing
     pk = TOKEN.fullmatch(token)[1]
     params = request.session.get(SESSION_KEY, {}).get(pk)

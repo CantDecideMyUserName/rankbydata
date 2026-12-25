@@ -58,6 +58,9 @@ say "Copying ${new:0:7}"
 mkdir -p "$rel"
 git --git-dir="$repo" archive "$new" | tar -x -C "$rel"
 echo "$new" > "$rel/REVISION"
+if [ -n "$(app_env HISTORY_DIR)" ] && ! knows_files "$rel"; then
+  die "${new:0:7} cannot read the files with the daily numbers. First run as root: history.sh off"
+fi
 ln -s "$CONFIG_DIR/app.env" "$rel/.env"
 
 say "Installing Python packages"

@@ -23,7 +23,7 @@ INSTRUCTIONS = (
     "Start with get_sites to get domains. Dates are YYYY-MM-DD. range takes presets like 7d, 28d, 3m, 12m "
     "or start and end. Filters look like query:contains:trail or page:equals:https://example.com/a. "
     "Group by content_group or topic_cluster to read whole sections of a site at once. "
-    "Risky admin tools change nothing until called again with confirm: true; the first answer says what would "
+    "Risky tools change nothing until called again with confirm: true; the first answer says what would "
     "happen."
 )
 

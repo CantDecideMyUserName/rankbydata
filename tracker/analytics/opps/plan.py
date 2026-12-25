@@ -4,6 +4,7 @@ from collections import defaultdict
 from dataclasses import replace
 from datetime import timedelta
 from difflib import get_close_matches
+from operator import add
 
 from django.db.models import Sum
 from django.utils import timezone
@@ -87,7 +88,7 @@ class Pages:
         self.path = {p: frozenset(ws) for p, ws in self.words.items()}
         for q, p in ranking:
             self.words[p] |= W.topic(q)
-        self.on, self.near, self.typo = defaultdict(set), defaultdict(list), {}
+        self.on, self.near, self.typo, self.have = defaultdict(set), defaultdict(list), {}, {}
         for p, ws in self.words.items():
             for w in ws:
                 self.on[w].add(p)
@@ -97,7 +98,9 @@ class Pages:
     def having(self, word):
         if len(word) < 4:
             return self.on.get(word, ())
-        return {p for w in self.near.get(word[:4], ()) if W.alike(w, word) for p in self.on[w]}
+        if word not in self.have:
+            self.have[word] = {p for w in self.near.get(word[:4], ()) if W.alike(w, word) for p in self.on[w]}
+        return self.have[word]
 
     # its rarest word is nowhere, misspelled neither
     def missing(self, q):
@@ -130,31 +133,46 @@ class Pages:
         ws, score = W.topic(q), defaultdict(float)
         if not ws:
             return 1.0, None
-        for w in ws:
+        weights = [self.rules.weight(w) for w in ws]
+        for w, weight in zip(ws, weights):
             for p in self.having(w):
-                score[p] += self.rules.weight(w)
+                score[p] += weight
         if not score:
             return 0.0, None
-        page, best = min(score.items(), key=lambda x: (-x[1], len(self.words[x[0]]), x[0]))
-        return best / sum(self.rules.weight(w) for w in ws), page
+        best = max(score.values())
+        page = min((p for p, v in score.items() if v == best), key=lambda p: (len(self.words[p]), p))
+        return best / sum(weights), page
+
+
+def page_pairs(raw):
+    urls, pairs = {p: W.page_url(p) for _, p in raw}, defaultdict(dict)
+    for (q, p), a in raw.items():
+        pages, url = pairs[q], urls[p]
+        pages[url] = tuple(map(add, pages[url], a)) if url in pages else a
+    return pairs
 
 
 def _tables(ctx, data):
     source = C.need(ctx, "query", data)
     queries, _ = data.keyed(source, ("query",))
     raw, _ = data.keyed(pair_source(ctx, data), ("query", "page"))
-    pairs = defaultdict(dict)
-    for (q, p), a in raw.items():
-        add_into(pairs[q], W.page_url(p), *a)
-    return queries, pairs
+    return queries, page_pairs(raw)
 
 
 # spellings of one query share a page
 def _main_pages(queries, pairs):
-    groups = defaultdict(dict)
+    groups = {}
     for q in queries:
-        for p, a in pairs.get(q, {}).items():
-            add_into(groups[W.same(q)], p, *a)
+        if q not in pairs:
+            continue
+        k = W.same(q)
+        if k not in groups:
+            groups[k] = pairs[q]
+            continue
+        merged = {p: list(a) for p, a in groups[k].items()}
+        for p, a in pairs[q].items():
+            add_into(merged, p, *a)
+        groups[k] = merged
     return {k: min(pages, key=lambda p: (-pages[p][0], -pages[p][1], p)) for k, pages in groups.items()}
 
 

@@ -359,6 +359,13 @@ class SwitchTests(ManyBing):
             with mock.patch("requests.get", fake):
                 self.assertEqual(actions.test("bing", self.ann, pk), (False, said))
 
+    def test_a_broken_answer_is_asked_again(self):
+        answers = mock.Mock(side_effect=[answer(200, {"x": 1}), answer(200, {"d": [1]})])
+        with mock.patch("requests.get", answers), mock.patch("tracker.sources.limits.pause") as pause, \
+                mock.patch("tracker.sources.creds.bing_login", return_value=("", "key")):
+            self.assertEqual(sync_bing._ask(bing.call, "GetPageQueryStats"), [1])
+        pause.assert_called_once()
+
 
 class AddingTests(ManyBing):
     def test_a_google_site_gets_bing_right_away(self):
@@ -366,7 +373,7 @@ class AddingTests(ManyBing):
         self.can_see["A"] = ["https://ann.com/"]
         with mock.patch("tracker.connections.service.spawn") as spawn:
             self.go("A")
-        spawn.assert_called_once_with(["sync", "--source", "bing", "--site", "ann.com"])
+        self.assertEqual([c.args[0] for c in spawn.call_args_list], [["sync", "--source", "bing", "--site", "ann.com"]])
 
     def test_google_sites_that_were_not_picked_stay_out(self):
         GoogleConnection.objects.create(owner=self.ann, client_email="bot@x", secret=crypto.encrypt("x"),

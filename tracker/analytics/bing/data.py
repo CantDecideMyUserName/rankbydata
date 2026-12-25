@@ -1,8 +1,9 @@
 from datetime import timedelta
 
-from django.db.models import Count, Exists, F, FloatField, OuterRef, Q, Sum
+from django.db.models import Count, Exists, F, FloatField, OuterRef, Q
 
-from tracker.analytics.data import Unavailable, add_into  # noqa: F401
+from tracker.analytics.data import Sum, Unavailable, add_into  # noqa: F401
+from tracker.history import store as history
 from tracker.models import BingPageWeek, BingQueryPageWeek, BingQueryWeek, BingSiteDay
 
 TABLES = {
@@ -164,7 +165,8 @@ class Data:
                     continue
                 key = r[0] if nk == 1 else (tuple(r[:nk]) if nk else None)
                 add_into(store, key, c, i, r[g + 2] or 0.0, r[g + 3] or 0)
-            out.append(store)
+            # PostgreSQL groups in any order
+            out.append(store if history.on() else dict(sorted(store.items())))
         return out[0], (out[1] if len(out) > 1 else None)
 
     def stream(self, source, dims=()):

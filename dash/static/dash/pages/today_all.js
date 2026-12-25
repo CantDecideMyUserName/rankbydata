@@ -403,4 +403,5 @@
   });
   K.resize(plot);
   load();
+  K.importing((r, more) => more && load(1));
 })();

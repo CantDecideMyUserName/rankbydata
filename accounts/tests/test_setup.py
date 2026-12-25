@@ -1,3 +1,4 @@
+import os
 from datetime import date, timedelta
 from unittest import mock
 
@@ -6,7 +7,8 @@ from django.core.cache import cache
 from django.test import Client
 from django.utils import timezone
 
-from tracker import sync
+from tracker import progress as importing
+from tracker.connections import service
 from tracker.crypto import encrypt
 from tracker.models import BingConnection, BingSiteDay, GoogleConnection, GscSiteDay, Site, SyncRun
 
@@ -78,11 +80,42 @@ class SetupTests(Base):
             GscSiteDay.objects.create(site=site, date=date(2026, 12, 20), clicks=1, impressions=2, position=3)
             row = self.info()["sites"][0]
         self.assertEqual((row["state"], row["ready"], row["through"]), ("running", True, "2026-12-20"))
-        self.assertEqual(row["pct"], round(100 / (1 + len(sync.DATASETS))))
+        parts = importing.PARTS["gsc"]
+        self.assertEqual(row["pct"], 100 * parts[""] // sum(parts.values()))
         self.assertEqual((row["sources"][0]["source"], row["sources"][0]["rows"]), ("gsc", 40))
         Site.objects.update(backfill_pending=False)
         body = self.info()
         self.assertEqual((body["done"], body["step"], body["pct"], body["poll"]), (True, "done", 100, None))
+
+    def test_bing_connected_later_shows_its_own_percentage(self):
+        site = self.first()
+        old = timezone.now() - timedelta(days=9)
+        for part in importing.PARTS["gsc"]:
+            SyncRun.objects.create(site=site, source="gsc", dataset=part, ok=True, finished=old)
+        SyncRun.objects.update(started=old)
+        bing = BingConnection.objects.create(owner=self.ann, secret=encrypt("k"))
+        Site.objects.update(backfill_pending=False, bing_conn=bing, bing_site_url="https://ann.com/")
+        self.assertEqual(self.info()["pct"], 100)
+        fd = service.lock(service.source_lock(site, "bing"))
+        try:
+            self.assertEqual(self.info()["sites"][0]["state"], "waiting")
+            SyncRun.objects.create(site=site, source="bing", ok=True, finished=timezone.now())
+            SyncRun.objects.create(site=site, source="bing", dataset="pages", done=99)
+            body = self.info()
+        finally:
+            os.close(fd)
+        row = body["sites"][0]
+        self.assertEqual((row["state"], row["pct"], body["pct"], body["poll"]), ("running", 16, 16, 5))
+        self.assertEqual([(s["source"], s["pct"]) for s in row["sources"]], [("gsc", 100), ("bing", 16)])
+
+    def test_sites_added_long_ago_do_not_count(self):
+        site = self.first()
+        Site.objects.create(domain="old.com", google_conn=site.google_conn, gsc_property="sc-domain:old.com")
+        with mock.patch("accounts.onboarding.service.first_running", return_value=True):
+            SyncRun.objects.create(site=site, source="gsc", dataset="", done=50)
+            body = self.info()
+        self.assertEqual([(s["domain"], s["now"]) for s in body["sites"]], [("ann.com", True), ("old.com", False)])
+        self.assertEqual(body["pct"], body["sites"][0]["pct"])
 
     def test_data_ends_on_the_last_full_day(self):
         site, today = self.first(), timezone.localdate()

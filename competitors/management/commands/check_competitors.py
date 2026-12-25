@@ -7,7 +7,7 @@ from django.db import close_old_connections
 from django.db.models import Max
 from django.utils import timezone
 
-from competitors import conf, jobs
+from competitors import conf, jobs, triage
 from competitors.db import write
 from competitors.models import CheckRun, Competitor, normalize_domain
 from competitors.running import INTERRUPTED
@@ -65,6 +65,8 @@ class Command(BaseCommand):
             jobs.start_waiting()
 
     def check_all(self, opts):
+        if not (opts["site"] or opts["competitor"]):
+            write(triage.tidy)
         qs = Competitor.objects.select_related("site__google_conn__owner", "site__bing_conn__owner")
         if opts["competitor"]:
             qs = qs.filter(pk=opts["competitor"])

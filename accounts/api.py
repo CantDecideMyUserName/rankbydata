@@ -100,7 +100,7 @@ def connections(request):
     bing = BingConnection.objects.filter(owner=user).exclude(secret="").first()
     return JsonResponse({
         "ok": True, "can_connect_google": oauth.available(request), "connect_google_url": reverse("rt:google_connect"),
-        "asks_analytics": oauth.asks_analytics(user),
+        "asks_analytics": oauth.asks_analytics(user), "google_warns": oauth.warns(user),
         "google": [_google_json(user, c) for c in GoogleConnection.objects.filter(owner=user)],
         "can_connect_bing": bing_oauth.available(request), "connect_bing_url": reverse("rt:bing_connect"),
         "bing": _bing_json(user, bing) if bing else None,

@@ -10,6 +10,8 @@ PER_MINUTE = {
     "search": {"property": 600, "account": 600, "project": 20000},
     "inspect": {"property": 300, "project": 7500},
     "other": {"account": 100},
+    # measured, Bing names no number
+    "bing": {"account": 120},
 }
 BURST = 2.0
 TIME_UP = "Stopped, this site took too long. The next run goes on from here."
@@ -47,9 +49,20 @@ def _reserve(key, per_minute, now):
     return turn - BURST - now
 
 
+def _account(kind):
+    return creds.current_bing() if kind == "bing" else creds.current_google()
+
+
+# this account asked too fast
+def pause(kind, seconds):
+    key = (kind, "account", _account(kind))
+    with _lock:
+        _next[key] = max(_next.get(key, 0), clock() + seconds + BURST)
+
+
 def wait(kind, prop=""):
     check_time()
-    who = {"property": prop, "account": creds.current_google(), "project": ""}
+    who = {"property": prop, "account": _account(kind), "project": ""}
     with _lock:
         now = clock()
         if len(_next) > 5000:

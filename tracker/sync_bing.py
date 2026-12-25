@@ -1,16 +1,27 @@
-import time
 from datetime import timedelta
 
 from django.db import transaction
 from django.db.models import Max, Sum
 
 from .models import BingPageWeek, BingQueryPageWeek, BingQueryWeek, BingSiteDay
-from .sources import bing
-from .sync import _run
+from .sources import bing, limits
+from .sync import _run, fetched, tell
 
 QUERY_PAGES = 50
 RECENT_WEEKS = 13
-PAUSE = 0.3
+# seconds before another try
+WAITS = (5, 20, 60)
+
+
+def _ask(call, *args):
+    for wait in WAITS:
+        limits.wait("bing")
+        try:
+            return call(*args)
+        except bing.BingBusy:
+            limits.pause("bing", wait)
+    limits.wait("bing")
+    return call(*args)
 
 
 def _fold(rows, key):
@@ -46,31 +57,33 @@ def _page_key(r):
     return bing.to_date(r["Date"]), _text(r["Query"])[:600]
 
 
+# days Bing leaves out stay
+def _save(model, site, objs):
+    field = "week" if hasattr(model, "week") else "date"
+    days = {getattr(o, field) for o in objs}
+    if days:
+        model.objects.replace_days(site, min(days), max(days), objs, only={f"{field}__in": days})
+    return len(objs)
+
+
 def _core(site):
-    rows = _fold(bing.query_stats(site.bing_site_url), _query_key)
+    rows = _fold(_ask(bing.query_stats, site.bing_site_url), _query_key)
+    tell(1, 2)
     queries = [BingQueryWeek(site=site, week=w, query=q, clicks=a[0], impressions=a[1], position=_position(a))
                for (w, q), a in rows.items()]
     days = {}
-    for r in bing.traffic_stats(site.bing_site_url):
+    for r in _ask(bing.traffic_stats, site.bing_site_url):
         d = bing.to_date(r["Date"])
         days[d] = BingSiteDay(site=site, date=d, clicks=r["Clicks"], impressions=r["Impressions"])
-    weeks = {k[0] for k in rows}
     with transaction.atomic():
-        BingQueryWeek.objects.filter(site=site, week__in=weeks).delete()
-        BingQueryWeek.objects.bulk_create(queries, batch_size=5000)
-        BingSiteDay.objects.filter(site=site, date__in=days.keys()).delete()
-        BingSiteDay.objects.bulk_create(days.values(), batch_size=5000)
-    return len(queries) + len(days)
+        return _save(BingQueryWeek, site, queries) + _save(BingSiteDay, site, days.values())
 
 
 def _pages(site):
-    rows = _fold(bing.page_stats(site.bing_site_url), _page_key)
+    rows = _fold(_ask(bing.page_stats, site.bing_site_url), _page_key)
     objs = [BingPageWeek(site=site, week=w, page=p, clicks=a[0], impressions=a[1], position=_position(a))
             for (w, p), a in rows.items()]
-    with transaction.atomic():
-        BingPageWeek.objects.filter(site=site, week__in={k[0] for k in rows}).delete()
-        BingPageWeek.objects.bulk_create(objs, batch_size=5000)
-    return len(objs)
+    return _save(BingPageWeek, site, objs)
 
 
 def top_pages(site, limit=QUERY_PAGES):
@@ -84,18 +97,28 @@ def top_pages(site, limit=QUERY_PAGES):
 
 
 def _query_pages(site, log):
-    total = 0
-    for n, page in enumerate(top_pages(site)):
-        if n:
-            time.sleep(PAUSE)
-        rows = _fold(bing.page_query_stats(site.bing_site_url, page), _query_key)
-        objs = [BingQueryPageWeek(site=site, week=w, query=q, page=page, clicks=a[0], impressions=a[1],
-                                  position=_position(a)) for (w, q), a in rows.items()]
-        with transaction.atomic():
-            BingQueryPageWeek.objects.filter(site=site, page=page, week__in={k[0] for k in rows}).delete()
-            BingQueryPageWeek.objects.bulk_create(objs, batch_size=5000)
-        total += len(objs)
-    return total
+    objs, weeks = [], {}
+    try:
+        for page, found in fetched(top_pages(site), lambda page: _ask(bing.page_query_stats, site.bing_site_url, page)):
+            rows = _fold(found, _query_key)
+            objs += [BingQueryPageWeek(site=site, week=w, query=q, page=page, clicks=a[0], impressions=a[1],
+                                       position=_position(a)) for (w, q), a in rows.items()]
+            if rows:
+                weeks[page] = {k[0] for k in rows}
+    finally:
+        # one write for all pages
+        if objs:
+            _save_query_pages(site, objs, weeks)
+    return len(objs)
+
+
+def _save_query_pages(site, objs, weeks):
+    found = set().union(*weeks.values())
+    span, only = (min(found), max(found)), {"page__in": list(weeks)}
+    old = BingQueryPageWeek.objects.filter(site=site, week__range=span, **only)
+    # weeks Bing leaves out stay
+    kept = [r for r in old if r.week not in weeks[r.page]]
+    BingQueryPageWeek.objects.replace_days(site, *span, objs + kept, only=only)
 
 
 def sync(site, backfill=False, log=print):

@@ -1,16 +1,19 @@
+from collections import defaultdict
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Count, Exists, Max, OuterRef
+from django.db.models import Count, Max
 from django.http import JsonResponse
 from django.urls import path
 from django.utils import timezone
 
 from competitors.models import Competitor
 from tracker import setup_status
+from tracker.analytics.dates import google_days
 from tracker.api.common import BadInput, api, body, get_site
+from tracker.keyword_actions import sites_with_data
 from tracker.models import (
-    AlertEvent, AlertSetting, ContentGroup, EmailPref, GscSiteDay, IndexSetting, Keyword, TopicCluster,
+    AlertEvent, AlertSetting, ContentGroup, EmailPref, IndexSetting, Keyword, TopicCluster,
 )
 from teams import tasks
 from tracker.notify import alerts, page_alerts
@@ -32,11 +35,11 @@ def _window(through):
             "prev": {"start": start.isoformat(), "end": (cur_start - timedelta(days=1)).isoformat()}}
 
 
-def _drops(setting):
+def _drops(setting, clicks=None):
     through = alerts.latest_date(setting.site)
     if through is None:
         return {"window": None, "drops": [], "steady": [], "small": [], "small_total": 0}
-    watched = alerts.watched(setting, through)
+    watched = alerts.watched(setting, through, clicks)
     falls = alerts.keyword_falls(setting, through) if setting.tracked_keywords else []
     small = [{**row, **n} for row, s, n in falls if s]
     lost = lambda r: r["after"] - r["before"]  # noqa: E731
@@ -190,20 +193,27 @@ def all_alerts(request):
     user = request.user
     if request.method == "PUT":
         _save_email(request, _part(body(request), "email"))
-    has_data = Exists(GscSiteDay.objects.filter(site=OuterRef("pk")))
-    shown = list(visible_sites(user).filter(has_data, active=True).order_by("domain")
+    shown = list(visible_sites(user).filter(active=True).order_by("domain")
                  .select_related("google_conn__owner", "bing_conn__owner"))
+    have = sites_with_data(shown)
+    shown = [s for s in shown if s.pk in have]
     settings = {s.site_id: s for s in AlertSetting.objects.filter(user=user, site__in=shown).select_related("rule")}
     pages = {s.site_id: s for s in PageAlertSetting.objects.filter(user=user, site__in=shown)}
     watched = Competitor.objects.filter(site__in=shown, is_own_site=True, active=True)
     watched = set(watched.values_list("site", flat=True))
     seen = AlertEvent.objects.filter(user=user, site__in=shown)
     counts = dict(seen.order_by().values_list("site").annotate(n=Count("id")))
-    rows = []
+    google_days([s.pk for s in shown])
+    ends, clicks, rows = defaultdict(list), {}, []
+    for site in shown:
+        ends[alerts.latest_date(site)].append(site)
+    for through, sites in ends.items():
+        if through:
+            clicks.update(alerts.site_clicks(sites, through))
     for site in shown:
         setting = settings.get(site.pk) or AlertSetting(user=user)
         setting.site = site
-        found = _drops(setting)
+        found = _drops(setting, clicks.get(site.pk))
         if found["window"]:
             rows.append({"domain": site.domain, "setting": alerts.setting_json(setting), "window": found["window"],
                          "drops": found["drops"], "small_total": found["small_total"],

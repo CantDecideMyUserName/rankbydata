@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 
-from .packed import PackedJSONField
+from .packed import PackedJSONField, PackedTextField
 
 
 def normalize_domain(value):
@@ -181,7 +181,7 @@ class ExclusionRule(models.Model):
 
 
 class MonitoredPage(models.Model):
-    competitor = models.ForeignKey(Competitor, on_delete=models.CASCADE, related_name="pages")
+    competitor = models.ForeignKey(Competitor, on_delete=models.CASCADE, db_index=False, related_name="pages")
     url = models.TextField()
     url_hash = models.CharField(max_length=40)
     first_seen = models.DateTimeField()
@@ -220,7 +220,7 @@ class MonitoredPage(models.Model):
 
 
 class Snapshot(models.Model):
-    page = models.ForeignKey(MonitoredPage, on_delete=models.CASCADE, related_name="snapshots")
+    page = models.ForeignKey(MonitoredPage, on_delete=models.CASCADE, db_index=False, related_name="snapshots")
     fetched_at = models.DateTimeField()
     http_status = models.PositiveSmallIntegerField()
     redirect_to = models.TextField(blank=True)
@@ -228,7 +228,7 @@ class Snapshot(models.Model):
     meta_description = models.TextField(blank=True)
     canonical = models.TextField(blank=True)
     headings = models.JSONField(default=list, blank=True)
-    main_text = models.TextField(blank=True)
+    main_text = PackedTextField(blank=True)
     robots = models.CharField(max_length=300, blank=True, help_text="Meta robots and X-Robots-Tag")
     hreflang = PackedJSONField(default=list, blank=True, help_text="[language, address]")
     schema = PackedJSONField(default=list, blank=True, help_text="Structured data, one line per value")
@@ -248,7 +248,7 @@ class Snapshot(models.Model):
 class CheckRun(models.Model):
     SOURCE_CHOICES = [("sitemap", "Sitemap"), ("crawl", "Link crawl")]
 
-    competitor = models.ForeignKey(Competitor, on_delete=models.CASCADE, related_name="runs")
+    competitor = models.ForeignKey(Competitor, on_delete=models.CASCADE, db_index=False, related_name="runs")
     started = models.DateTimeField()
     finished = models.DateTimeField(null=True, blank=True)
     source = models.CharField(max_length=10, choices=SOURCE_CHOICES, blank=True)
@@ -287,13 +287,13 @@ class Change(models.Model):
     MINOR = "minor"
     SEVERITY_CHOICES = [(CRITICAL, "Critical"), (IMPORTANT, "Important"), (MINOR, "Minor")]
 
-    competitor = models.ForeignKey(Competitor, on_delete=models.CASCADE, related_name="changes")
+    competitor = models.ForeignKey(Competitor, on_delete=models.CASCADE, db_index=False, related_name="changes")
     page = models.ForeignKey(MonitoredPage, on_delete=models.CASCADE, related_name="changes")
     check_run = models.ForeignKey(CheckRun, on_delete=models.CASCADE, related_name="changes")
     kind = models.CharField(max_length=15, choices=KIND_CHOICES)
     detected_at = models.DateTimeField()
     field_stats = models.JSONField(default=dict, blank=True)
-    diff = models.JSONField(default=dict, blank=True)
+    diff = PackedJSONField(default=dict, blank=True)
     detail = models.JSONField(default=dict, blank=True)
     before = models.ForeignKey(Snapshot, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     after = models.ForeignKey(Snapshot, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
@@ -337,7 +337,7 @@ class LinkTarget(models.Model):
         (UNSURE, "Could not check"),
     ]
 
-    competitor = models.ForeignKey(Competitor, on_delete=models.CASCADE, related_name="link_targets")
+    competitor = models.ForeignKey(Competitor, on_delete=models.CASCADE, db_index=False, related_name="link_targets")
     url = models.TextField()
     url_hash = models.CharField(max_length=40)
     internal = models.BooleanField(default=False)
@@ -371,8 +371,8 @@ class PageLink(models.Model):
     NAV = "nav"
     PLACE_CHOICES = [(MAIN, "In the content"), (NAV, "Menu or footer")]
 
-    page = models.ForeignKey(MonitoredPage, on_delete=models.CASCADE, related_name="links_out")
-    target = models.ForeignKey(LinkTarget, on_delete=models.CASCADE, related_name="links_in")
+    page = models.ForeignKey(MonitoredPage, on_delete=models.CASCADE, db_index=False, related_name="links_out")
+    target = models.ForeignKey(LinkTarget, on_delete=models.CASCADE, db_index=False, related_name="links_in")
     anchor = models.CharField(max_length=300, blank=True)
     place = models.CharField(max_length=5, choices=PLACE_CHOICES, default=MAIN)
     nofollow = models.BooleanField(default=False)

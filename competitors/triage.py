@@ -1,10 +1,12 @@
 import json
 import logging
 from collections import Counter
+from datetime import timedelta
 from urllib.parse import urlsplit
 
 import requests
 from django.conf import settings
+from django.utils import timezone
 
 from ask import keys
 from ask.scrub import hide_all
@@ -33,6 +35,11 @@ SYSTEM = (
     'Reply with json only: {"results": [{"id": 1, "label": "meaningful", "summary": "..."}]}'
 )
 LABELS = {Change.MEANINGFUL, Change.AUTOMATED}
+KEEP_DAYS = 90
+
+
+def tidy():
+    return TriageCache.objects.filter(created__lt=timezone.now() - timedelta(days=KEEP_DAYS)).delete()[0]
 
 
 # never left to the AI

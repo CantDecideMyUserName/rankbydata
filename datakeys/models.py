@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from competitors.packed import PackedJSONField
 from tracker.models import Site
 
 MICRO = 1_000_000
@@ -95,7 +96,7 @@ class DataJob(models.Model):
 
 class Saved(models.Model):
     # a hidden relation is not exported
-    site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="%(class)s_rows")
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, db_index=False, related_name="%(class)s_rows")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+",
                              help_text="Whose key paid")
     tool = models.CharField(max_length=40)
@@ -110,7 +111,7 @@ class DataResult(Saved):
     job = models.CharField(max_length=20)
     ask = models.JSONField(default=dict)
     ask_hash = models.CharField(max_length=64)
-    data = models.JSONField(default=dict)
+    data = PackedJSONField(default=dict)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["site", "tool", "job", "ask_hash"], name="one_saved_answer")]
@@ -148,7 +149,7 @@ class LivePosition(Saved):
     position = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Empty: not in the results checked")
     url = models.CharField(max_length=2000, blank=True)
     live = models.BooleanField(default=True, help_text="False: from the tool's own saved results")
-    results = models.JSONField(default=list)
+    results = PackedJSONField(default=list)
     features = models.JSONField(default=list)
 
     class Meta:
