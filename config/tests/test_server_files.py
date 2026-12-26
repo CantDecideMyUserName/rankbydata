@@ -13,7 +13,8 @@ IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 
 
 def server_files():
-    return [f for f in (ROOT / "deploy").rglob("*") if f.is_file()]
+    return [f for f in (ROOT / "deploy").rglob("*")
+            if f.is_file() and f.suffix != ".pyc"]
 
 
 class ServerFilesTest(SimpleTestCase):

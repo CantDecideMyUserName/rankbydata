@@ -1,0 +1,57 @@
+name: rank-by-data
+
+services:
+  app:
+    build: .
+    image: rank-by-data
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 40s
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${BIND:-127.0.0.1}:${PORT:-8000}:8000"
+    # settings from docs/configure.md
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DEBUG: "0"
+      SITE_URL: ${SITE_URL:-http://localhost:${PORT:-8000}}
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: rank_by_data
+      DB_USER: rank_by_data
+      DB_PASSWORD: ${DB_PASSWORD:-rank_by_data}
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 3m
+      start_interval: 2s
+
+  # no port, only the app reaches it
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    command: postgres -c max_connections=200
+    environment:
+      POSTGRES_DB: rank_by_data
+      POSTGRES_USER: rank_by_data
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-rank_by_data}
+      # sorts text like the files
+      POSTGRES_INITDB_ARGS: --locale=C.UTF-8
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "rank_by_data"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  data:
+  db:

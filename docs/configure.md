@@ -196,3 +196,33 @@ HISTORY_DIR=/srv/rank-by-data/shared/history
 - Do not fill it in on an app that has numbers already. On a server run `history.sh on` or `off`. On
   your own computer stop the app, set it and run `manage.py move_history`, or `manage.py move_history --back` and empty it.
 - `HISTORY_MEMORY` (default 400MB) and `HISTORY_THREADS` (default 2) are what each copy of the app may use to read them.
+
+## 8. Docker
+
+- Settings go in a file `.env` next to `compose.yaml`. Run `docker compose up -d` after a change.
+- One container runs the app and every timer from section 4 except the backup. `docker compose logs -f app` shows what they do.
+  A job that was missed while the computer was off runs once at the next start.
+- `BIND` (default `127.0.0.1`) and `PORT` (default `8000`) are the address and port on your computer. `WEB_WORKERS` (2) and
+  `WEB_THREADS` (16) are for busier apps.
+- The first start makes `SECRET_KEY` and `CREDENTIALS_KEY` and keeps them in the `data` volume, in `/data/app.env`. Saved Google, Bing
+  and AI keys can't be read without that file.
+- `docker compose down` keeps your data. `docker compose down -v` deletes it.
+
+Save everything into two files:
+
+```
+docker compose stop app
+docker compose exec -T db pg_dump -U rank_by_data -Fc rank_by_data > database.dump
+docker compose run --rm -T --no-deps app tar -C /data -cf - . > data.tar
+docker compose start app
+```
+
+Put them back, also on another computer. This replaces what is there:
+
+```
+docker compose up -d --build --wait
+docker compose stop app
+docker compose exec -T db pg_restore -U rank_by_data -d rank_by_data --clean --if-exists < database.dump
+docker compose run --rm -T --no-deps app tar -C /data -xf - < data.tar
+docker compose up -d --wait
+```

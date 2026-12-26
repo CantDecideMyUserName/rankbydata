@@ -59,6 +59,40 @@ If other people will sign in with their own Google or Bing accounts, set up [a G
 [a Bing app](docs/bing-oauth-setup.md) as well. [A Cloudflare app](docs/cloudflare-oauth-setup.md) lets them connect
 Cloudflare by logging in.
 
+## Run it with Docker
+
+You need Docker with Compose.
+
+```
+git clone https://github.com/CantDecideMyUserName/rankbydata.git
+cd rankbydata
+docker compose up -d --build --wait
+docker compose exec app python manage.py createsuperuser
+```
+
+Open http://localhost:8000 and log in with the account you just made. PostgreSQL and all timed jobs are included, so new data
+comes in by itself. To see your own data, follow the three steps above.
+
+To open it at your own address, make a file `.env` next to `compose.yaml` and run `docker compose up -d`:
+
+```
+SITE_URL=https://rank.example.com
+TRUST_PROXY=nginx
+```
+
+Then send that address to port 8000 from your web server, with the headers `X-Forwarded-Proto` and `X-Forwarded-For`. At home without https,
+use `SITE_URL=http://192.168.1.20:8000` and `BIND=0.0.0.0` with your computer's address. The other settings are in
+[docs/configure.md](docs/configure.md).
+
+To get a new version:
+
+```
+git pull
+docker compose up -d --build --wait
+```
+
+How to back it up is in [docs/configure.md](docs/configure.md#8-docker).
+
 ## Run it on a server
 
 `deploy/` sets up one empty Ubuntu 24.04 server with PostgreSQL and nginx. Point your address and the same address with
