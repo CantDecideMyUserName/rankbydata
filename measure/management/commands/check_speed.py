@@ -6,7 +6,7 @@ from tracker.models import Site
 
 
 class Command(BaseCommand):
-    help = "Reads how fast pages are for real Chrome visitors, for every site not read this week."
+    help = "Reads how fast pages are for real Chrome visitors, for sites where somebody asked for it."
 
     def add_arguments(self, parser):
         parser.add_argument("--site", help="only this domain, now")

@@ -83,7 +83,7 @@ CRUX_API_KEY=AIza...
 
 One free Google key for the whole server. Google Cloud console: turn on "Chrome UX Report API", then Credentials, Create API key,
 limit the key to that API and to the server's IP address. Google allows 150 questions a minute for each Google Cloud project,
-`check_speed` stays at 120. Without the key the Speed page says that the numbers are not switched on.
+`check_speed` stays at 120. A site is checked when somebody clicks Get data on its Speed page, never by itself. Without the key the Speed page says that the numbers are not switched on.
 
 ### AI mentions page
 
@@ -120,7 +120,7 @@ Nothing to set for most tools: each user adds their own key in Account, Data key
 | `rank-by-data-backup` | daily 03:30 | `deploy/backup.sh` |
 | `rank-by-data-alerts` | daily 06:00 | `manage.py check_alerts` |
 | `rank-by-data-indexing` | daily 08:30, after Google's midnight Pacific reset | `manage.py inspect_urls` |
-| `rank-by-data-speed` | daily 07:00, each site once a week | `manage.py check_speed` |
+| `rank-by-data-speed` | daily 07:00, only clicks on Get data that were not done yet | `manage.py check_speed` |
 | `rank-by-data-mentions` | daily 09:30, each question every day, week or month | `manage.py ask_ai_answers` |
 | `rank-by-data-weekly` | Mondays 01:30 | `manage.py send_weekly_indexing` |
 | `rank-by-data-reports` | hourly 05:20 to 20:20 | `manage.py send_reports` |

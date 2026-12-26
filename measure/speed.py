@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import timedelta
 from urllib.parse import urlsplit
 
-from django.db.models import F, Q, Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from tracker.analytics.dates import data_bounds
@@ -19,8 +19,6 @@ log = logging.getLogger(__name__)
 DAYS = 28
 TOP, LOSING = 40, 20
 KEEP = 104
-# Google adds a week on Mondays
-EVERY = timedelta(days=6, hours=12)
 # pages without data, asked less often
 AGAIN = timedelta(days=27)
 LOCK = "speed"
@@ -99,7 +97,7 @@ def check(site):
         state.error = str(e)[:200]
         raise
     finally:
-        # old answers stay, asked again tomorrow
+        # old answers stay
         if not state.error:
             state.checked = now
         state.asked = None
@@ -107,13 +105,17 @@ def check(site):
     return len(pages)
 
 
+# only sites somebody asked for
 def due(done=()):
-    # asked for first, then the oldest
-    old = timezone.now() - EVERY
-    qs = Site.objects.filter(active=True).exclude(pk__in=done)
-    qs = qs.filter(Q(speed__isnull=True) | Q(speed__asked__isnull=False) | Q(speed__checked__isnull=True)
-                   | Q(speed__checked__lt=old))
-    return qs.order_by(F("speed__asked").asc(nulls_last=True), F("speed__checked").asc(nulls_first=True), "pk").first()
+    qs = Site.objects.filter(active=True, speed__asked__isnull=False).exclude(pk__in=done)
+    return qs.order_by("speed__asked", "pk").first()
+
+
+# Google adds a week on Mondays
+def has_new(checked):
+    now = timezone.now()
+    monday = (now - timedelta(days=now.weekday())).replace(hour=6, minute=0, second=0, microsecond=0)
+    return checked < (monday if monday <= now else monday - timedelta(days=7))
 
 
 def run(say=lambda text: None):

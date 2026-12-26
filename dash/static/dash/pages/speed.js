@@ -36,8 +36,8 @@
 
   function top() {
     seg($("s-dv"), [["phone", "Phone"], ["desktop", "Desktop"]], device(), (d) => K.set({ device: d === "phone" ? null : d }));
-    $("s-ck").textContent = !R ? "" : R.waiting ? "Asking Google now" : R.checked ? `Checked ${day(R.checked.slice(0, 10))}, new numbers every Monday` : "";
-    $("cta").hidden = !(R && R.on && R.can && !R.checked && !R.waiting);
+    $("s-ck").textContent = !R ? "" : R.waiting ? "Asking Google now" : R.checked ? `Checked ${day(R.checked.slice(0, 10))}, ${R.again ? "Google has new numbers" : "new numbers every Monday"}` : "";
+    $("cta").hidden = !(R && R.on && R.can && (!R.checked || R.again) && !R.waiting);
     const e = R && R.site.series && R.site.series.ends.slice(-1)[0];
     $("sub").textContent = R && R.site.now ? `Real Chrome visits ${on(device())}, 28 days to ${day(e, 1)}` : R && R.pages.length ? `Real Chrome visits ${on(device())}, 28 days` : "";
   }
@@ -254,7 +254,7 @@
     draw();
     pages();
     $("wn").hidden = !R.error;
-    $("wn").textContent = R.error ? (R.admin && R.problem ? `The last check stopped: ${R.problem}` : "The last check did not finish. It is tried again tomorrow.") : "";
+    $("wn").textContent = R.error ? (R.admin && R.problem ? `The last check stopped: ${R.problem}` : "The last check did not finish. Click Get data to try again.") : "";
   }
   async function all(quiet) {
     const me = ++run;

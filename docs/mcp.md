@@ -1,7 +1,8 @@
 # Rank by Data MCP server
 
 Rank by Data has its own MCP server, so AI apps can read your
-Search Console, Bing, GA4 and indexing data and, with the right key, do everything the web app does. It has 161 tools.
+Search Console, Bing, GA4 and indexing data and, with the right key, do everything the web app does.
+A normal account gets 133 tools. The admin of a self-hosted copy gets all 161.
 
 ## Address and keys
 

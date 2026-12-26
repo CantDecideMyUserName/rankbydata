@@ -215,6 +215,7 @@
   // one page for "nothing here yet"
   const NAMES = { google: "Google", bing: "Bing", ga4: "Analytics" };
   let loading = null;
+  K.connect = (src) => `<a class="pill" href="${esc(go("settings/data/"))}">Connect ${NAMES[src]}</a>`;
   function nodata(src, connected) {
     if (connected && loading && loading.src === src)
       return K.empty(`Getting ${NAMES[src]} data, <span data-load>${loading.pct}%</span>`, "<span>This page fills in by itself</span>");
@@ -230,7 +231,7 @@
       `${
         connected
           ? '<button class="pill" type="button" data-get>Get data</button>'
-          : `<a class="pill" href="${esc(go("settings/data/"))}">Connect ${NAMES[src]}</a>`
+          : K.connect(src)
       }<span data-other></span>`,
     );
   }

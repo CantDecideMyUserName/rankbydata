@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from io import StringIO
 from unittest import mock
 
@@ -191,20 +191,40 @@ class SpeedTests(GoogleMixin, SiteMixin, TestCase):
         speed.check(self.site)
         self.assertNotIn(f"{HOST}/quiet", [b.get("url") for _, b, _ in self.google.asked])
 
-    def test_weekly_run(self):
+    def test_only_asked_sites_run(self):
+        call_command("check_speed", stdout=StringIO())
+        self.assertEqual(self.google.asked, [])
+        self.client.post(f"{URL}check/")
         out = StringIO()
         call_command("check_speed", stdout=out)
         self.assertIn("shop.example: 3 pages", out.getvalue())
         asked = len(self.google.asked)
+        SpeedSite.objects.update(checked=timezone.now() - timedelta(days=30))
         call_command("check_speed", stdout=StringIO())
         self.assertEqual(len(self.google.asked), asked)
-        SpeedSite.objects.update(checked=timezone.now() - timedelta(days=7))
-        call_command("check_speed", stdout=StringIO())
-        self.assertGreater(len(self.google.asked), asked)
+
+    def test_new_numbers_after_monday(self):
+        # 21 Dec 2026 is a Monday
+        def new(now, checked):
+            with mock.patch("measure.speed.timezone.now", return_value=now):
+                return speed.has_new(checked)
+
+        day = datetime(2026, 12, 21, tzinfo=dt_timezone.utc)
+        self.assertTrue(new(day + timedelta(hours=7), day - timedelta(hours=1)))
+        self.assertFalse(new(day + timedelta(hours=3), day - timedelta(hours=1)))
+        self.assertFalse(new(day + timedelta(days=5), day + timedelta(hours=7)))
+        self.assertTrue(new(day + timedelta(days=5), day - timedelta(days=5)))
+
+    def test_the_button_comes_back(self):
+        speed.check(self.site)
+        self.assertFalse(self.get().json()["again"])
+        SpeedSite.objects.update(checked=timezone.now() - timedelta(days=8))
+        self.assertTrue(self.get().json()["again"])
+        self.assertEqual(self.client.post(f"{URL}check/").status_code, 200)
 
     def test_wrong_key_keeps_old_numbers(self):
         speed.check(self.site)
-        SpeedSite.objects.update(checked=timezone.now() - timedelta(days=7))
+        SpeedSite.objects.update(checked=timezone.now() - timedelta(days=8), asked=timezone.now())
         self.google = Google(Answer(400, BAD_KEY))
         with self.assertLogs("measure.speed", "WARNING"):
             call_command("check_speed", stdout=StringIO())

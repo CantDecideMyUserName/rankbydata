@@ -87,6 +87,7 @@ def report(request, domain):
         "ok": True, "device": device, "on": crux.ready(), "admin": access.is_admin(request.user),
         "can": access.can_edit(request.user, site), "waiting": waiting,
         "checked": state.checked.isoformat() if state and state.checked else None,
+        "again": bool(state and state.checked and speed.has_new(state.checked)),
         "error": bool(state and state.error), "problem": state.error if state and access.is_admin(request.user) else "",
         "origin": state.origin if state else "", "split": state.split if state else {},
         "site": {**_part(whole, newest), "other": other,

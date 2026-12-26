@@ -242,7 +242,7 @@
       words: (r) => r.site,
       by: "visits",
       empty: o.analytics ? "No visits from links in the last 3 months" : "Analytics is not connected for this site",
-      next: o.analytics ? "" : `<a class="pill" href="${esc(K.go("settings/data/"))}">Connect Analytics</a>`,
+      next: o.analytics ? "" : K.connect("ga4"),
       cols: [
         { k: "site", l: "Site", c: "nc", up: 1, v: (r) => r.site, h: (r) => site(r.site) },
         { k: "visits", l: "Visits", w: 104, c: "x m1", v: (r) => r.visits, h: (r) => num(r.visits) },

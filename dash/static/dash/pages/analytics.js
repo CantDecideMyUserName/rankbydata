@@ -99,6 +99,8 @@
     $("sub").textContent = site;
     [...$("wrap").children].forEach((x) => (x.hidden = x.id !== "cc"));
     $("cc").querySelector(".ch").hidden = true;
+    // else its button stays dead
+    $("plot").classList.remove("old");
     $("plot").innerHTML = empty(text, act);
     return false;
   }

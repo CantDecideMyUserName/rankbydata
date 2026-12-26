@@ -51,7 +51,7 @@
     $("v-fr").hidden = true;
     $("plot").innerHTML = `<div class="wl0">${logos}</div>${empty(
       connected ? "No Analytics data for this site yet" : "See who comes from ChatGPT, Gemini and other assistants, and the pages they open",
-      connected ? ga.getData("v-fr") : link("Connect Analytics", go("settings/data/")),
+      connected ? ga.getData("v-fr") : K.connect("ga4"),
     )}`;
   }
   function whole() {
