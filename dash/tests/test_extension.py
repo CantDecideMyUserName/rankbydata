@@ -4,9 +4,9 @@ import shutil
 import subprocess
 import unittest
 from datetime import datetime, timedelta, timezone as dt_timezone
-from pathlib import Path
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import Client, SimpleTestCase, TestCase, override_settings
@@ -20,7 +20,7 @@ from tracker.models import (
 )
 from tracker.tests.test_mcp import DOMAIN, END, OTHER, seed
 
-HERE = Path(__file__).resolve().parents[2] / "extension"
+HERE = settings.REPO_DIR / "extension"
 ID = "chrome-extension://" + "a" * 32
 PAGE = f"https://{DOMAIN}/calculators/a"
 PATHS = {"sites": "GET", "summary": "GET", "notes": "POST"}

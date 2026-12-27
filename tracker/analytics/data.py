@@ -2,14 +2,15 @@ import json
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import date, timedelta
-from operator import itemgetter
+from operator import add, itemgetter
 
 from django.core.exceptions import EmptyResultSet
 from django.db.models import CharField, Exists, F, FloatField, Lookup, OuterRef, Q, Value
 from django.db.models import Sum as DjangoSum
 
-from aisearch.models import AiCountryDay, AiDeviceDay
-from aisearch.sync import FIRST_DAY as AI_FIRST_DAY
+from aisearch.models import AiCountryDay, AiDeviceDay, AiDiscoverCountryDay
+from aisearch.sync import FIRST_DAY as AI_FIRST_DAY, TYPES as AI_TYPES
+from moved.join import moves_of
 from tracker.history import store as history
 from tracker.models import (
     GscCountryDay, GscDeviceDay, GscPageDay, GscQueryDay, GscQueryPageDay, GscSiteDay, GscTypePageDay,
@@ -31,6 +32,7 @@ TABLES = {
     "type_page_day": (GscTypePageDay, ("page",)),
     "ai_country_day": (AiCountryDay, ("country",)),
     "ai_device_day": (AiDeviceDay, ("device",)),
+    "ai_disc_country_day": (AiDiscoverCountryDay, ("country",)),
 }
 # position can be missing here
 NULLABLE = ("type_", "ai_")
@@ -127,6 +129,39 @@ class Data:
         self.ctx = ctx
         self.warnings = []
         self.live = False
+        # {page: {old: [now, before]}}
+        self.olds = {}
+
+    @property
+    def moves(self):
+        if "moves" not in self.ctx.memo:
+            self.ctx.memo["moves"] = moves_of(self.ctx.site)
+        return self.ctx.memo["moves"]
+
+    # old pages count as new
+    def page_name(self, dims):
+        if "page" not in dims or not self.moves:
+            return None
+        return self.ctx.filters.page_name or self.moves.name
+
+    # stored addresses behind these
+    def stored_pages(self, pages):
+        if not self.moves:
+            return list(pages)
+        name, keep, asked = self.page_name(("page",)), self.ctx.filters.page, set(pages)
+        return [p for p in self.moves.reach(pages)
+                if p in asked or (name(p) in asked and (keep is None or keep(p)))]
+
+    # rows read elsewhere
+    def fold(self, rows, at, first):
+        name = self.page_name(("page",))
+        return rows if name is None else self.moves.fold(rows, at, first, name)
+
+    def _note_olds(self, parts):
+        self.olds = {}
+        for n, found in enumerate(parts):
+            for old, (new, a) in found.items():
+                self.olds.setdefault(new, {}).setdefault(old, [None, None])[n] = a
 
     def periods(self):
         out = [self.ctx.range]
@@ -149,7 +184,7 @@ class Data:
 
     def _asked(self, rng):
         # Google has no earlier AI days
-        return max(rng.start, AI_FIRST_DAY) if self.ctx.state.search_type == "ai" else rng.start
+        return max(rng.start, AI_FIRST_DAY) if self.ctx.state.search_type in AI_TYPES else rng.start
 
     def _live_ok(self):
         earliest = live_client().live_earliest()
@@ -206,7 +241,7 @@ class Data:
     def _quiet_days(self):
         # a day without AI answers is 0
         ctx, out = self.ctx, set()
-        if ctx.state.search_type != "ai" or ctx.earliest is None:
+        if ctx.state.search_type not in AI_TYPES or ctx.earliest is None:
             return out
         for rng in self.periods():
             d = max(rng.start, ctx.earliest)
@@ -334,7 +369,34 @@ class Data:
                     pw = r[n + 2] or 0.0
                     yield r, r[n], r[n + 1], pw, (r[n + 3] or 0) if nullable else r[n + 1]
 
-        return ((r[0], keyf(r), c, i, pw, pi) for r, c, i, pw, pi in rows())
+        out, name = ((r[0], keyf(r), c, i, pw, pi) for r, c, i, pw, pi in rows()), self.page_name(dims)
+        return out if name is None else self._join_days(out, dims, name)
+
+    def _join_days(self, rows, dims, name):
+        at = None if len(dims) == 1 else dims.index("page")
+        targets, held = self.moves.olds, {}
+        for d, key, *a in rows:
+            page = key if at is None else key[at]
+            new = name(page)
+            if new == page and page not in targets:
+                yield (d, key, *a)
+            else:
+                add_into(held, (d, new if at is None else (*key[:at], new, *key[at + 1:])), *a)
+        for (d, key), a in held.items():
+            yield (d, key, *a)
+
+    def _join(self, store, dims, name):
+        at, out, olds = None if len(dims) == 1 else dims.index("page"), {}, {}
+        for key, a in store.items():
+            page = key if at is None else key[at]
+            new = name(page)
+            if new != page:
+                if at is None:
+                    olds[page] = (new, a)
+                key = new if at is None else (*key[:at], new, *key[at + 1:])
+            had = out.get(key)
+            out[key] = a if had is None else tuple(map(add, had, a))
+        return out, olds
 
     def _db_keyed(self, source, dims):
         nullable = source.startswith(NULLABLE)
@@ -350,12 +412,14 @@ class Data:
         if held is None:
             held = self.ctx.memo.setdefault("stores", {})
         plain = not preds and not (f.positions or f.position)
-        out = []
+        name, out, parts = self.page_name(dims), [], []
         for rng in self.periods():
             # keeping f keeps its id
-            key = (self.ctx.site.pk, source, tuple(dims), rng, self.ctx.state.search_type, None if plain else id(f))
+            key = (self.ctx.site.pk, source, tuple(dims), rng, self.ctx.state.search_type, None if plain else id(f),
+                   name and self.moves.version)
             if key in held:
                 out.append(held[key][1])
+                parts.append(held[key][2])
                 continue
             qs = self._rows(source).filter(date__gte=rng.start, date__lte=rng.end)
             qs = self._narrow(source, self._pos_db(source, qs.order_by()), dims, preds)
@@ -371,10 +435,16 @@ class Data:
             # PostgreSQL groups in any order
             if not history.on():
                 store = dict(sorted(store.items()))
+            olds = {}
+            if name is not None:
+                store, olds = self._join(store, dims, name)
             while len(held) >= MAX_STORES:
                 held.pop(next(iter(held)))
-            held[key] = (f, store)
+            held[key] = (f, store, olds)
             out.append(store)
+            parts.append(olds)
+        if name is not None and dims == ("page",):
+            self._note_olds(parts)
         return out[0], (out[1] if len(out) > 1 else None)
 
     def _live_call(self, rng, dims):
@@ -402,7 +472,7 @@ class Data:
         if any(self._asked(rng) < earliest for rng in self.periods()):
             raise Unavailable("live_range")
 
-    def _live_period(self, rng, dims, with_date):
+    def _live_period(self, rng, dims, with_date, olds=None):
         f = self.ctx.filters
         has_pos = bool(f.positions or f.position)
         need = list(dims)
@@ -428,22 +498,34 @@ class Data:
             di, qi = pos["date"], pos["query"]
             kept = [r for r in kept if (r["keys"][di], r["keys"][qi][:300]) in good]
         di = pos["date"] if with_date else None
-        keyf = _keyer([pos[x] for x in dims])
+        keyf, name = _keyer([pos[x] for x in dims]), self.page_name(dims)
         for r in kept:
             keys = r["keys"]
             i = r["impressions"]
             p = r.get("position")
             d = date.fromisoformat(keys[di]) if di is not None else None
-            yield d, keyf(keys), r["clicks"], i, (p * i if p is not None else 0.0), (i if p is not None else 0)
+            a = r["clicks"], i, (p * i if p is not None else 0.0), (i if p is not None else 0)
+            if name is not None:
+                k = pos["page"]
+                page, new = keys[k], name(keys[k])
+                if new != page:
+                    if olds is not None:
+                        was = olds.get(page, (new, (0, 0, 0.0, 0)))[1]
+                        olds[page] = new, tuple(map(add, was, a))
+                    keys = [*keys[:k], new, *keys[k + 1:]]
+            yield d, keyf(keys), *a
 
     def _live_keyed(self, dims):
         self._check_live_range()
-        out = []
+        out, parts = [], []
         for rng in self.periods():
-            store = {}
-            for _, key, c, i, pw, pi in self._live_period(rng, dims, False):
+            store, olds = {}, {}
+            for _, key, c, i, pw, pi in self._live_period(rng, dims, False, olds):
                 add_into(store, key, c, i, pw, pi)
             out.append(store)
+            parts.append(olds)
+        if dims == ("page",) and self.page_name(dims) is not None:
+            self._note_olds(parts)
         return out[0], (out[1] if len(out) > 1 else None)
 
     def _live_stream(self, dims):

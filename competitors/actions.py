@@ -7,6 +7,7 @@ from django.db.models import Count, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from tracker import profiles
 from tracker.access import is_admin
 from tracker.api.common import BadInput
 
@@ -223,6 +224,8 @@ def wait_turn(competitor):
 
 
 def start_check(site, competitor=None):
+    if site.platform:
+        return False, profiles.WEBSITES_ONLY
     if competitor is None:
         if not Competitor.objects.filter(site=site, active=True).exists() or not site.active:
             return False, "Nothing to check yet. Add a competitor or monitor your site first."

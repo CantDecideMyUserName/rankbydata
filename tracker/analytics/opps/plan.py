@@ -354,8 +354,25 @@ def _label(page):
     return "your homepage" if label == "/" else label
 
 
+POST_FRESH = "Post a new version of it, or bring its title and text up to date."
+
+
+# posts have titles and text only
+def _post_text(kind, rows, label, lost, others=()):
+    if kind == "new":
+        return f"Make one post about {_names(rows)}."
+    if kind == "striking":
+        return f"Use the words {_names(rows)} in the title and the text of the post."
+    if kind == "cannibal":
+        return (f"Use these words in the title and the text of {label}, and other words on "
+                f"{' and '.join(_label(p) for p in others)}.")
+    if not lost["impressions"]:
+        return "Look if the post is still public."
+    return POST_FRESH + (f" Start with {_names(lost['top'])}." if lost["top"] else "")
+
+
 # title, what to do, why
-def _step(kind, rows, label, lost):
+def _step(kind, rows, label, lost, social=False):
     many, size = len(rows) > 1, sum(r["impressions"] for r in rows)
     if kind == "ctr":
         now, usual = sum(r["clicks"] for r in rows) / size, sum(r["usual"] * r["impressions"] for r in rows) / size
@@ -369,7 +386,8 @@ def _step(kind, rows, label, lost):
             text.append(f"Add a heading and a direct answer for {_names(rest)}.")
         if on:
             text.append(f"Link to it from your related pages with the words {_names(on, 2)}.")
-        return ("Rank higher" if on and not rest else "Answer more queries on the page", " ".join(text),
+        return ("Rank higher" if on and not rest else "Answer more queries on the page",
+                _post_text(kind, rows, label, lost) if social else " ".join(text),
                 f"{_n(len(rows), 'query', 'queries')} at {_place(rows)}, with {size:,} impressions and "
                 f"{_n(sum(r['clicks'] for r in rows), 'click')}.")
     if kind == "cannibal":
@@ -380,11 +398,13 @@ def _step(kind, rows, label, lost):
         top = sorted(others, key=lambda p: (-others[p], p))
         links = " and ".join(_label(p) for p in top[:2])
         return ("Make this the one page for the query",
+                _post_text(kind, rows, label, lost, top[:2]) if social else
                 f"Link {links} to {label} with these words, and take them out of the title and headings there.",
                 f"{_n(len(top) + 1, 'page')} of yours show for {_names(rows, 2)}. "
                 f"{_label(top[0])} takes {_pct(others[top[0]] / size)} of the impressions.")
     if not lost["impressions"]:
-        return ("Check that the page still opens", "Look for a redirect, a noindex tag or an error.",
+        return ("Check that the page still opens",
+                _post_text(kind, rows, label, lost) if social else "Look for a redirect, a noindex tag or an error.",
                 f"It had {lost['before_impressions']:,} impressions in the 2 months before and none since.")
     why = f"Clicks dropped from {lost['before']:,} to {lost['clicks']:,} in 2 months"
     if lost["searches"] is not None and lost["searches"] <= -15:
@@ -394,7 +414,7 @@ def _step(kind, rows, label, lost):
     text = "Check the facts and dates, and add what newer pages cover."
     if lost["top"]:
         text += f" Start with {_names(lost['top'])}."
-    return "Update the page", text, why + "."
+    return "Update the page", _post_text(kind, rows, label, lost) if social else text, why + "."
 
 
 def _title(kind, rows, label, lost):
@@ -432,7 +452,7 @@ def _task(kind, key, rows, impact, seen, **more):
             "query_count": len(rows), **more}
 
 
-def _page_task(page, rows, lost):
+def _page_task(page, rows, lost, social=False):
     label = _label(page)
     rows = sorted(rows, key=lambda r: (-r["gain"], -r["impressions"], r["query"]))
     by = defaultdict(list)
@@ -448,7 +468,7 @@ def _page_task(page, rows, lost):
     for k in order:
         if k != kind and gains[k] < STEP_SHARE * impact:
             continue
-        what, text, why = _step(k, by[k], label, lost)
+        what, text, why = _step(k, by[k], label, lost, social)
         steps.append({"kind": k, "title": what, "text": text, "why": why, "gain": round(gains[k]),
                       "queries": len(by[k]), **(_totals(by[k]) if by[k] else page_size)})
     size = _totals(rows) if rows else page_size
@@ -462,7 +482,7 @@ def _page_task(page, rows, lost):
     return _task(kind, page, rows, impact, size["impressions"] or (lost or {}).get("before_impressions") or 0, **more)
 
 
-def _new_task(rows):
+def _new_task(rows, social=False):
     rows = sorted(rows, key=lambda r: (-r["impressions"], r["query"]))
     size, top, near = _totals(rows), rows[0], rows[0]["closest"]
     best = min(r["position"] for r in rows)
@@ -470,6 +490,8 @@ def _new_task(rows):
            "page is about them.")
     text = f"Cover {_names(rows)} on one page, and link to it from "
     text += f"{_label(near)}, the closest page you have." if near else "your related pages."
+    if social:
+        text = _post_text("new", rows, "", None)
     steps = [{"kind": "new", "title": "Write one page for these queries", "text": text, "why": why,
               "gain": round(sum(r["gain"] for r in rows)), "queries": len(rows), **size}]
     return _task("striking", top["query"], rows, steps[0]["gain"], size["impressions"], new_page=True,
@@ -517,7 +539,7 @@ class Acted:
 
 
 # light part, after done and skipped
-def tasks(got, lost, rows, through):
+def tasks(got, lost, rows, through, social=False):
     acted, by_page, out, left = Acted(rows, through), defaultdict(list), [], list(got["left"])
     drop = lambda r, why: left.append((r["query"], r["clicks"], r["impressions"], r["position"], why, r["page"]))
     for r in got["found"]:
@@ -530,7 +552,7 @@ def tasks(got, lost, rows, through):
         if x["gain"] >= got["least"] and x["page"] not in acted.pages | acted.old:
             losses[x["page"]] = x
     for page in sorted(set(by_page) | set(losses)):
-        t = _page_task(page, by_page.get(page, []), losses.get(page))
+        t = _page_task(page, by_page.get(page, []), losses.get(page), social)
         if t["impact"] < got["least"]:
             for r in by_page[page]:
                 drop(r, "small")
@@ -538,7 +560,7 @@ def tasks(got, lost, rows, through):
         t["key"] = acted.key(t["kind"], page)
         out.append(t)
     for g in got["gaps"]:
-        t = _new_task(g)
+        t = _new_task(g, social)
         if any(W.same(r["query"]) in acted.ever for r in g):
             continue
         if t["impact"] >= got["least"]:

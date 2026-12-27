@@ -32,7 +32,7 @@
     ],
     COUNTS = [
       ["Critical", "Hidden from Google, removed, server error, canonical to another page, or robots.txt blocks pages"],
-      ["Important", "Any change to robots.txt, title, main heading, description, canonical, redirect, structured data, languages or a large text edit"],
+      ["Important", "Any change to robots.txt, title, main heading, description, canonical, redirect, structured data, languages or a large text edit, or a page that lost many of its internal links"],
       ["Minor", "New page, works again, and every other edit. Automated ones are always left out"],
     ],
     WATCHES = ["site_clicks", "priority_groups", "priority_clusters", "tracked_keywords"],
@@ -87,7 +87,7 @@
     `<span class="nm" style="--w:${(100 * part).toFixed(1)}%">${mid(
       e.kind === "site" ? "All clicks from Google" : e.label,
     )}${tag && KIND[e.kind] ? `<span class="tg">${KIND[e.kind]}</span>` : ""}</span>`;
-  const place = (e) => (site ? "" : `<span class="do">${fav(e.domain)}<span class="t">${esc(e.domain)}</span></span>`);
+  const place = (e) => (site ? "" : `<span class="do">${fav(e.domain)}<span class="t">${esc(K.nm(e.domain))}</span></span>`);
 
   // one block for each kind
   function block(L, title, dim, win) {
@@ -235,7 +235,7 @@
   }
 
   const pagesOn = () => D.pages.setting.enabled && D.email.pages,
-    pagesAny = () => D.pages.setting.dashboard || pagesOn(),
+    pagesAny = () => !K.social && (D.pages.setting.dashboard || pagesOn()),
     crit = (e) => e.own && (e.counts.critical || e.counts.unread || e.counts.file === "critical"),
     found = (c) =>
       [
@@ -286,7 +286,7 @@
       p = D.pages,
       total = p.events.total,
       off = site && !pagesAny();
-    el.hidden = !site && !total;
+    el.hidden = K.social || (!site && !total);
     if (el.hidden) return;
     const last = site && p.last_check ? `Last check ${day(p.last_check.slice(0, 10))}` : "",
       line = off
@@ -488,7 +488,7 @@
       e.address,
     )}"></div>${
       site
-        ? pair(op(drops) + watch(), limits()) + pair(op(here() + changes) + what(), counts) + pair(op(weekly + checks))
+        ? pair(op(drops) + watch(), limits()) + `<div${K.social ? " hidden" : ""}>${pair(op(here() + changes) + what(), counts) + pair(op(weekly + checks))}</div>`
         : pair(op(drops + changes + weekly))
     }<div class="bt"><button class="go" id="save">Save</button><button type="button" class="pill" id="mt"${
       e.ready ? "" : ' disabled data-tip="Emails are off"'
@@ -629,15 +629,15 @@
         const v = s.setting,
           z = lit(s, "setting") ? "" : " n0";
         return `<div class="st1"><a class="do" href="${go("alerts/", s.domain)}">${fav(s.domain)}<span class="t">${esc(
-          s.domain,
-        )}</span></a><span>${sw(lit(s, "setting"), `Drop alerts for ${s.domain}`, `${i} setting`)}</span>${
+          K.nm(s.domain),
+        )}</span></a><span>${sw(lit(s, "setting"), `Drop alerts for ${K.nm(s.domain)}`, `${i} setting`)}</span>${
           s.pages.own
             ? `<span>${sw(lit(s, "dashboard"), `Show page changes of ${s.domain} in the dashboard`, `${i} dashboard`)}</span><span>${sw(
                 lit(s, "pages"),
                 `Email page changes of ${s.domain}`,
                 `${i} pages`,
               )}</span>`
-            : `<span class="two"><span class="muted">Not checked yet</span><button class="lk" data-own="${i}" aria-label="Start checks of ${esc(s.domain)}">Start checks</button></span>`
+            : K.isSocial(s.domain) ? '<span class="two"></span>' : `<span class="two"><span class="muted">Not checked yet</span><button class="lk" data-own="${i}" aria-label="Start checks of ${esc(K.nm(s.domain))}">Start checks</button></span>`
         }<span class="hs r${z}">${
           v.drop_pct
         }%</span><span class="hs r${z}">${num(v.min_clicks)} clicks</span><span class="hs r${z}">${v.position_drop} ${
@@ -720,7 +720,7 @@
         ["Drops, latest week", D.window ? num(rows.length) : "-", "", "The last 7 days of Google data"],
         ["Clicks, latest week", whole ? num(whole.after) : "-", whole ? delta(whole.after, whole.before, "pct") : ""],
         ["Past drop alerts", num(D.events.total)],
-        ["Page changes", num(D.pages.events.total), fresh],
+        ...(K.social ? [] : [["Page changes", num(D.pages.events.total), fresh]]),
         ["Alerts", s.enabled ? (pagesAny() ? "On" : "Drops only") : pagesAny() ? "Pages only" : "Off"],
       ]);
       $("cta").hidden = s.enabled && e.drops;
@@ -800,7 +800,7 @@
       try {
         const r = await api(BASE, {
           method: "PUT",
-          body: { setting: { enabled: true }, ...(pagesAny() ? {} : { pages: { dashboard: true } }) },
+          body: { setting: { enabled: true }, ...(pagesAny() || K.social ? {} : { pages: { dashboard: true } }) },
         });
         settle("drops", "dashboard");
         show(r);

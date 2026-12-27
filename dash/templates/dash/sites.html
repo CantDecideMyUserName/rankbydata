@@ -24,6 +24,8 @@
 .st .a .t:has(+ .tm), .tm .t { flex: 0 1 auto !important; }
 .tm .i { width: 14px; height: 14px; flex: none; }
 .st .b { display: flex; align-items: baseline; }
+.sc { position: relative; z-index: 1; white-space: nowrap; border-radius: 6px; }
+.st .b .sc { display: flex; align-items: baseline; gap: 6px; } .sc b { font-weight: 600; }
 .st .a [data-star]:not(.on), .st .a [data-more] { opacity: 0; }
 .st:hover .ib, .st .ib:focus-visible { opacity: 1 !important; }
 @media (hover: none) { .st .a .ib { opacity: 1 !important; } }
@@ -67,11 +69,14 @@
 .tw th button[aria-pressed="true"] { color: var(--ink); font-weight: 500; }
 .tw td .dl { display: inline-block; min-width: 46px; margin-left: 4px; text-align: left; }
 @media (min-width: 861px) {
-  @container (max-width: 1080px) {
+  @container (max-width: 1190px) {
     .tw .tb :is(th, td) { padding-left: 7px; padding-right: 7px; }
     .tw .tb :is(th, td):first-child { padding-left: 16px; }
     .tw td.sp1 { width: 96px; min-width: 96px; }
     .tw .cell a { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+  }
+  @container (max-width: 1090px) {
+    .tw tr:has(.sc1) .dl { display: block; min-width: 0; margin: 0; text-align: right; line-height: 16px; }
   }
   @container (max-width: 1000px) {
     .tw .tb :is(th, td):not(:first-child, .ac1) { padding-left: 5px; padding-right: 5px; }
@@ -108,6 +113,8 @@
   .sec > summary { margin: 14px 14px 0; }
   .tw .cell { max-width: 46vw; }
   .tw td .dl { min-width: 0; }
+  .tw tr:has(.sc1) .cell { max-width: 38vw; }
+  .tw tr:has(.sc1) .dl { display: block; margin: 0 0 0 auto; max-width: 72px; white-space: normal; text-align: right; line-height: 16px; }
   .tw [data-star] { display: none; }
   .tw .ac1 { width: 40px; }
 }

@@ -12,7 +12,7 @@ class Command(BaseCommand):
         parser.add_argument("--site", help="only this domain")
 
     def handle(self, *args, **opts):
-        sites = Site.objects.filter(bot_cloudflare__isnull=False, active=True).select_related("google_conn__owner", "bing_conn__owner")
+        sites = Site.websites.filter(bot_cloudflare__isnull=False, active=True).select_related("google_conn__owner", "bing_conn__owner")
         if opts["site"]:
             sites = sites.filter(domain=opts["site"])
         else:

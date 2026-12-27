@@ -104,7 +104,7 @@ def cur(clicks, impressions, position=None):
 class MergeTests(TestCase):
     def test_order_by_larger_side_and_label(self):
         a = {"x": cur(10, 100, 2.0), "y": cur(3, 50, 5.0), "t2": cur(4, 20)}
-        b = {"y": cur(30, 300, 9.0), "z": cur(5, 900, 30.0), "t1": cur(4, 10)}
+        b = {"y": cur(30, 300, 9.0), "z": cur(5, 900, 30.0), "t1": cur(4, 20)}
         total, rows = cmp.merge_rows({"a": (spec(), a), "b": (spec(), b)}, "clicks", 10)
         self.assertEqual(total, 5)
         self.assertEqual([r["key"] for r in rows], ["y", "x", "z", "t1", "t2"])
@@ -116,6 +116,12 @@ class MergeTests(TestCase):
         self.assertEqual(x["diff"], {"abs": 10, "pct": None, "better": "a"})
         self.assertEqual(x["filter"], "query:equals:x")
         self.assertNotIn("cur", x)
+
+    def test_ties_put_the_bigger_row_first(self):
+        a = {"a small": cur(0, 2), "m": cur(0, 30)}
+        b = {"z big": cur(0, 148), "m": cur(0, 5)}
+        total, rows = cmp.merge_rows({"a": (spec(), a), "b": (spec(), b)}, "clicks", 2)
+        self.assertEqual((total, [r["key"] for r in rows]), (3, ["z big", "m"]))
 
     def test_position_sorts_by_impressions(self):
         a = {"x": cur(10, 100, 2.0), "y": cur(3, 50, 5.0)}

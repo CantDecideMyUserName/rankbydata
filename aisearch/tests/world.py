@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from django.http import QueryDict
 
-from aisearch.models import AiCountryDay, AiDeviceDay
+from aisearch.models import AiCountryDay, AiDeviceDay, AiDiscoverCountryDay
 from aisearch.sync import FIRST_DAY
 from tracker.analytics.context import build_context
 from tracker.analytics.state import parse_state
@@ -45,5 +45,17 @@ def ai(site, start=FIRST_DAY, end=LAST, times=1):
         for d in ds for k, c in (("MOBILE", 2), ("DESKTOP", 1)))
 
 
-def ctx(site, query="", user=None):
-    return build_context(site, parse_state(QueryDict(f"type=ai&{query}")), user)
+# Discover 10 clicks a day, 2 of them AI: both on A
+def disc(site, start=FIRST_DAY, end=LAST, times=1):
+    ds, t, page = list(every(start, end)), times, f"https://{site.domain}/shop/a"
+    for kind, clicks in (("discover", 10), ("ai_disc", 2)):
+        row = {"search_type": kind, "clicks": clicks * t, "impressions": clicks * 25 * t}
+        GscTypeSiteDay.objects.bulk_create(GscTypeSiteDay(site=site, date=d, **row) for d in ds)
+        GscTypePageDay.objects.bulk_create(GscTypePageDay(site=site, date=d, page=page, **row) for d in ds)
+    AiDiscoverCountryDay.objects.bulk_create(
+        AiDiscoverCountryDay(site=site, date=d, country=k, clicks=t, impressions=i * t)
+        for d in ds for k, i in (("gbr", 30), ("usa", 20)))
+
+
+def ctx(site, query="", user=None, kind="ai"):
+    return build_context(site, parse_state(QueryDict(f"type={kind}&{query}")), user)

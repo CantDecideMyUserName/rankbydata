@@ -95,6 +95,7 @@ class Competitor(models.Model):
     active = models.BooleanField(default=True)
     # first check asked, no place free
     waiting = models.DateTimeField(null=True, blank=True, editable=False)
+    links_compared = models.DateTimeField(null=True, editable=False, help_text="Links between its pages were last compared")
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -201,6 +202,7 @@ class MonitoredPage(models.Model):
     trouble_told = models.BooleanField(default=False)
     in_sitemap = models.BooleanField(null=True, help_text="Listed there at the last check")
     links_read = models.BooleanField(default=False, help_text="Its links were read at least once")
+    links_gone = models.BooleanField(default=False, db_default=False, help_text="Removed or redirected when links were last compared")
 
     class Meta:
         ordering = ["url"]
@@ -272,11 +274,13 @@ class Change(models.Model):
     UPDATED = "updated"
     REMOVED = "removed"
     STATUS_CHANGE = "status_change"
+    LINKS = "links"
     KIND_CHOICES = [
         (NEW_PAGE, "New page"),
         (UPDATED, "Updated"),
         (REMOVED, "Removed"),
         (STATUS_CHANGE, "Status change"),
+        (LINKS, "Internal links"),
     ]
     MEANINGFUL = "meaningful"
     AUTOMATED = "automated"
@@ -378,6 +382,7 @@ class PageLink(models.Model):
     nofollow = models.BooleanField(default=False)
     first_seen = models.DateTimeField()
     removed_at = models.DateTimeField(null=True, blank=True)
+    pending = models.SmallIntegerField(default=0, db_default=0, help_text="1 new, -1 gone since links were last compared")
     added_by = models.ForeignKey(Change, null=True, blank=True, on_delete=models.SET_NULL, related_name="links_added")
     removed_by = models.ForeignKey(
         Change, null=True, blank=True, on_delete=models.SET_NULL, related_name="links_removed"

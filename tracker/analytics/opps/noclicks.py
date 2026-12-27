@@ -37,21 +37,21 @@ def _seen_most(pages):
     return min(pages, key=lambda p: (-pages[p][1], -pages[p][0], p)) if pages else None
 
 
-def _what(e, page, site):
+def _what(e, page, site, social=False):
     q, pos = e["key"], e["pos"]
     row = {"query": q, "clicks": 0, "impressions": e["agg"][1], "position": pos, "usual": e["exp"], "gain": 0,
            "named": False}
     alone, near = plan.no_page(site, q, pos) if site else (False, None)
     if alone:
-        return "new", plan._new_task([{**row, "closest": near or page}])["steps"][0]["text"]
+        return "new", plan._new_task([{**row, "closest": near or page}], social)["steps"][0]["text"]
     if not e["low"]:
         return ("keep" if B.whole_position(pos) <= ctr.TOP else "rank"), ctr.hint("in_line", pos)
     if pos <= plan.TITLE_POSITION:
         text = plan._step("ctr", [row], "", None)[1]
         return "ctr", f"{text} {ON_TOP}" if B.whole_position(pos) <= ctr.TOP else text
     if page and site and site.names(page, q):
-        return "striking", NAMED
-    return "striking", plan._step("striking", [row], "", None)[1]
+        return "striking", plan._post_text("striking", [row], "", None) if social else NAMED
+    return "striking", plan._step("striking", [row], "", None, social)[1]
 
 
 def _collect(ctx, data, lo, hi, mi, noise=False):
@@ -106,7 +106,7 @@ def _change(ctx, e, prev):
 
 def _row(ctx, e, prev, pages, site):
     page = pages.get(e["key"])
-    kind, text = _what(e, page, site)
+    kind, text = _what(e, page, site, bool(ctx.site.platform))
     before, change = _change(ctx, e, prev)
     return {**C.query_info(ctx, e["key"]), "page": {"key": page, "label": C.url_path(page)} if page else None,
             "cur": C.metrics_of(e["agg"]), "prev": before, "change": change, "expected": e["exp"],
@@ -157,7 +157,7 @@ def export_rows(ctx, pmin=DEFAULT_RANGE[0], pmax=DEFAULT_RANGE[1], mi=DEFAULT_SE
     def lines():
         for e in rows:
             page = pages.get(e["key"])
-            kind, text = _what(e, page, site)
+            kind, text = _what(e, page, site, bool(ctx.site.platform))
             _, change = _change(ctx, e, prev)
             yield [e["key"], page, e["agg"][1], change["pct"] if change else None, e["pos"], e["exp"], e["missed"],
                    LABELS[kind], text]

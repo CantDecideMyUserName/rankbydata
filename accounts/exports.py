@@ -45,7 +45,7 @@ DEEPER = ((IndexInspection, "page__site"), (MonitoredPage, "competitor__site"), 
           (Change, "competitor__site"), (LinkTarget, "competitor__site"), (PageLink, "page__competitor__site"),
           (ReportDelivery, "schedule__site"), (ReportHold, "schedule__site"),
           (ReportSchedule.readers.through, "reportschedule__site"))
-SITE_FIELDS = ("name", "domain", "gsc_property", "bing_site_url", "ga4_property", "brand_regex", "brand_keywords",
+SITE_FIELDS = ("name", "domain", "platform", "gsc_property", "bing_site_url", "ga4_property", "brand_regex", "brand_keywords",
                "brand_summary", "tracking_window", "active", "created")
 
 
@@ -178,7 +178,7 @@ def build(row):
             for name0, data in report_data.files(user):
                 zf.writestr(name0, data)
             for site in own_sites(user):
-                folder = f"sites/{site.domain}"
+                folder = f"sites/{site.file_name}" + (f"-{site.pk}" if site.platform else "")
                 _json(zf, f"{folder}/site.json", {f: getattr(site, f) for f in SITE_FIELDS})
                 for model, where in tables():
                     qs = rows_of(model, **{where: site})

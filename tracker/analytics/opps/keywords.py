@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.db.models import Sum
 from django.http import QueryDict
 
+from moved.join import moves_of
 from tracker.analytics import sections as S
 from tracker.analytics.context import build_context
 from tracker.analytics.data import Data, add_into
@@ -38,11 +39,11 @@ def _rows(ctx, texts):
 
 
 def _pages(site, end, texts):
-    days, best = [end - timedelta(days=n) for n in range(PAGE_DAYS)], {}
+    days, best, moves = [end - timedelta(days=n) for n in range(PAGE_DAYS)], {}, moves_of(site)
     for part in _chunks(texts):
         rows = (GscQueryPageDay.objects.filter(site=site, date__in=days, query__in=part).order_by()
                 .values_list("query", "page").annotate(c=Sum("clicks"), i=Sum("impressions")))
-        for q, page, c, i in rows:
+        for q, page, c, i in moves.fold(rows, 1, 2):
             best[q] = max(best.get(q, (-1, -1, "")), (c, i, page))
     return {q: {"key": p, "label": C.url_path(p)} for q, (_, _, p) in best.items()}
 

@@ -107,7 +107,7 @@ def scrub(data, section, link):
                 "notes": [{k: n[k] for k in ("id", "date", "end_date", "title", "description")} for n in data["notes"]]
                 if options.notes else []}
     for row in data.get("rows") or []:
-        for k in ("priority", "tracked", "group", "volume", "id"):
+        for k in ("priority", "tracked", "group", "volume", "id", "old"):
             row.pop(k, None)
         if not _may_filter(options, row.get("filter") or ""):
             row.pop("filter", None)

@@ -18,8 +18,12 @@ use mine at [rankbydata.com](https://rankbydata.com).
 - Search Console history that stays after Google's 16 months, with up to 50,000 rows in a report
 - Striking distance, content decay, keyword cannibalization and CTR reports
 - Rank tracking, topic clusters and page groups
+- A score from 0 to 100 for each site, against its own best
+- Two filters side by side on one chart
+- Redirects: the numbers of an old address count under the new one
+- AI in Discover: clicks and impressions by page and country
 - Bing, Google Analytics and Clarity numbers next to Google's
-- Index checks, competitor page changes and email alerts
+- Index checks, gained and lost internal links, competitor page changes and email alerts
 - Read-only report links for clients
 - An MCP server, so your AI apps can answer questions from your own data
 

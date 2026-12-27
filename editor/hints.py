@@ -9,6 +9,7 @@ from django.utils import timezone
 from audit.checks import DESCRIPTION_PX, TITLE_PX, pixels
 from competitors.fetch import normalize_url
 from competitors.models import LinkTarget, PageLink, Snapshot
+from moved.join import moves_of
 from tracker.analytics import rivals
 from tracker.analytics.dates import data_bounds
 from tracker.analytics.opps import words as W
@@ -64,7 +65,8 @@ def _pairs(site, dates):
 def _same_page(site, url, dates):
     # jump links: same page
     urls = _pairs(site, dates).filter(page__startswith=url).order_by().values_list("page", flat=True).distinct()
-    return [u for u in urls if normalize_url(W.page_url(u)) == url]
+    olds = [old for old, new in moves_of(site).to.items() if normalize_url(new) == url]
+    return [u for u in urls if normalize_url(W.page_url(u)) == url] + olds
 
 
 def page_queries(site, url, dates):
@@ -99,12 +101,12 @@ def is_question(query):
 
 
 def _others(site, queries, url, dates):
-    total = {r["query"]: r for r in queries}
+    total, name = {r["query"]: r for r in queries}, moves_of(site).name
     seen = defaultdict(lambda: defaultdict(lambda: [0, 0]))
     rows = (_pairs(site, dates).filter(query__in=list(total)[:60]).order_by().values_list("query", "page")
             .annotate(c=Sum("clicks"), i=Sum("impressions")))
     for query, page, clicks, impressions in rows:
-        page = normalize_url(W.page_url(page)) or page
+        page = normalize_url(W.page_url(name(page))) or page
         sums = seen[query][page]
         sums[0] += clicks
         sums[1] += impressions
@@ -148,11 +150,11 @@ def _phrase(query):
 
 # {phrase: best ranking page}
 def phrases(site, dates):
-    best, count = {}, defaultdict(int)
+    best, count, name = {}, defaultdict(int), moves_of(site).name
     rows = (_pairs(site, dates).order_by().values_list("query", "page").annotate(i=Sum("impressions"))
             .filter(i__gte=20).order_by("-i", "query")[:20000])
     for query, page, _ in rows:
-        page = normalize_url(W.page_url(page)) or page
+        page = normalize_url(W.page_url(name(page))) or page
         if not _real(site, query) or branded(site, query):
             continue
         phrase = _phrase(query)
@@ -207,11 +209,11 @@ def _spot(phrase, text):
 
 
 def traffic(site, dates):
-    out = defaultdict(int)
+    out, name = defaultdict(int), moves_of(site).name
     rows = (GscPageDay.objects.filter(site=site, date__gte=dates[0], date__lte=dates[1]).order_by()
             .values_list("page").annotate(c=Sum("clicks")))
     for page, clicks in rows:
-        out[normalize_url(W.page_url(page)) or page] += clicks
+        out[normalize_url(W.page_url(name(page))) or page] += clicks
     return out
 
 
@@ -344,9 +346,9 @@ def worth(site, own, dates):
             snaps[url] = title, None if moved(text, headings) else Said(f"{title}\n{text}")
     seen = defaultdict(lambda: defaultdict(lambda: [0, 0]))
     pairs = _pairs(site, dates).order_by().values_list("page", "query").annotate(c=Sum("clicks"), i=Sum("impressions"))
-    urls, real = {}, {}
+    urls, real, new = {}, {}, moves_of(site).name
     for page, query, clicks, impressions in pairs.iterator(chunk_size=5000):
-        url = urls.get(page) or urls.setdefault(page, normalize_url(W.page_url(page)) or page)
+        url = urls.get(page) or urls.setdefault(page, normalize_url(W.page_url(new(page))) or page)
         if url in snaps:
             sums = seen[url][query]
             sums[0] += clicks

@@ -87,6 +87,7 @@ dialog.sm.w { width: min(620px, calc(100vw - 32px)); }
 .pk label:hover { background: var(--side); }
 .pk label.no { color: var(--dis) !important; cursor: default; }
 .pk .muted { font-size: 13px; }
+.pk .sg0 { padding: 11px 9px 3px; }
 
 .wb { display: flex; flex-wrap: wrap; gap: 6px; padding: 7px; min-height: 48px; border: 1px solid var(--ring); border-radius: 10px; cursor: text; }
 .wb:focus-within { border-color: var(--p); }
@@ -105,6 +106,18 @@ dialog.sm.w { width: min(620px, calc(100vw - 32px)); }
 mark { background: var(--p2); color: var(--p700); border-radius: 4px; padding: 1px 0; }
 .rs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-width: 0; padding: 7px 0; }
 .rs .lb { max-width: 100%; }
+
+.ch:has(+ .rd0) .muted { white-space: nowrap; }
+#rd-q { width: 210px; }
+.rd0 .tb { table-layout: fixed; }
+.rd0 .ck0 { width: 44px; padding-right: 0; }
+.rd0 .hs { width: 120px; }
+.rd0 .ac0 { width: 56px; }
+.rd0 td { overflow: hidden; }
+.rd0 .ck0 input { display: block; }
+#rf-n { justify-self: start; }
+.rf0 { padding: 10px 12px; display: grid; gap: 8px; font-size: 13px; max-height: 210px; }
+.rf0 > div { display: grid; }
 
 @media (max-width: 1100px) {
   .sg { display: block; }
@@ -130,5 +143,8 @@ mark { background: var(--p2); color: var(--p700); border-radius: 4px; padding: 1
   .mg summary > :nth-child(n + 2) { display: none; }
   .fbar .in { width: 100%; }
   .cd { flex-wrap: wrap; }
+  #rd-q { width: 100%; }
+  .rd0 td { padding-top: 9px; padding-bottom: 9px; }
+  .rd0 td .t { white-space: normal; overflow-wrap: anywhere; line-height: 18px; }
   .cd code { flex: 1 1 100%; }
 }

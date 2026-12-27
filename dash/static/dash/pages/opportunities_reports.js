@@ -592,7 +592,7 @@
       panel: {
         chip: "Write a page",
         why: (r) =>
-          `No page answers it. Write one, and link to it from ${r.closest ? `${r.closest.label === "/" ? "the home page" : r.closest.label}, the closest page you have` : "your related pages"}.`,
+          K.social ? "No post answers it. Make one about it." : `No page answers it. Write one, and link to it from ${r.closest ? `${r.closest.label === "/" ? "the home page" : r.closest.label}, the closest page you have` : "your related pages"}.`,
         nums: (r) => [
           ["Before", num(r.prev.impressions)],
           ["Gained", plus(r.gained)],
@@ -1137,6 +1137,8 @@
           ? r.hint
           : own
             ? own.why(r)
+            : K.social
+            ? "Use its words in the title and the text of the post."
             : top && top.top_query && !top.top_is_this
             ? `Its page ranks best for "${top.top_query}". Give this query its own heading there, or its own page.`
             : "Answer it under its own heading, and link to the page from related pages.";
@@ -1444,7 +1446,7 @@
       k = SUG[P("lk")] ? P("lk") : "all",
       word = P("ls").toLowerCase();
     if (!flat.length) return none(el, "Every page gets clicks");
-    bar0(el, [
+    bar0(el, K.social ? [] : [
       level(
         "lk",
         [["all", "All", r.total]].concat(

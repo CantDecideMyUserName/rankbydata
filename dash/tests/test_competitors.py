@@ -47,7 +47,7 @@ class ListTests(Base):
         code, r = self.api()
         row = r["competitors"][0]
         self.assertEqual((code, r["days"], r["running"], row["pages"]), (200, 30, False, 8))
-        self.assertEqual(row["month"], {"new_page": 1, "updated": 3, "removed": 0, "status_change": 0})
+        self.assertEqual(row["month"], {"new_page": 1, "updated": 3, "removed": 0, "status_change": 0, "links": 0})
         self.assertEqual(sum(row["weeks"]), 5)
         self.assertEqual(row["last_check"]["state"], "complete")
         self.assertEqual(row["to_review"], 4)

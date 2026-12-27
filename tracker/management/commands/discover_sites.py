@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from google.auth.exceptions import GoogleAuthError
 
+from tracker import profiles
 from tracker.access import owned_sites
 from tracker.connections import service
 from tracker.connections.service import host  # noqa: F401
@@ -21,12 +22,12 @@ class Command(BaseCommand):
         props, bing_sites, ga4_props, _errors = self.server_scan()
         skip = set(Site.all_objects.filter(trashed_at__isnull=False).values_list("domain", flat=True))
         skip |= set(owned_sites().values_list("domain", flat=True))
-        for domain in sorted((set(props) | set(bing_sites)) - skip):
+        for domain in sorted((set(props) | set(bing_sites)) - skip, key=profiles.last):
             site, created = Site.objects.get_or_create(
                 domain=domain,
-                defaults={"name": domain, "brand_regex": domain.split(".")[0]},
+                defaults=profiles.fields(domain, props.get(domain)),
             )
-            site.gsc_property = props.get(domain, site.gsc_property)
+            site.gsc_property = str(props.get(domain, site.gsc_property))
             site.bing_site_url = bing_sites.get(domain, site.bing_site_url)
             site.ga4_property = ga4_props.get(domain, site.ga4_property)
             site.save()
@@ -51,11 +52,7 @@ class Command(BaseCommand):
         if google is None and bing_urls is None:
             raise CommandError("There is no Google or Bing key. Set GOOGLE_KEY_FILE or BING_KEY_FILE in .env, "
                                "or connect your accounts in the app under Account, Connections.")
-        props = {}
-        for p in google or []:
-            h = service.host(p)
-            if h not in props or p.startswith("sc-domain:"):
-                props[h] = p
+        props = service.by_domain(google or [])
         bing_sites = {service.host(u): u for u in bing_urls or []}
         ga4_props = {}
         if google is None:

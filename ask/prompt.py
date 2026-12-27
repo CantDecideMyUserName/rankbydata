@@ -60,9 +60,15 @@ def _days(request, site):
     return {name: bounds() if on else None for name, on, bounds in rows}
 
 
+def _called(site):
+    if not site.platform:
+        return site.domain
+    return f"{site.name}, a social profile. Its pages are on {site.page_host}, so nothing here reads it like a website"
+
+
 def messages(request, site, question, history):
     today, days = timezone.localdate(), _days(request, site)
-    facts = "\n".join([f"Site: {site.domain}", f"Today: {today}"] + [
+    facts = "\n".join([f"Site: {_called(site)}", f"Today: {today}"] + [
         f"{name}: " + (_span(*b, today) if b else "not connected") for name, b in days.items()])
     old = {name: b[1] for name, b in days.items() if b and b[1] and (today - b[1]).days > OLD_DAYS}
     return [*history, {"role": "user", "text": f"{facts}\n\nQuestion: {question}"}], old

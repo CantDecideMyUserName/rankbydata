@@ -6,7 +6,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from aisearch.models import AiCountryDay, AiDeviceDay
+from aisearch.models import AiCountryDay, AiDeviceDay, AiDiscoverCountryDay
 from tracker import sync
 from tracker.connections import service
 from tracker.management.commands.sync import in_order
@@ -21,12 +21,12 @@ SITE = "x.test"
 VALUES = {"page": "https://x.test/a", "country": "gbr", "device": "MOBILE", "query": "tea"}
 
 
-# scope only comes with AI answers
+# scope only comes with AI numbers
 def google(broken=""):
     def post(url, body, **kw):
-        kind = "ai" if "scope" in body else "web"
+        kind = "web" if "scope" not in body else "ai" if body["type"] == "web" else "ai_disc"
         if kind == broken:
-            raise RuntimeError("403: no AI answers here" if kind == "ai" else "500: down")
+            raise RuntimeError("500: down" if kind == "web" else "403: no AI answers here")
         d, end, out = date.fromisoformat(body["startDate"]), date.fromisoformat(body["endDate"]), []
         while d <= end:
             out.append({"keys": [d.isoformat() if k == "date" else VALUES[k] for k in body["dimensions"]],
@@ -71,8 +71,9 @@ class FirstFetchTests(Base):
             with self.subTest(args), google(), mock.patch(
                     "tracker.management.commands.fetch_google_updates.fetch_safely"):
                 self.run_command(*args)
-                self.assertTrue(self.runs()["ai"])
-                self.assertEqual(GscTypeSiteDay.objects.filter(search_type="ai").earliest("date").date, w.FIRST_DAY)
+                for kind in ("ai", "ai_disc"):
+                    self.assertTrue(self.runs()[kind])
+                    self.assertEqual(GscTypeSiteDay.objects.filter(search_type=kind).earliest("date").date, w.FIRST_DAY)
 
 
 class FailedFetchTests(Base):
@@ -80,21 +81,29 @@ class FailedFetchTests(Base):
         with google(broken="ai"):
             self.run_command("sync", "--pending", "--site", SITE, "--source", "gsc")
         self.assertEqual(self.runs(ok=False), {"ai": False})
-        self.assertEqual(self.runs(ok=True), dict.fromkeys(("", "country", "device", "types", "query_page"), True))
+        self.assertEqual(self.runs(ok=True), dict.fromkeys(("", "country", "device", "types", "query_page", "ai_disc"), True))
         self.assertTrue(GscQueryPageDay.objects.exists())
         self.assertEqual((self.conn.last_error, self.site.backfill_pending), ("", False))
+
+    def test_google_sync_stays_fine_without_ai_in_discover(self):
+        with google(broken="ai_disc"):
+            self.run_command("sync", "--pending", "--site", SITE, "--source", "gsc")
+        self.assertEqual(self.runs(ok=False), {"ai_disc": False})
+        self.assertTrue(self.runs()["ai"])
+        self.assertEqual((self.conn.last_error, self.site.backfill_pending), ("", False))
+        self.assertFalse(GscTypeSiteDay.objects.filter(search_type="ai_disc").exists())
 
     def test_a_failed_google_sync_still_counts(self):
         with google(broken="web"), self.assertRaises(SystemExit):
             self.run_command("sync", "--pending", "--site", SITE, "--source", "gsc")
         self.site.refresh_from_db()
         self.conn.refresh_from_db()
-        self.assertTrue(self.runs()["ai"])
+        self.assertTrue(self.runs()["ai"] and self.runs()["ai_disc"])
         self.assertIn("down", self.conn.last_error)
         self.assertTrue(self.site.backfill_pending)
 
     def test_ai_answers_come_last(self):
-        self.assertEqual(sync.DATASETS[-1], "ai")
+        self.assertEqual(sync.DATASETS[-2:], ("ai", "ai_disc"))
 
     def test_only_ai_answers_failed_says_nothing_about_google(self):
         with google(broken="ai"):
@@ -104,21 +113,24 @@ class FailedFetchTests(Base):
 
     def test_site_keeps_its_place_in_the_queue(self):
         other, now = w.make_site("y.test"), timezone.now()
-        for site, dataset, ok, ago in ((self.site, "", True, 5), (self.site, "ai", False, 4), (other, "", True, 3)):
+        for site, dataset, ok, ago in ((self.site, "", True, 5), (self.site, "ai", False, 4),
+                                       (self.site, "ai_disc", False, 4), (other, "", True, 3)):
             run = SyncRun.objects.create(site=site, source="gsc", dataset=dataset, ok=ok, finished=now)
             SyncRun.objects.filter(pk=run.pk).update(started=now - timedelta(hours=ago))
         self.assertEqual(in_order([other, self.site]), [self.site, other])
 
     def test_what_the_app_says(self):
         self.client.force_login(self.user)
-        with google(broken="ai"):
-            self.run_command("sync", "--site", SITE, "--source", "gsc")
-        self.assertFalse(self.client.get(f"/api/s/{SITE}/fresh/").json()["failed"])
-        found = self.client.get(f"/api/s/{SITE}/settings/data/")
-        (row,) = found.json()["syncs"]
-        self.assertEqual((row["state"], row["error"]), ("done", ""))
-        self.assertNotIn("Google AI answers", row["parts"])
-        self.assertNotIn("no AI answers here", found.content.decode())
+        for kind, name in (("ai", "Google AI answers"), ("ai_disc", "AI in Discover")):
+            SyncRun.objects.all().delete()
+            with self.subTest(kind), google(broken=kind):
+                self.run_command("sync", "--site", SITE, "--source", "gsc")
+                self.assertFalse(self.client.get(f"/api/s/{SITE}/fresh/").json()["failed"])
+                found = self.client.get(f"/api/s/{SITE}/settings/data/")
+                (row,) = found.json()["syncs"]
+                self.assertEqual((row["state"], row["error"]), ("done", ""))
+                self.assertNotIn(name, row["parts"])
+                self.assertNotIn("no AI answers here", found.content.decode())
 
 
 class NewPropertyTests(Base):
@@ -126,8 +138,9 @@ class NewPropertyTests(Base):
         other = w.make_site("y.test")
         for site in (self.site, other):
             w.ai(site, start=w.LAST)
+            w.disc(site, start=w.LAST)
         with mock.patch.object(service, "start_backfill"), self.captureOnCommitCallbacks(execute=True):
             service.use_properties(self.site, self.conn, google="https://www.x.test/")
-        for model in (AiCountryDay, AiDeviceDay, GscTypePageDay, GscTypeSiteDay):
+        for model in (AiCountryDay, AiDeviceDay, AiDiscoverCountryDay, GscTypePageDay, GscTypeSiteDay):
             self.assertEqual(set(model.objects.values_list("site_id", flat=True)), {other.pk}, model)
         self.assertFalse(GscSiteDay.objects.filter(site=self.site).exists())

@@ -14,7 +14,7 @@ class Command(BaseCommand):
         parser.add_argument("--fd", type=int, help="lock held by the starter")
 
     def handle(self, *args, **opts):
-        qs = Competitor.objects.select_related("site").filter(is_own_site=True)
+        qs = Competitor.objects.select_related("site").filter(is_own_site=True, site__platform="")
         if opts["competitor"]:
             qs = qs.filter(pk=opts["competitor"])
         elif opts["site"]:

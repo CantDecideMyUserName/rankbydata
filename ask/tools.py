@@ -39,7 +39,7 @@ PERIOD = {
 FILTERS = A("Filters, all must match. Forms: query:contains:x, query:equals:x, page:contains:/blog/, "
             "page:equals:https://example.com/a, country:include:gbr, device:include:MOBILE, brand:only, "
             "brand:exclude, pos:top10.")
-TYPE = E(f"web: all Google Search. ai: only {mcp.AI_ANSWERS}", ("web", "ai"), "web")
+TYPE = E(f"web: all Google Search. ai: only {mcp.AI_ANSWERS} ai_disc: only {mcp.AI_DISCOVER}", ("web", "ai", "ai_disc"), "web")
 LIMIT = I("Rows to return.", 10, 1, MAX_ROWS)
 ORDER = E("clicks: most clicks. impressions: most seen. lost: biggest falls in clicks. gained: biggest rises. "
           "new: not seen in the period before.", ("clicks", "impressions", "lost", "gained", "new"), "clicks")
@@ -88,7 +88,7 @@ def _args(site, a, **extra):
 
 
 def _google(a):
-    return "google", "Google AI answers" if a["type"] == "ai" else "Performance"
+    return "google", {"ai": "Google AI answers", "ai_disc": "AI in Discover"}.get(a["type"], "Performance")
 
 
 def performance(request, site, a):
@@ -220,7 +220,8 @@ TOOLS = {t.name: t for t in (
     Tool("get_performance", "Reading Google clicks",
          "Google Search clicks, impressions, CTR and average position for the site, with the period before next to "
          "it. Start here for any question about traffic. split adds rows by day, country, device, topic, site "
-         "section, or brand and non brand searches. With type ai, what Google's AI answers brought.",
+         "section, or brand and non brand searches. With type ai, what Google's AI answers brought, with type ai_disc "
+         "what AI in Discover brought.",
          {**PERIOD, "type": TYPE, "filters": FILTERS, "limit": I("Rows to return when split is set.", 10, 1, 200),
           "split": E("Rows to add.", ("none", "day", "country", "device", "topic", "section", "brand"), "none")},
          performance, "Google Search"),
@@ -257,7 +258,8 @@ TOOLS = {t.name: t for t in (
          "country and source.",
          {k: PERIOD[k] for k in ("range", "start", "end")} | {"limit": LIMIT}, clarity, "Clarity"),
     Tool("get_timeline", "Reading notes and Google updates",
-         "Dated events that can explain a change: Google updates, notes people wrote, and page changes the app saw. "
+         "Dated events that can explain a change: Google updates, notes people wrote, page changes the app saw, and pages "
+         "that gained or lost internal links. "
          "The last 90 days when no dates are sent.",
          {"start": PERIOD["start"], "end": PERIOD["end"], "limit": LIMIT,
           "kinds": A("Which events. All when left out.", E("Kind", tuple(mcp.TIMELINE_KINDS)))}, timeline),

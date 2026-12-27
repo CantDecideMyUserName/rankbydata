@@ -55,7 +55,7 @@
 {% block js %}<script src="{% static 'dash/pages/ga4.js' %}" defer></script><script src="{% static 'dash/pages/clarity.js' %}" defer></script>{% endblock %}
 {% block content %}{% with has=site.clarity_days.exists %}
 <div class="bar" id="bar"{% if not has %} hidden{% endif %}><details id="b-r"></details></div>
-<div class="ttl"><h1>{{ title }}</h1><p id="sub">{{ site.domain }}</p></div>
+<div class="ttl"><h1>{{ title }}</h1><p id="sub">{{ site.label }}</p></div>
 <div class="kp five" id="kp"{% if not has %} hidden{% endif %}></div>{% endwith %}
 <div class="wrap" id="wrap">
   <section class="card full cn" id="cn" hidden>

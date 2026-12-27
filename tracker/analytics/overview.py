@@ -14,6 +14,9 @@ from django.http import QueryDict
 from django.urls import reverse
 from django.utils import timezone
 
+from aisearch.sync import TYPES as AI_TYPES
+from moved.join import versions
+from score import store as score
 from tracker import access, registry
 from tracker.models import (
     PORTFOLIO_COLORS, BingPageWeek, BingQueryWeek, BingSiteDay, Ga4CountryDay, Ga4DeviceDay, Ga4EventDay,
@@ -30,6 +33,7 @@ from .data import add_into
 from .errors import StateError
 from .filters import OP_LABELS, brand_predicate, rule_predicate
 from .ga4 import data as gadata, filters as gafilters, sections as gasec, state as gastate
+from .sources import AI_GONE
 from .state import ViewState
 
 SORTS = ("az", "total", "growth", "growth_pct")
@@ -393,7 +397,9 @@ def _stamps(sites):
     ids = [s.pk for s in sites]
     rows = SyncRun.objects.filter(site_id__in=ids, ok=True).order_by().values("site_id").annotate(
         m=Max("finished")).values_list("site_id", "m")
-    return {sid: m.timestamp() if m else 0 for sid, m in rows}
+    moved = versions(ids)
+    out = {sid: m.timestamp() if m else 0 for sid, m in rows}
+    return {sid: [out.get(sid, 0), moved.get(sid)] for sid in ids}
 
 
 def _span_q(frame, col="date"):
@@ -800,7 +806,7 @@ def _compute(sites, state, user, frame, bounds, live):
         nums["through"] = _iso(own[1]) if own else None
         mine = own_frame[s.pk]
         nums["comparable"] = False if mine.short else gcontext.comparable(mine.compare, mine.range, own[0] if own else None)
-        if view.search_type == "ai" and nums["comparable"] is False:
+        if view.search_type in AI_TYPES and nums["comparable"] is False:
             _no_before(nums)
         if own and own[1] < frame.through:
             _add(nums["warnings"], f"Data ends on {D.short_date(own[1])}.")
@@ -959,12 +965,14 @@ def overview(user, state):
     query = site_query(state, frame)
     members = _memberships(user, [s.pk for s in shown])
     index = idx.index_pct_by_site([s.pk for s in shown])
+    scores = score.for_sites(shown, bounds) if state.source == "google" else {}
     groups = {"favourites": [], "others": [], "hidden": []}
     for s in shown:
         g = "hidden" if s.pk in hidden else "favourites" if s.pk in favs else "others"
         end = bounds[s.pk][1] if s.pk in bounds else None
         card = {**_card(s, nums[s.pk], state, query, g, prefs.get(s.pk), members.get(s.pk, []), index.get(s.pk)),
-                **_window(frames.get(s.pk, frame), frame, end), "unfinished": _iso(unfinished.get(s.pk))}
+                **_window(frames.get(s.pk, frame), frame, end), "unfinished": _iso(unfinished.get(s.pk)),
+                "score": scores.get(s.pk)}
         if s.pk in frames and card["has_data"]:
             card["warnings"] = [*card["warnings"], f"Data ends on {D.short_date(end)}."]
         groups[g].append(card)
@@ -1389,7 +1397,7 @@ def _group_counting(sites, state, user, frame, bounds):
 
 def _fair(frame, state, sites, bounds):
     # one late site fakes a rise
-    if state.view.search_type != "ai" or frame.compare is None:
+    if state.view.search_type not in AI_TYPES or frame.compare is None:
         return frame
     have = _has_data(state.source, state.view, frame, sites)
     first = max((bounds[s.pk][0] for s in sites if s.pk in have), default=None)
@@ -1399,12 +1407,14 @@ def _fair(frame, state, sites, bounds):
 
 
 def _refused(state, user, section):
-    if state.view.search_type != "ai":
+    kind = state.view.search_type
+    if kind not in AI_TYPES:
         return None
-    code = "non_web" if section in ("queries", "counting") else None
-    if any(f.dim in ("query", "brand", "pos", "preset") for f in _expanded(state, user)):
+    gone = AI_GONE[kind]
+    code = "non_web" if section in ("queries", "counting") else "no_devices" if section == "devices" and "device" in gone else None
+    if any(f.dim in gone or f.dim in ("brand", "pos", "preset") for f in _expanded(state, user)):
         code = "non_web_filter"
-    return {"code": code, "message": gsec.AI_MESSAGES[code]} if code else None
+    return {"code": code, "message": gsec.AI_MESSAGES[kind][code]} if code else None
 
 
 def group_section(kind, obj, sites, state, user, section, tab="all", metric="clicks", limit=10):

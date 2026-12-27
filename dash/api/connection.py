@@ -22,9 +22,12 @@ def _refuse():
     raise BadInput(NOT_FOUND, code="not_found", status=404)
 
 
-def search_json(prop):
+def search_json(site):
+    prop = site.gsc_property
     if not prop:
         return None
+    if site.platform:
+        return {"id": prop, "name": site.name, "type": "profile"}
     whole = prop.startswith("sc-domain:")
     return {"id": prop, "name": prop.split(":", 1)[1] if whole else prop, "type": "domain" if whole else "address"}
 
@@ -50,7 +53,7 @@ def row_json(user, site, clarity=None):
         clarity = ClarityConnection.objects.filter(site=site).first()
     return {"domain": site.domain, "name": site.name, "can_edit": manage, "waiting": site.backfill_pending,
             "account": _used_account(user, site) if manage else None,
-            "search": search_json(site.gsc_property) if manage else None, "google": bool(site.gsc_property),
+            "search": search_json(site) if manage else None, "google": bool(site.gsc_property),
             "analytics": site.ga4_property if manage else "", "has_analytics": bool(site.ga4_property),
             "bing": bool(site.bing_site_url),
             "bing_ended": bool(site.bing_site_url and site.bing_conn and not site.bing_conn.live), "clarity": clarity_json(clarity or None, manage)}
@@ -113,7 +116,7 @@ def our_key(request, domain):
     new = site.google_conn_id is not None
     if (new or search != site.gsc_property) and not any(
             p["id"] == search and p["domain"] == site.domain for p in found["search_console"]):
-        raise BadInput(f"The key on this server cannot read {site.domain} in Search Console.")
+        raise BadInput(f"The key on this server cannot read {site.label} in Search Console.")
     if analytics and (new or analytics != site.ga4_property) and analytics not in [p["id"] for p in found["analytics"]]:
         raise BadInput("Pick an Analytics property from the list.")
     return JsonResponse({"ok": True, "changed": service.use_properties(site, None, search, analytics)})

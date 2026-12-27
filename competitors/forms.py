@@ -117,7 +117,7 @@ class TrackingForm(TrackingFields):
         c.scope_prefixes = data["sections"] if data["scope"] == Competitor.SCOPE_PREFIXES else []
         c.max_pages = data["max_pages"]
         c.active = data["active"]
-        c.save()
+        c.save(update_fields=["name", "scope", "scope_prefixes", "max_pages", "active"])
         return c
 
 

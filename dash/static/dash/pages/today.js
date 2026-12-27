@@ -33,6 +33,7 @@
     return m ? `<span class="t">${esc(m[1])}</span>` : mid(s);
   };
   let T = null,
+    score = null,
     tab = "pages",
     shown = 0;
 
@@ -48,6 +49,28 @@
       return cf;
     };
 
+  const TREND = { growing: ["up", "Growing"], steady: ["flat", "Steady"], falling: ["down", "Falling"] },
+    word = (t) => (TREND[t] ? `<span class="dl ${TREND[t][0]}">${TREND[t][1]}</span>` : "");
+  // what the score is made of
+  function behind(tile) {
+    const s = score,
+      st = s.starred,
+      odd = s.days_evened_out;
+    K.showTip(
+      K.card({
+        title: s.now == null ? "No score yet" : `Score ${s.now} of 100`,
+        vs: s.before == null ? "" : `${s.before} four weeks earlier`,
+        none: s.reason,
+        rows: s.lengths
+          .map((x) => ({ l: x.name, v: x.percent == null ? "-" : `${x.percent}%`, w: x.note || `${num(x.clicks)} of ${num(x.best)} clicks` }))
+          .concat(s.now == null ? [] : { sum: true, l: "Starred page groups", v: st.now == null ? "-" : num(st.now), w: st.now == null ? st.reason : TREND[st.trend][1] }),
+      }) +
+        (s.now == null
+          ? ""
+          : `<p class="tip-n sn">Google clicks against the best level this site has held${s.same_weeks_last_year ? ", for the same weeks of the year" : ""}.${odd ? ` ${nth(odd, "unusual day")} evened out.` : ""}</p>`),
+      ...(({ left, top, width, height }) => [left + width / 2, top, 0, height])(tile.getBoundingClientRect()),
+    );
+  }
   function numbers() {
     const { cur, prev } = T.totals;
     kpis(
@@ -57,8 +80,14 @@
         M[k].s(cur[k]),
         prev ? delta(cur[k], prev[k], k) : "",
         k === "position" ? "Average rank, 1 is best" : "",
-      ]),
+      ]).concat([[`${ico("sparkline")}Score`, score && score.now != null ? score.now : "-", score ? word(score.trend) || '<span class="dl flat">Not yet</span>' : ""]]),
     );
+    if (!score) return;
+    const tile = $("kp").lastElementChild;
+    Object.assign(tile, { tabIndex: 0, onpointerenter: () => behind(tile), onfocus: () => behind(tile), onclick: () => behind(tile), onpointerleave: K.hideTip });
+    tile.dataset.live = "";
+    tile.setAttribute("aria-label", `Score ${score.now == null ? `not counted yet. ${score.reason}` : `${score.now} of 100, ${score.trend}. ${score.lengths.map((x) => `${x.name} ${x.percent == null ? x.note : `${x.percent}% of its best`}`).join(". ")}`}`);
+    tile.setAttribute("role", "group");
   }
 
   function plot() {
@@ -664,7 +693,7 @@
     $("none").innerHTML = empty(text, act);
   }
   function start() {
-    $("kp").innerHTML = skel(4, "kpi");
+    $("kp").innerHTML = skel(5, "kpi");
     $("lg").innerHTML = "";
     $("plot").innerHTML = skel(innerWidth < 700 ? 190 : 210, "chart");
     card("drops", "Biggest drops", "", '<div role="group" aria-label="Show"></div>', 8);
@@ -677,7 +706,9 @@
     $("none").hidden = true;
     start();
     try {
+      const mine = sapi("score/", {}, OFF).catch(() => null);
       T = await sapi("today/", {}, OFF);
+      score = await mine;
     } catch (e) {
       $("other").hidden = true;
       stop(esc(e.message), '<button class="pill" id="again">Try again</button>');

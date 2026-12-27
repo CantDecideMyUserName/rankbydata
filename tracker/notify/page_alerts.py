@@ -133,7 +133,7 @@ def _welcome(run):
 
 
 def watching(site=None):
-    qs = (PageAlertSetting.objects.filter(Q(dashboard=True) | Q(enabled=True), site__active=True, user__is_active=True)
+    qs = (PageAlertSetting.objects.filter(Q(dashboard=True) | Q(enabled=True), site__active=True, site__platform="", user__is_active=True)
           .select_related("site", "user").order_by("site__domain", "user__username"))
     if site is not None:
         qs = qs.filter(site=site)
@@ -273,8 +273,20 @@ def _unread(setting, own, run, since):
     return "" if last and (last.run is None or not _worse(run, last.run)) else why
 
 
+# a few links more or less
+def is_small(c):
+    return c.kind == Change.LINKS and c.severity == Change.MINOR
+
+
+# shown on Alerts, no message of its own
+def quiet(alert):
+    every = Change.objects.filter(pk__in=alert.items.filter(change__isnull=False).values("change")).only("kind", "severity")
+    return not alert.unread and not alert.items.filter(target__isnull=False).exists() and all(map(is_small, every))
+
+
 def _make(setting, run, own, changes=(), targets=None, why="", by_email=False):
     now = timezone.now()
+    by_email = by_email and bool(why or targets or not all(map(is_small, changes)))
     alert = PageAlert.objects.create(user=setting.user, site=setting.site, run=run, own=own, unread=why, created=now,
                                      by_email=by_email, read_at=None if setting.dashboard else now)
     PageAlertItem.objects.bulk_create(
@@ -612,8 +624,18 @@ def _unreadable(site, lost):
     return f"{pages}{site.domain} could not be read"
 
 
+def _links_title(site, found):
+    fewer = [e for e in found if e["change"].severity == Change.IMPORTANT]
+    n = sum(e["pages"] for e in fewer or found)
+    if fewer:
+        return f"{plural(n, 'page')} of {site.domain} lost internal links"
+    return f"Internal links to {plural(n, 'page')} of {site.domain} changed"
+
+
 def _title(site, found, counts, own, why, lost):
     d, pages = site.domain, sum(counts[k] for k in RANK)
+    if found and not why and all(e["change"].kind == Change.LINKS for e in found):
+        return _links_title(site, found)
     if why:
         return f"Critical: {_unreadable(site, lost)}"
     if not own:
@@ -635,6 +657,8 @@ def _title(site, found, counts, own, why, lost):
         return f"Critical: {text.format(n=fmt_int(n), d=d)}"
     if file:
         return f"Critical: robots.txt of {d} {'shows a server error' if file == 'error' else 'now blocks pages'}"
+    # these pages did not change themselves
+    pages -= sum(e["once"].total() for e in found if e["change"].kind == Change.LINKS)
     if pages:
         return f"{plural(pages, 'page')} changed on {d}"
     return f"robots.txt of {d} changed" if found else f"{plural(counts['links'], 'broken link')} found on {d}"
@@ -653,11 +677,15 @@ def _about(found, counts, alone, why):
     return _name(first) + (("," if more else " and") + " robots.txt" if counts.get("file") else "") + more
 
 
+def together(c, n):
+    return f"{fmt_int(n)} linked pages" if c.kind == Change.LINKS else f"Same edit on {fmt_int(n)} pages"
+
+
 def _entry(e, page, own, with_links, hits=()):
     c, text = e["change"], sentence(e["change"])
     if e["pages"] > e["by"][c.severity]:
         text = f"{text.rstrip('.')}. {c.get_severity_display()} on {fmt_int(e['by'][c.severity])} of them"
-    out = {"label": f"Same edit on {fmt_int(e['pages'])} pages" if e["pages"] > 1 else _name(c), "text": text,
+    out = {"label": together(c, e["pages"]) if e["pages"] > 1 else _name(c), "text": text,
            "links": [{"text": "See the change", "href": page("competitors", change=c.pk)}]}
     if hits:
         more = len(hits) - MAX_NAMED

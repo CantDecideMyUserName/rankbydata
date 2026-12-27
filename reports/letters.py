@@ -50,7 +50,7 @@ class Letter:
         self.look = design.look_for(link.site)
         self.report = content.build(link)
         # anyone can rename their site
-        name = self.site.domain if LINKS.search(self.site.name) else self.site.name
+        name = self.site.domain if LINKS.search(self.site.name) and not self.site.platform else self.site.name
         self.subject = subject or f"{name}: search results, {W.span(self.report.range, True)}"
 
     @classmethod

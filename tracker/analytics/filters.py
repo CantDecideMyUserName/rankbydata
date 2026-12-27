@@ -8,6 +8,7 @@ from django.core.cache import cache
 from django.db.models import Max, Q
 from django.http import QueryDict
 
+from moved.join import moves_of
 from tracker.models import ContentGroup, GscQueryPageDay, SavedFilter, SyncRun, TopicCluster
 
 from .countries import country_name, device_label
@@ -44,6 +45,8 @@ MAX_GSC_REGEX = 4000
 # Python only regex syntax
 _NOT_RE2 = re.compile(r"\(\?<?[=!]|\(\?P=|\\[1-9]|\(\?>|[*+?}]\+|\\Z|\(\?\(")
 _HOST = re.compile(r"^https?://[^/]+", re.I)
+# folder sections use these
+_FOLDER = re.compile(r"\^https\?://(\[\^/\]\+/.+\(/\|\$\))?")
 SLOW_LABEL = "too slow. Make the regex simpler."
 
 
@@ -229,6 +232,49 @@ def gsc_text_filter(dim, op, value):
     return _regex_filter(dim, neg, expr) if len(expr) <= MAX_GSC_REGEX else None
 
 
+def _exactly(pages):
+    return "^(" + "|".join(re.escape(p) for p in pages) + ")$"
+
+
+def _as_regex(g):
+    op, expr = g["operator"], g["expression"]
+    if op == "contains":
+        return "(?i:" + re.escape(expr) + ")"
+    return "^" + re.escape(expr) + "$" if op == "equals" else f"(?:{expr})"
+
+
+# live filter, redirects included
+def joined_gsc(moves, g, plain, want):
+    if g is None:
+        return None
+    adds = [old for old, new in moves.to.items() if want(old, new) and not plain(old)]
+    drops = [old for old, new in moves.to.items() if not want(old, new) and plain(old)]
+    out = [g]
+    if adds:
+        if g["operator"].startswith(("not", "excluding")):
+            return None
+        out = [_regex_filter("page", False, f"{_as_regex(g)}|{_exactly(adds)}")]
+    if drops:
+        out.append(_regex_filter("page", True, _exactly(drops)))
+    return out if all(len(x["expression"]) <= MAX_GSC_REGEX for x in out) else None
+
+
+def joined_pages(moves, texts, rules):
+    if not moves:
+        return _and([t for t, _ in texts] + rules), None
+
+    def keep(page):
+        new = moves.name(page)
+        return (all((t(new) and t(page)) if neg else (t(new) or t(page)) for t, neg in texts)
+                and all(t(new) for t in rules))
+
+    def name(page):
+        new = moves.name(page)
+        return page if new != page and any(not neg and not t(new) and t(page) for t, neg in texts) else new
+
+    return memo(keep) if texts or rules else None, memo(name) if texts else moves.name
+
+
 @dataclass
 class CompiledFilters:
     query: object = None
@@ -242,6 +288,8 @@ class CompiledFilters:
     positions: tuple = ()
     live_dims: frozenset = frozenset()
     warnings: list = field(default_factory=list)
+    # where a row counts
+    page_name: object = None
 
     def _ops(self):
         return self.positions or ((self.position,) if self.position else ())
@@ -310,39 +358,45 @@ def priority_items(site, search_type="web"):
     return out
 
 
-def pages_of(rows, items):
+def pages_of(rows, items, name=lambda page: page):
     rows = rows.order_by()
     queries = list(rows.values_list("query", flat=True).distinct())
     whole = [qp for qp, pp in items if pp is None]
     pages = set()
     for test, pp in [(lambda q: any(qp(q) for qp in whole), None), *((qp, pp) for qp, pp in items if pp)]:
         found = among(rows, "query", filter(test, queries)).values_list("page", flat=True).distinct()
-        pages.update(p for p in found if pp is None or pp(p))
+        pages.update(p for p in map(name, found) if pp is None or pp(p))
     return pages
 
 
-def priority_page_predicate(site, rng, search_type="web"):
+def priority_page_predicate(site, rng, search_type="web", moves=None):
     items = priority_items(site, search_type)
     pure = [p for q, p in items if q is None and p is not None]
     data = [(q, p) for q, p in items if q is not None]
-    pages = set()
+    pages, name = set(), moves.name if moves else lambda page: page
     if data and rng is not None and search_type == "web":
         rules = list(TopicCluster.objects.filter(site=site, priority=True).values_list("rules", flat=True))
         rules += list(ContentGroup.objects.filter(site=site, priority=True).values_list("rules", flat=True))
         last = SyncRun.objects.filter(site=site).aggregate(m=Max("id"), n=Max("finished"))
-        text = json.dumps([rules, last, rng.start, rng.end], default=str)
+        text = json.dumps([rules, last, rng.start, rng.end, moves.version if moves else ""], default=str)
         key = f"rt:prio:{site.pk}:{hashlib.sha1(text.encode()).hexdigest()}"
         pages = cache.get(key)
         if pages is None:
-            pages = pages_of(GscQueryPageDay.objects.filter(site=site, date__gte=rng.start, date__lte=rng.end), data)
+            pages = pages_of(GscQueryPageDay.objects.filter(site=site, date__gte=rng.start, date__lte=rng.end), data, name)
             cache.set(key, pages, 600)
-    return memo(lambda p: p in pages or any(t(p) for t in pure))
+
+    def test(page):
+        page = name(page)
+        return page in pages or any(t(page) for t in pure)
+
+    return memo(test)
 
 
 class _Builder:
     def __init__(self, site, rng, search_type):
         self.site, self.rng, self.search_type = site, rng, search_type
         self.q, self.p, self.c, self.d = [], [], [], []
+        self.moves, self.page_texts = moves_of(site), []
         self.positions, self.gsc, self.live = [], [], set()
         self._through = None
         self.memo = {}
@@ -369,10 +423,21 @@ class _Builder:
         if op in ("regex", "not_regex"):
             # evaluate once, flag slow
             pred = self.cached(dim, [{"field": dim, "op": op, "value": value}], pred, raw, label)
-        (self.q if dim == "query" else self.p).append(pred)
+        neg = op.startswith("not_")
+        if dim == "query":
+            self.q.append(pred)
+        elif op.endswith("regex") and _FOLDER.fullmatch(value):
+            self.p.append(pred)
+            return self.push(dim, op, value, pred, lambda old, new: pred(new))
+        else:
+            self.page_texts.append((pred, neg))
+        self.push(dim, op, value, pred, lambda old, new: pred(old) and pred(new) if neg else pred(old) or pred(new))
+
+    def push(self, dim, op, value, plain, want):
         g = gsc_text_filter(dim, op, value)
-        if g:
-            self.gsc.append(g)
+        found = joined_gsc(self.moves, g, plain, want) if dim == "page" and self.moves else g and [g]
+        if found:
+            self.gsc += found
         else:
             self.live.add(dim)
 
@@ -408,11 +473,8 @@ class _Builder:
             self.p.append(pp)
             levels.add("page")
         for r in rules:
-            g = gsc_text_filter(r["field"], r["op"], r["value"])
-            if g:
-                self.gsc.append(g)
-            else:
-                self.live.add(r["field"])
+            test = rule_predicate(r["field"], r["op"], r["value"]) if self.moves else None
+            self.push(r["field"], r["op"], r["value"], test, lambda old, new, test=test: test(new))
         return levels
 
     def add(self, f):
@@ -452,7 +514,7 @@ class _Builder:
             obj = _rules_obj(ContentGroup, self.site, f, "Section")
             return self.rules(obj.rules, f.raw, obj.name), obj.priority
         if f.dim == "priority":
-            self.p.append(priority_page_predicate(self.site, self.rng, self.search_type))
+            self.p.append(priority_page_predicate(self.site, self.rng, self.search_type, self.moves))
             self.live.add("page")
             return {"page"}, True
         raise StateError(f"Filter not supported: {f.raw}", raw=f.raw)
@@ -506,19 +568,21 @@ def compile_filters(site, filters, user=None, rng=None, search_type="web"):
             prio = prio or pr
         chips.append({"f": f.raw, "label": filter_label(site, f, user), "level": _chip_level(levels),
                       "priority": bool(prio), "error": None})
+    page, page_name = joined_pages(b.moves, b.page_texts, b.p)
     levels = set()
     if b.q or b.positions:
         levels.add("query")
-    if b.p:
+    if page:
         levels.add("page")
     if b.c:
         levels.add("country")
     if b.d:
         levels.add("device")
     return CompiledFilters(
-        query=_and(b.q), page=_and(b.p), country=_and(b.c), device=_and(b.d),
+        query=_and(b.q), page=page, country=_and(b.c), device=_and(b.d),
         position=b.positions[0] if b.positions else None, levels=frozenset(levels), gsc=b.gsc, chips=chips,
         positions=tuple(b.positions), live_dims=frozenset(b.live), warnings=warnings,
+        page_name=page_name,
     )
 
 

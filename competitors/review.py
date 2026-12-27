@@ -3,6 +3,8 @@ from .models import Change
 from .triage import unread_reason
 
 FULL_MAX_ROWS = 5000
+# of a change in internal links
+LINKED = [("linked", "Linked pages"), ("inbound", "Pages with the link")]
 KINDS = {"=": "eq", "-": "del", "+": "add"}
 
 
@@ -88,7 +90,7 @@ def build_fields(change, side=False, expand=None):
         full_source = (field_lines(before), field_lines(after))
 
     fields = []
-    for name, label in FIELDS:
+    for name, label in LINKED if change.kind == Change.LINKS else FIELDS:
         # changed rows not shown
         truncated = 0
         if name in stored:
@@ -126,6 +128,15 @@ def build_fields(change, side=False, expand=None):
             "full": full,
         })
     return fields
+
+
+# addresses only: lost on, gained on, linked
+def link_rows(diff):
+    out = {"-": [], "+": [], "all": []}
+    for name in ("inbound", "linked"):
+        for sign, _, _, text in (diff or {}).get(name) or []:
+            out[sign if name == "inbound" else "all"].append(text.rpartition(" -> ")[2])
+    return out.values()
 
 
 def status_rows(change):

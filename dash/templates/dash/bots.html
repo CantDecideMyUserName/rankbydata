@@ -95,7 +95,7 @@ dialog.sm.w { width: min(600px, calc(100vw - 32px)); }
 {% block js %}<script src="{% static 'dash/pages/ga4.js' %}" defer></script><script src="{% static 'dash/pages/forms.js' %}" defer></script><script src="{% static 'dash/pages/bots.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="bar" id="bar" hidden><details id="b-r"></details><div id="b-s" role="group" aria-label="Where the numbers come from" hidden></div></div>
-<div class="ttl"><p id="sub">{{ site.domain }}</p></div>
+<div class="ttl"><p id="sub">{{ site.label }}</p></div>
 <p class="warn" id="wn" hidden></p>
 <div class="wrap" id="bad" hidden><section class="card full" role="status"></section></div>
 <div class="kp five" id="kp" hidden></div>

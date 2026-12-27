@@ -96,6 +96,7 @@
   }
   function only(text, act) {
     ["bar", "kp", "wn"].forEach((i) => ($(i).hidden = true));
+    K.compare.end();
     $("sub").textContent = site;
     [...$("wrap").children].forEach((x) => (x.hidden = x.id !== "cc"));
     $("cc").querySelector(".ch").hidden = true;
@@ -144,7 +145,10 @@
   }
 
   const load = () => Promise.all([daily(), sapi("markers/", { source: "ga4" }).catch(() => ({}))]);
+  // two filters side by side
+  const pair = () => K.compare.show({ metrics: MS(), columns: LM(), label, onNote: noteBox });
   async function main(given) {
+    if (K.compare.on()) return (C = null), pair();
     const me = ++run,
       wait = (on) => ["plot", "kp"].forEach((i) => $(i).classList.toggle("old", on));
     wait(true);
@@ -424,9 +428,10 @@
     ["plot", "kp"].forEach((i) => $(i).classList.add("old"));
     try {
       // numbers start with the settings
-      const first = load();
-      first.catch(() => {});
-      if (!(await head(me)) || !(await main(first)) || me !== turn) return;
+      const two = K.compare.start(),
+        first = two ? null : load();
+      if (first) first.catch(() => {});
+      if (!(await head(me)) || (two && me !== turn) || !(await main(first)) || two || me !== turn) return;
     } catch (e) {
       if (me === turn) {
         $("plot").classList.remove("old");
@@ -448,6 +453,7 @@
     if ("f" in ch && $("k-full")) $("k-full").close();
     if ("m" in ch && Object.keys(ch).length === 1) {
       bar();
+      if (K.compare.on()) return K.compare.draw();
       main();
       lists();
     } else all();

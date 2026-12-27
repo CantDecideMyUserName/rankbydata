@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core import serializers
 from django.urls import URLPattern, get_resolver
 
-from aisearch.models import AiCountryDay, AiDeviceDay
+from aisearch.models import AiCountryDay, AiDeviceDay, AiDiscoverCountryDay
 from audit.models import Audit, Ignored, Problem
 from competitors.models import (
     Change, CheckRun, Competitor, ExclusionRule, LinkTarget, MonitoredPage, PageLink,
@@ -20,6 +20,7 @@ from datakeys.models import (
 )
 from bots.models import BotCloudflare, BotDay, BotLog, BotPage
 from indexnow.models import IndexNow, IndexNowPage
+from moved.models import Redirect
 from tracker.crypto import encrypt
 from hooks.models import Channel, Delivery
 from editor.models import Draft, Version
@@ -28,6 +29,8 @@ from tracker.models import (
     GoogleConnection, GscCountryDay, GscPageDay, GscQueryDay, GscSiteDay, GscTypePageDay, GscTypeSiteDay, IndexPage, IndexSitemap, Keyword, KeywordGroup, McpCall,
     Note, OppAction, Portfolio, SavedFilter, ShareLink, Site, SiteMigration, SyncRun, TopicCluster,
 )
+from score.formula import VERSION
+from score.models import SiteScore
 from uptime.models import Watch, WatchDay, WatchEvent, WatchMail, WatchPerson
 
 from tracker.notify.models import PageAlert
@@ -74,6 +77,10 @@ class WorldMixin(LoginMixin):
         self.new(GscTypePageDay, site=site, date=day, search_type="ai", page=f"https://{domain}/a", clicks=5, impressions=50)
         self.new(AiCountryDay, site=site, date=day, country="zzz", clicks=5, impressions=50)
         self.new(AiDeviceDay, site=site, date=day, device="MOBILE", clicks=5, impressions=50)
+        self.new(GscTypeSiteDay, site=site, date=day, search_type="ai_disc", clicks=777000001, impressions=777000001)
+        self.new(GscTypePageDay, site=site, date=day, search_type="ai_disc", page=f"https://{domain}/{SECRET}", clicks=777000001,
+                 impressions=777000001)
+        self.new(AiDiscoverCountryDay, site=site, date=day, country="zzz", clicks=777000001, impressions=777000001)
         self.new(SyncRun, site=site, source="gsc", error=f"{SECRET} /srv/key.json", finished=at)
         kwgroup = self.new(KeywordGroup, site=site, name=f"{SECRET} group")
         sitemap = self.new(IndexSitemap, site=site, url=f"https://{domain}/s.xml", origin="custom")
@@ -89,6 +96,10 @@ class WorldMixin(LoginMixin):
         link = self.new(LinkTarget, competitor=own, url=f"https://gone.example/{SECRET}", state="broken", status=404,
                         state_since=at)
         self.new(PageLink, page=mine, target=link, anchor=SECRET, first_seen=at)
+        self.new(Change, competitor=own, page=mine, check_run=self.new(CheckRun, competitor=own, started=at, finished=at),
+                 kind="links", detected_at=at, triage_label="meaningful", triage_summary=f"{SECRET} lost 1 internal link",
+                 field_stats={"inbound": [-1, 0]}, detail={"links": {"lost": 1, "gained": 0, "before": 2, "after": 1}},
+                 diff={"inbound": [["-", 1, None, f"{SECRET} -> https://{domain}/{SECRET}"]]})
         audit = self.new(Audit, site=site, check_run=1, pages_read=at, finished=at, ran=["title_none"])
         self.new(Problem, site=site, kind="title_none", url=f"https://{domain}/{SECRET}", url_hash=SECRET,
                  value={"text": SECRET}, level="important", found=at, found_in=audit)
@@ -98,12 +109,14 @@ class WorldMixin(LoginMixin):
         self.new(Version, site=site, draft=draft, number=1, title=SECRET, html=f"<p>{SECRET}</p>", by=user)
         self.new(IndexNow, site=site, key=f"{SECRET}key", on=True, since=at, problem=SECRET)
         self.new(IndexNowPage, site=site, url=f"https://{domain}/{SECRET}", url_hash="x", why="new", found_at=at)
+        moved = self.new(Redirect, site=site, old=f"https://{domain}/a", new=f"https://{domain}/{SECRET}")
         self.new(BotCloudflare, site=site, zone="0" * 32, zone_name=domain, plan=SECRET, secret=encrypt(f"{SECRET}token"), last_error=SECRET)
         self.new(BotLog, site=site, added=at, first_at=at, last_at=at, lines=777000001, visits=777000001)
         self.new(BotDay, site=site, source="log", date=day, bot="gptbot", status=200, visits=777000001)
         self.new(BotPage, site=site, source="log", date=day, bot="gptbot", status=404, path=f"/{SECRET}", visits=777000001)
         self.new(Watch, site=site, on=True, since=at, state="down", reason=SECRET, checked=at, url=f"https://{domain}/{SECRET}", domain=domain,
                  cert_from=SECRET, domain_note=SECRET)
+        self.new(SiteScore, site=site, day=day, now=77, trend="falling", reason=SECRET, starred_reason=SECRET, version=VERSION)
         self.new(WatchPerson, user=user, site=site)
         self.new(WatchDay, site=site, day=day, checks=6, answered=5)
         outage = self.new(WatchEvent, site=site, kind="down", start=at, reason=SECRET)
@@ -172,7 +185,7 @@ class WorldMixin(LoginMixin):
             "site": site, "google": google, "bing": bing, "kwgroup": kwgroup, "sitemap": sitemap, "rival": rival,
             "check": check, "change": change, "rule": rule, "link": link, "portfolio": folder, "key": key,
             "question": question, "answer": answer,
-            "alert": alert,
+            "alert": alert, "redirect": moved,
             "draft": draft,
             "keyword": self.new(Keyword, site=site, text=f"{SECRET} word", group=kwgroup),
             "note": self.new(Note, site=site, author=user, date=day, title=f"{SECRET} note"),
@@ -206,7 +219,7 @@ class WorldMixin(LoginMixin):
     def rows(self):
         return {(m._meta.label, o.pk): serializers.serialize("json", [o])
                 for app in ("tracker", "notify", "competitors", "aisearch", "audit", "editor", "datakeys", "reports", "measure", "hooks", "teams",
-                            "indexnow", "bots", "uptime")
+                            "indexnow", "bots", "uptime", "score", "moved")
                  for m in apps.get_app_config(app).get_models()
                 for o in m._base_manager.all()}
 

@@ -219,7 +219,7 @@ def check(site, forced=False, prompt=None, asking=True):
 
 def run(say=lambda text: None):
     # longest waiting site first
-    rows = AnswerSite.objects.filter(on=True, site__active=True, site__trashed_at__isnull=True)
+    rows = AnswerSite.objects.filter(on=True, site__active=True, site__platform="", site__trashed_at__isnull=True)
     total = 0
     for pk in rows.order_by(F("checked").asc(nulls_first=True), "pk").values_list("site", flat=True):
         site = Site.objects.filter(pk=pk).first()

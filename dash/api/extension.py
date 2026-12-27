@@ -107,7 +107,7 @@ def _page_url(site, raw):
     bare = site.domain.removeprefix("www.")
     ours = host in site_hosts(site.domain) or (_wide(site) and host.endswith(f".{bare}"))
     if p.scheme not in ("http", "https") or not ours:
-        raise BadInput(f"That page is not on {site.domain}.", code="other_site")
+        raise BadInput(f"That page is not on {site.label}.", code="other_site")
     query = "&".join(q for q in p.query.split("&") if q and not _is_tracking(q.split("=")[0].lower()))
     return p.scheme, f"{host}:{port}" if port else host, p.path or "/", query
 
@@ -180,6 +180,7 @@ def _last_change(site, names):
     own = Competitor.objects.filter(site=site, is_own_site=True).first()
     pages = MonitoredPage.objects.filter(competitor=own, removed_at=None) if own else MonitoredPage.objects.none()
     found = Change.objects.filter(competitor=own).exclude(triage_label=Change.AUTOMATED) if own else Change.objects.none()
+    found = found.exclude(kind=Change.LINKS)
     if names:
         pages, found = pages.filter(url__in=names), found.filter(page__url__in=names)
     last = found.select_related("page", "competitor").order_by("-detected_at", "-id").first()
@@ -211,7 +212,7 @@ def _link(page, site, **params):
 
 @keyed("GET")
 def sites(request):
-    rows = sites_for(request.user).order_by("domain")
+    rows = sites_for(request.user).filter(platform="").order_by("domain")
     return {"can_write": request.api_key.allows("change"),
             "sites": [{"domain": s.domain, "subdomains": _wide(s)} for s in rows]}
 

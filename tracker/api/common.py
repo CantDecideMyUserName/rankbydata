@@ -12,6 +12,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from prepared.store import digest, hold_versions, site_state
 
+from .. import profiles
 from ..access import sites_for
 from ..analytics.data import share_stores
 from ..analytics.dates import hold_days
@@ -61,6 +62,9 @@ def api(methods):
                 return error(403, "csrf", "Reload the page and try again.")
             try:
                 with one_answer(request.method):
+                    if profiles.no_api(fn, kwargs.get("domain")):
+                        get_site(request.user, kwargs["domain"])
+                        raise BadInput(profiles.WEBSITES_ONLY, code="websites_only", status=409)
                     return fn(request, *args, **kwargs)
             except BadInput as e:
                 return error(e.status, e.code, str(e), **e.extra)

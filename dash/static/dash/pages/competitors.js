@@ -10,6 +10,7 @@
       updated: ["Updated", "refresh", "v"],
       removed: ["Removed", "close", ""],
       status_change: ["Status", "arrowUpRight", "o"],
+      links: ["Internal links", "link", "o"],
     },
     WAIT = "Waiting for another check to end. This one then starts by itself.",
     busy = (r) => `Checking now${r.found ? `, ${num(r.checked)} of ${num(r.found)} pages` : ""}`,
@@ -419,7 +420,7 @@
   // before and after
   const FIRST = 30;
   function diff(f, kind, whole) {
-    const text = (r) => (["links", "images"].includes(f.name) ? esc(r.text).replace(/ -&gt; (?=\S*$)/, ' <span class="to">→</span> ') : esc(r.text)),
+    const text = (r) => (["links", "images", "inbound", "linked"].includes(f.name) ? esc(r.text).replace(/ -&gt; (?=\S*$)/, ' <span class="to">→</span> ') : esc(r.text)),
       line = (r, c) => (r ? `<p class="${c}">${text(r)}</p>` : '<p class="z"></p>'),
       skip = (r) =>
         `<div><div class="q0">${num(r.n)} ${f.name === "main_text" ? "lines" : r.n > 1 ? "rows" : "row"} with no change</div></div>`,
@@ -431,7 +432,7 @@
         out.push(
           r.t === "skip"
             ? skip(r)
-            : `<div>${line(r, kind !== "updated" ? "" : r.t === "del" ? "x" : r.t === "add" ? "y" : "")}</div>`,
+            : `<div>${line(r, !["updated", "links"].includes(kind) || f.name === "linked" ? "" : r.t === "del" ? "x" : r.t === "add" ? "y" : "")}</div>`,
         ),
       );
     else {
@@ -468,7 +469,9 @@
   const field = (f, n, kind) => {
     const lines = f.plus || f.minus,
       count =
-        kind === "updated"
+        kind === "links" && f.name === "inbound"
+          ? [f.minus && `${num(f.minus)} lost`, f.plus && `${num(f.plus)} gained`].filter(Boolean).join(", ")
+          : kind === "updated"
           ? [f.minus && `${num(f.minus)} removed`, f.plus && `${num(f.plus)} added`].filter(Boolean).join(", ")
           : lines > 1
             ? `${num(lines)}${f.name === "main_text" ? " lines" : ""}`
@@ -577,7 +580,7 @@
       )}</h3><span class="sp"></span><div class="nx">${step(c.prev, "Newer change", 1)}${
         c.position ? `<span>${num(c.position)} of ${num(c.total)}</span>` : ""
       }${step(c.next, "Older change")}</div>`,
-      pages = g
+      pages = g && c.kind !== "links"
         ? `<details><summary>Same change on ${num(g.count)} pages</summary><ul>${g.urls
             .map((u) => `<li>${esc(path(u))}</li>`)
             .join("")}${g.more ? `<li class="muted">and ${num(g.more)} more</li>` : ""}</ul></details>`

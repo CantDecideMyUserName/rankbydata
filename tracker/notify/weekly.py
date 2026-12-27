@@ -33,7 +33,7 @@ def period(monday):
 
 
 def enabled_sites():
-    sites = Site.objects.filter(active=True, index_setting__enabled=True).order_by("domain")
+    sites = Site.websites.filter(active=True, index_setting__enabled=True).order_by("domain")
     return list(sites.select_related("google_conn__owner", "bing_conn__owner"))
 
 

@@ -11,6 +11,7 @@ from competitors.fetch import normalize_url
 from competitors.models import Change
 from editor import ai, clean, compare, formats, hints, source
 from editor.models import Draft, Version
+from moved.join import moves_of
 from tracker.access import can_edit, is_admin, name_for
 from tracker.api.common import BadInput, api, body, cached, get_site
 
@@ -103,7 +104,7 @@ def _data(site, url, query, live=None):
     run = own and own.runs.filter(finished__isnull=False).order_by("-started").values_list("pk", flat=True).first()
     said = hashlib.sha256(f"{url}\n{query.casefold()}".encode()).hexdigest()[:32]
     live = live or (source.live(site, url) if url else None) or {}
-    return cached(f"editor:{site.pk}:{dates and dates[1]}:{run}:{said}", lambda: hints.build(
+    return cached(f"editor:{site.pk}:{dates and dates[1]}:{run}:{moves_of(site).version}:{said}", lambda: hints.build(
         site, own, url, query, live.get("title", ""), live.get("h1", "")))
 
 
@@ -119,7 +120,7 @@ def start(request, domain):
     rows, q = [], " ".join((request.GET.get("q") or "").split()).casefold()[:200]
     if own:
         run = own.runs.filter(finished__isnull=False).order_by("-started").values_list("pk", flat=True).first()
-        rows = cached(f"editor:pages:{site.pk}:{dates and dates[1]}:{run}", lambda: hints.worth(
+        rows = cached(f"editor:pages:{site.pk}:{dates and dates[1]}:{run}:{moves_of(site).version}", lambda: hints.worth(
             site, own, dates or (timezone.localdate(), timezone.localdate())))
     total = len(rows)
     rows = [r for r in rows if q in r["page"].casefold() or q in r["title"].casefold()] if q else rows

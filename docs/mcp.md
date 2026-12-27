@@ -2,7 +2,7 @@
 
 Rank by Data has its own MCP server, so AI apps can read your
 Search Console, Bing, GA4 and indexing data and, with the right key, do everything the web app does.
-A normal account gets 133 tools. The admin of a self-hosted copy gets all 161.
+A normal account gets 137 tools. The admin of a self-hosted copy gets all 165.
 
 ## Address and keys
 
@@ -18,9 +18,9 @@ A normal account gets 133 tools. The admin of a self-hosted copy gets all 161.
 - Limits: 60 calls a minute and 10,000 a day, for all keys of one person together (`MCP_PER_MINUTE`, `MCP_PER_DAY`). Over that the answer is HTTP
   429 with `Retry-After`.
 - Each key has a level, picked when you make it and changeable later:
-  - Read only: every report, setting and list. 52 tools.
-  - Read and change: also everything a user can change on a site. 138 tools.
-  - Full admin: also users, Google, Bing and Clarity access, site sources, syncs, background jobs and API keys. 161 tools.
+  - Read only: every report, setting and list. 54 tools.
+  - Read and change: also everything a user can change on a site. 142 tools.
+  - Full admin: also users, Google, Bing and Clarity access, site sources, syncs, background jobs and API keys. 165 tools.
     Admins only.
 - Users who are not admins get the tools listed in `tracker/mcp/member.py`. A new tool stays hidden from them until it is added
   there. For any other tool they get the same answer as for a tool that does not exist.
@@ -142,13 +142,14 @@ Read tools (the API's caching and limits apply, see below):
 
 | Tool | What it returns |
 |---|---|
-| `get_sites` | Sites with the sources each has (Google, Bing, GA4), favourite, index checks on. `priority_only` lists favourites. |
+| `get_sites` | Sites with the sources each has (Google, Bing, GA4), favourite, index checks on. `priority_only` lists favourites. A social profile also has `social_profile`, `platform` and its handle as `name`. Every answer about one says the same, and tools that read or check a website answer "This works for websites, not for social profiles." |
 | `get_search_traffic` | Totals with the comparison period, grouped by `none`, `date`, `query`, `page`, `country`, `device`, `content_group` or `topic_cluster`. `branded`: `all`, `branded`, `non_branded`, or `split` for branded vs non-branded totals. `include_ga4` joins GA4 sessions, engaged sessions and key events on date or page. |
 | `list_queries`, `list_pages` | Query or page rows with `sort`, `search`, `limit` (up to 1,000) and `offset`. |
-| `get_discover_traffic` | Google Discover by `date`, `page` or `content_group`. |
-| `get_site_timeline` | One timeline of notes, Google updates and content changes, each with its before and after test (`test`, the same number of days before and after, 56 by default). Notes and changes of your own pages also have `by_month`, the answer of Results by month (the 28 days before with each 28 days after). The two cover different days and can differ. `kinds` picks `notes`, `updates`, `content_changes`. |
+| `get_discover_traffic` | Google Discover by `date`, `page` or `content_group`. `ai_only` gives only the AI features inside Discover. |
+| `get_site_timeline` | One timeline of notes, Google updates, content changes and pages that gained or lost internal links, each with its before and after test (`test`, the same number of days before and after, 56 by default). Notes and changes of your own pages also have `by_month`, the answer of Results by month (the 28 days before with each 28 days after). The two cover different days and can differ. `kinds` picks `notes`, `updates`, `content_changes`, `internal_links`. |
 | `get_index_totals` | Index coverage by Google's state, index %, pages at risk (not crawled for 90 days or more). |
 | `list_index_status` | Per page coverage, verdict, last crawl, rich results; filter by `url` or `status` (a status, `not_indexed` or `pending`). |
+| `get_site_scores` | Score from 0 to 100 and trend (`growing`, `steady`, `falling`) of every site, lowest first. With `domain` also the four lengths of time behind it. |
 | `get_site_setup` | Brand summary, branded keywords, content groups, topic clusters, whether priorities are set. |
 | `list_sections`, `list_topics` | Items with their rules and how many pages or queries match. |
 | `get_portfolios` | Your portfolios, shared ones, and site migrations. |
@@ -179,7 +180,7 @@ More read tools: `get_report` (any Google, Bing or GA4 tab section), `get_compar
 `get_site_settings`, `preview_rules`, `list_saved_filters`, `list_alert_events`, `get_email_prefs`, `list_ai_runs`,
 `get_ai_run`, `list_setup_sites`, `get_keyword_detail`, `list_tracked_keywords`, `list_keyword_suggestions`,
 `list_competitors`, `get_competitor`, `list_competitor_changes`, `get_competitor_change`, `get_competitor_check`,
-`list_sync_runs`, `list_tasks`.
+`list_sync_runs`, `list_tasks`, `list_redirects`.
 
 Site checks (`tracker/mcp/tools_checks.py`):
 
@@ -205,6 +206,7 @@ More change tools (Read and change):
 |---|---|
 | Notes, groups, clusters | `create_notes`, `reorder_sections`, `reorder_topics` |
 | Brand, filters, tracking | `update_brand`, `create_saved_filter`, `update_saved_filter`, `delete_saved_filter`, `update_tracking_settings` |
+| Redirects | `add_redirects`, `delete_redirects`: old pages count under the page they redirect to |
 | Indexing | `inspect_urls`, `update_indexing_settings`, `add_sitemap`, `update_sitemap`, `delete_sitemap`, `validate_sitemap`, `refresh_sitemaps` |
 | Action plan | `add_action_item`, `update_action_item`, `delete_action_item` |
 | Tasks | `create_task`, `update_task`, `delete_task` |

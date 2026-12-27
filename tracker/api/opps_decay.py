@@ -71,5 +71,5 @@ def export(request, domain):
     with state_errors(engine.load("google")):
         header, rows = R.export_rows(ctx, part, **kwargs)
     resp = csv_response(ctx, f"decay-{part}", header, rows)
-    resp["Content-Disposition"] = f'attachment; filename="{ctx.site.domain}-decay-{part}-{ctx.through}.csv"'
+    resp["Content-Disposition"] = f'attachment; filename="{ctx.site.file_name}-decay-{part}-{ctx.through}.csv"'
     return resp

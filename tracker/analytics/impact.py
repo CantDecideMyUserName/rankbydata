@@ -6,6 +6,7 @@ from django.db.models import F, FloatField, Min, Q, Sum
 from django.utils import timezone
 
 from competitors.models import Change, url_hash
+from moved.join import moves_of
 from tracker import registry
 from tracker.models import (
     BingPageWeek, Ga4PageDay, GoogleUpdate, GscPageDay, GscQueryDay, GscQueryPageDay, IndexInspection, Note,
@@ -31,7 +32,7 @@ SLIGHT = .2
 NORMAL = .7
 MAX_SORT = 500
 SORTS = ("date", "page", "change", "before", "m1", "m2", "m3", "verdict", "links")
-KINDS = ("all", "changes", "notes")
+KINDS = ("all", "changes", "links", "notes")
 LABELS = {"before": "Before", "m1": "Month 1", "m2": "Month 2", "m3": "Month 3"}
 RANK = {"better": 0, "worse": 1, "not_sure": 2, "no_clear_change": 3, "too_little_data": 4, "too_early": 5}
 MAIN = {"google": "clicks", "bing": "clicks", "ga4": "sessions"}
@@ -104,7 +105,7 @@ def remember_crawl(page, crawl, latest, notes):
     notes.read(page, crawl, latest)
     if not crawl or (latest and latest.last_crawl and latest.last_crawl >= crawl):
         return
-    rows = Change.objects.filter(competitor__site_id=page.site_id, competitor__is_own_site=True,
+    rows = Change.objects.exclude(kind=Change.LINKS).filter(competitor__site_id=page.site_id, competitor__is_own_site=True,
                                  page__url_hash__in=[url_hash(u) for u in {page.url, *tr.page_forms(page.url)}],
                                  detected_at__lte=crawl, detected_at__gte=crawl - timedelta(days=200))
     for pk, seen in rows.values_list("pk", "detected_at"):
@@ -129,7 +130,7 @@ def _after_note(date, end_date):
 
 def note_keys(site, pages):
     urls = [u.strip() for u in pages.splitlines() if u.strip()]
-    return {tr.page_key(u if "://" in u else f"https://{site.domain}{u}") for u in urls}
+    return {tr.page_key(u if "://" in u else f"https://{site.page_host}{u}") for u in urls}
 
 
 def save_note(note, new):
@@ -236,10 +237,11 @@ class Study:
         # every page once, the same for any request
         model, col, main = MODELS[self.source]
         rows = model.objects.filter(site=self.site).order_by().values_list("page").annotate(Sum(main), Min(col))
-        self.sizes, self.first = {}, {}
+        self.sizes, self.first, name = {}, {}, self.whole.redirects.name
         for p, n, d in rows:
-            self.sizes[p], self.first[p] = n, d
-        self.index = tr.PageIndex(self.source, self.sizes)
+            p = name(p)
+            self.sizes[p], self.first[p] = self.sizes.get(p, 0) + n, min(d, self.first.get(p, d))
+        self.index = tr.PageIndex(self.source, self.sizes, self.whole.redirects)
 
     # pages of an item as this source names them
     def _match(self, scope):
@@ -256,7 +258,7 @@ class Study:
     def _plain(self, url):
         if self.source == "ga4":
             return tr.url_rest(url) or "/"
-        return tr.page_forms(url if "://" in url else f"https://{self.site.domain}{url}")[0]
+        return tr.page_forms(url if "://" in url else f"https://{self.site.page_host}{url}")[0]
 
     def _reads(self):
         ids = [i for it in self.items for i in it.get("_ids") or ()]
@@ -279,7 +281,7 @@ class Study:
         # visits follow a redirect
         for it in self.items:
             pages, both, to = self._covers(it)
-            if to:
+            if to and both != pages:
                 self.old[it["id"]], self.moved[it["id"]] = pages, to
             self.names[it["id"]] = both or pages
 
@@ -293,12 +295,17 @@ class Study:
                 self.crawls.setdefault(tr.page_key(url), []).append((crawl, looked))
 
     def _urls(self, it):
-        pages = it["_scope"].pages if it["type"] == "change" else self.names[it["id"]]
-        return [u if "://" in u else f"https://{self.site.domain}{u}" for u in pages]
+        # what Google read then
+        typed = it["type"] == "change" or self.whole.redirects and it["_scope"].kind == "pages"
+        pages = it["_scope"].pages if typed else self.names[it["id"]]
+        return [u if "://" in u else f"https://{self.site.page_host}{u}" for u in pages]
 
     def recrawl(self, it):
         # the day most pages were read, or between which days
         note = it["type"] == "note"
+        # other pages changed, not this one
+        if it.get("kind") == Change.LINKS:
+            return None
         if it["_scope"].kind == "site" or note and (it["_scope"].kind != "pages" or len(it["_scope"].pages) > MAX_READS):
             return None
         keys = {tr.page_key(u) for u in self._urls(it)}
@@ -355,16 +362,18 @@ class Study:
 
     def _controls(self, lo):
         model, col, main = MODELS[self.source]
-        names = sorted(tr.spread_out(self.sizes))
+        moves = self.whole.redirects
+        names = sorted(moves.reach(tr.spread_out(self.sizes)))
         days = [lo + n * DAY for n in range((self.through - lo).days + 1)]
         rows = model.objects.filter(site=self.site, page__in=names, **{f"{col}__in": days, f"{main}__gt": 0})
-        return ((p, d, (n,)) for p, d, n in rows.values_list("page", col, main).iterator(chunk_size=20000))
+        rows = moves.fold(rows.values_list("page", col, main).iterator(chunk_size=20000), 0, 2)
+        return ((p, d, (n,)) for p, d, n in rows)
 
     def _others(self, lo):
         # own changes and notes in these weeks
         since, _ = tr._local_bounds(lo, lo)
         own = Change.objects.filter(competitor__site=self.site, competitor__is_own_site=True, detected_at__gte=since)
-        self.changes = tr.change_items(self.site, own.exclude(triage_label=Change.AUTOMATED))
+        self.changes = tr.change_items(self.site, tr.that_count(own))
         notes = Note.objects.filter(site=self.site).filter(Q(date__gte=lo) | Q(end_date__gte=lo))
         self.notes = [tr.note_item(n) for n in notes.select_related("content_group")]
         found = {}
@@ -958,7 +967,7 @@ def _queries(site, it, names, before, after):
     if whole:
         qs = GscQueryDay.objects.filter(site=site)
     elif names:
-        qs = GscQueryPageDay.objects.filter(site=site, page__in=names[:MAX_QUERY_PAGES])
+        qs = GscQueryPageDay.objects.filter(site=site, page__in=moves_of(site).reach(names)[:MAX_QUERY_PAGES])
     else:
         return {"gained": [], "lost": []}
     rows = []
@@ -1044,8 +1053,10 @@ def results(site, source="google", user=None, page=1, per=50, q="", kind="all", 
     metric = metric if metric in tr.METRICS[source] else MAIN[source]
     items = []
     if kind != "notes":
-        items += tr.change_items(site, _change_rows(site).exclude(triage_label=Change.AUTOMATED))
-    if kind != "changes":
+        rows = _change_rows(site).exclude(triage_label=Change.AUTOMATED)
+        rows = {"links": rows.filter, "changes": rows.exclude}[kind](kind=Change.LINKS) if kind in ("links", "changes") else rows
+        items += tr.change_items(site, rows)
+    if kind in ("all", "notes"):
         items += [tr.note_item(n) for n in Note.objects.filter(site=site).select_related("content_group")]
     for it in items:
         it["_num"] = it["note_id"] or it["change"]["id"]

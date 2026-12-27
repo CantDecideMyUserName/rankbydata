@@ -208,7 +208,7 @@
         ? `<div class="muted">People in the team who see all sites can open it. It comes back to you when you leave.</div><div class="pk">${own
             .map(
               (s) =>
-                `<label${s.team ? ' class="no"' : ""}><input type="radio" name="site" value="${esc(s.domain)}"${s.team ? " disabled" : ""}>${fav(s.domain)}<span class="t">${esc(s.domain)}</span><span class="sp"></span><span class="muted">${s.team === id ? "In this team" : s.team ? "In another team" : ""}</span></label>`,
+                `<label${s.team ? ' class="no"' : ""}><input type="radio" name="site" value="${esc(s.domain)}"${s.team ? " disabled" : ""}>${fav(s.domain)}<span class="t">${esc(K.nm(s.domain))}</span><span class="sp"></span><span class="muted">${s.team === id ? "In this team" : s.team ? "In another team" : ""}</span></label>`,
             )
             .join("")}</div>`
         : '<div class="muted">Connect the Google account that can see your site, then pick this team in the list.</div>',

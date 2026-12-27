@@ -1,5 +1,5 @@
 (function () {
-  const { $, all, api, boot, day, empty, esc, go, ico, kpis, num, pc, sapi, site, toast } = K;
+  const { $, all, api, boot, day, empty, esc, go, ico, kpis, num, path, pc, sapi, site, toast } = K;
   const { addMaps, bad, card, count, covers, date, fail, form, line, manage, maps, sure, track, wait, when } = K.form;
   const S = {},
     plain = { state: false };
@@ -20,7 +20,7 @@
       row = (icon, label, on, text, key) =>
         line(ico(icon) + label, `${on ? text : '<span class="muted">Not connected</span>'}${on ? held(key) : ""}`, lb(on ? "On" : "Off", on && "p")),
       mine = c.can_edit && !boot.admin;
-    document.querySelector(".ttl p").textContent = `${site}, added ${date(g.added)}`;
+    document.querySelector(".ttl p").textContent = `${K.nm(site)}, added ${date(g.added)}`;
     $("bd").innerHTML =
       `<form class="full card" id="gf" autocomplete="off"><div class="ch"><h3>Site</h3></div>${line(
         "Name",
@@ -44,9 +44,11 @@
       card(
         "Connected to this site",
         row("search", "Search Console", c.google, c.search ? `${esc(c.search.name)}<span class="s">${covers(c.search)}</span>` : "Connected", "google") +
-          row("bing", "Bing", c.bing, "Queries and pages", "bing") +
-          row("analytics", "Analytics", c.has_analytics, "Sessions, pages and key events", "ga4") +
-          row("clarity", "Clarity", !!c.clarity, "Scrolling, clicks and page problems", "clarity"),
+          (K.social
+            ? ""
+            : row("bing", "Bing", c.bing, "Queries and pages", "bing") +
+              row("analytics", "Analytics", c.has_analytics, "Sessions, pages and key events", "ga4") +
+              row("clarity", "Clarity", !!c.clarity, "Scrolling, clicks and page problems", "clarity")),
         `<span class="sp"></span><a class="pill" href="${all(`account/connections/?site=${encodeURIComponent(site)}`)}">${ico("plug")}Change</a>`,
       ) +
       (boot.admin || mine
@@ -70,15 +72,16 @@
     );
     if ($("g-del"))
       $("g-del").onclick = () => {
-        const q = form(
-          `Remove ${esc(site)}`,
-          `<label>Type ${esc(site)} to remove it<input class="in" name="confirm" required spellcheck="false"></label>`,
+        const name = K.nm(site),
+          q = form(
+          `Remove ${esc(name)}`,
+          `<label>Type ${esc(name)} to remove it<input class="in" name="confirm" required spellcheck="false"></label>`,
           "Remove site",
           async (x) => {
-            if (x.confirm.value.trim().toLowerCase() !== site) throw new Error(`Type ${site} exactly.`);
+            if (x.confirm.value.trim().toLowerCase() !== name.toLowerCase()) throw new Error(`Type ${name} exactly.`);
             if (boot.admin) await put("settings/trash/", {}, "POST");
             else await api(`account/sites/${encodeURIComponent(site)}/`, { method: "DELETE", body: { confirm: site } });
-            K.later(`${site} removed`);
+            K.later(`${name} removed`);
             location.replace(all("sites/"));
           },
           { dark: 1 },
@@ -312,6 +315,141 @@
     };
     $("x-add").onclick = () => addMaps(again);
   }
+
+  S.redirects = async () => {
+    wait(6);
+    const SHOWN = 100,
+      picked = new Set(),
+      url = "redirects/",
+      names = (r) => (new URL(r.old).origin === new URL(r.new).origin ? path : (u) => u),
+      cell = (u, show, more) => `<span class="t" title="${esc(u)}" style="display:block">${esc(show(u))}</span>${more || ""}`;
+    let r,
+      find = "",
+      most = SHOWN;
+    const take = (z) => {
+      r = z;
+      picked.clear();
+      paint();
+    };
+    const drop = (ids, title) =>
+      sure(title, ids.length === 1 ? "The old page shows with its own numbers again." : "The old pages show with their own numbers again.", "Delete", async (_, d) => {
+        const z = await sapi(url, {}, { method: "DELETE", body: { ids }, state: false });
+        d.close();
+        toast(z.removed === 1 ? "Redirect deleted" : `${count(z.removed, "redirect")} deleted`);
+        take(z);
+      });
+    const rows = () => {
+      const hit = r.rows.filter((x) => !find || `${x.old} ${x.new}`.toLowerCase().includes(find)),
+        list = hit.slice(0, most);
+      $("rd-l").innerHTML = hit.length
+        ? K.table(
+            [
+              r.can_edit ? ['<span class="sr">Pick</span>', "ck0"] : null,
+              ["Old page", "l"],
+              ["New page", "l"],
+              ["Added", "hs"],
+              r.can_edit ? ['<span class="sr">Actions</span>', "ac0"] : null,
+            ].filter(Boolean),
+            list.map((x) => {
+              const show = names(x);
+              return [
+                r.can_edit ? `<input type="checkbox" data-c="${x.id}" aria-label="Pick ${esc(show(x.old))}"${picked.has(x.id) ? " checked" : ""}>` : null,
+                cell(x.old, show),
+                cell(x.new, show, x.counts_under === x.new ? "" : `<span class="s">Counts under ${esc(show(x.counts_under))}</span>`),
+                date(x.added),
+                r.can_edit ? `<button class="ib" type="button" data-x="${x.id}" aria-label="Delete the redirect of ${esc(show(x.old))}" data-tip="Delete">${ico("trash")}</button>` : null,
+              ].filter((c) => c !== null);
+            }),
+          )
+        : empty("No matches");
+      $("rd-m").hidden = hit.length <= list.length;
+      $("rd-l").querySelectorAll("[data-c]").forEach(
+        (b) =>
+          (b.onchange = () => {
+            picked[b.checked ? "add" : "delete"](+b.dataset.c);
+            some();
+          }),
+      );
+      $("rd-l")
+        .querySelectorAll("[data-x]")
+        .forEach((b) => (b.onclick = () => drop([+b.dataset.x], "Delete this redirect?")));
+      some();
+    };
+    const some = () => {
+      const b = $("rd-d");
+      if (!b) return;
+      b.hidden = !picked.size;
+      b.innerHTML = `${ico("trash")}Delete ${num(picked.size)}`;
+      b.onclick = () => drop([...picked], `Delete ${count(picked.size, "redirect")}?`);
+    };
+    const paint = () => {
+      const cta = $("cta");
+      if (cta) {
+        cta.disabled = r.total >= r.limit;
+        cta.onclick = add;
+      }
+      const used = `${num(r.total)} of ${num(r.limit)}`;
+      $("bd").innerHTML = card(
+        "",
+        r.rows.length
+          ? `<div class="ch"><h3>${ico("split")}Redirects</h3><span class="muted">${used}</span><span class="sp"></span><button class="pill" type="button" id="rd-d" hidden></button>${
+              r.total > 10 ? `<input class="in" id="rd-q" placeholder="Search" aria-label="Search redirects" autocomplete="off" value="${esc(find)}">` : ""
+            }</div><div class="tw rd0" id="rd-l"></div><div class="cf" id="rd-m" hidden><button class="lk" type="button">Show more</button></div>`
+          : empty(
+              `<b>No redirects yet</b>${r.can_edit ? "Add the old and the new address of a page that moved." : "Nobody added one for this site."}`,
+              `<span class="muted">${used}</span>`,
+            ),
+      );
+      if (!r.rows.length) return;
+      if ($("rd-q"))
+        $("rd-q").oninput = (e) => {
+          find = e.target.value.trim().toLowerCase();
+          most = SHOWN;
+          rows();
+        };
+      $("rd-m").firstChild.onclick = () => {
+        most += SHOWN;
+        rows();
+      };
+      rows();
+    };
+    const add = () => {
+      let many = false;
+      const f = form(
+        "Add redirects",
+        `<div role="group" aria-label="How many" id="rf-n"></div><div id="rf-1" class="form0"><label>Old page<input class="in" name="old" maxlength="1200" spellcheck="false" autocapitalize="off" placeholder="/old-page"></label><label>New page<input class="in" name="new" maxlength="1200" spellcheck="false" autocapitalize="off" placeholder="/new-page"></label></div><div id="rf-2" class="form0" hidden><label>One pair on each line: old page, then new page<textarea class="in" name="text" rows="8" spellcheck="false" autocapitalize="off" placeholder="/old-page /new-page"></textarea></label></div><div id="rf-r" class="form0"></div>`,
+        "Add",
+        async (q, d) => {
+          const body = many ? { text: q.text.value } : { old: q.old.value, new: q.new.value };
+          if (many ? !body.text.trim() : !body.old.trim() || !body.new.trim()) throw new Error("Add an old and a new address.");
+          const z = await sapi(url, {}, { method: "POST", body, state: false }),
+            bad = z.problems,
+            done = z.added ? `${count(z.added, "redirect")} added` : z.had ? "Already on the list" : "";
+          take(z);
+          if (!bad.length) {
+            d.close();
+            return toast(done);
+          }
+          // keep what needs a change
+          q.text.value = bad.map((b) => b.text).join("\n");
+          $("rf-r").innerHTML = `<div class="pk rf0"><strong>${done ? `${done}. ` : ""}${count(bad.length, "line")} left to fix</strong>${bad
+            .map((b) => `<div><span class="t" title="${esc(b.text)}">${esc(b.text)}</span><span class="muted">${esc(b.message)}</span></div>`)
+            .join("")}</div>`;
+        },
+        { wide: 1 },
+      );
+      const turn = (k) => {
+        many = k === "many";
+        K.seg($("rf-n"), [["one", "One"], ["many", "Many"]], k, turn);
+        $("rf-1").hidden = many;
+        $("rf-2").hidden = !many;
+        $("rf-r").innerHTML = "";
+        (many ? f.text : f.old).focus();
+      };
+      turn("one");
+    };
+    take(await sapi(url, {}, plain));
+  };
 
   const PAGES = { google: "google/", bing: "bing/", ga4: "analytics/" };
   S.filters = async () => {

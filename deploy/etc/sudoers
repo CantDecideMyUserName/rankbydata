@@ -1,1 +1,1 @@
-@APP_USER@ ALL=(root) NOPASSWD: /usr/bin/systemctl restart rank-by-data-web.service
+@APP_USER@ ALL=(root) NOPASSWD: /usr/bin/systemctl restart rank-by-data-web.service, /usr/bin/systemctl restart rank-by-data-web-spare.service, /usr/bin/systemctl stop rank-by-data-web-spare.service

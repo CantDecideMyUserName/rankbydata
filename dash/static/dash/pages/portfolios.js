@@ -32,7 +32,8 @@
   const MS = G4
       ? ["sessions", "engaged", "eng_rate", "key_events", "revenue"]
       : ["clicks", "impressions", "ctr", "position"],
-    AI = () => SRC === "google" && qs.get("type") === "ai",
+    AI = () => SRC === "google" && (qs.get("type") || "") in K.HIDES,
+    hides = (d) => K.HIDES[qs.get("type")].dims.includes(d),
     // no position, no queries
     flat = () => AI() || (SRC === "google" && qs.get("type") === "discover"),
     ms = () => (flat() ? MS.slice(0, 3) : MS),
@@ -199,7 +200,7 @@
               .map((d) => fav(d))
               .join(
                 "",
-              )}</span><span class="t">${o.sites.length === 1 ? esc(o.sites[0]) : plural(o.sites.length, "site")}</span>`
+              )}</span><span class="t">${o.sites.length === 1 ? esc(K.nm(o.sites[0])) : plural(o.sites.length, "site")}</span>`
           : `<span class="fvs">${fav(o.from)}<span class="t">${esc(o.from)}</span>${ico("arrowRight")}${fav(o.to)}<span class="t">${esc(o.to)}</span></span>`
       }</div></article>`;
     $("page").innerHTML =
@@ -272,7 +273,7 @@
   // Google shares no searches here
   function trim(m) {
     if (!AI()) return [];
-    const words = /^(query|pos|brand|preset):/,
+    const words = hides("device") ? /^(query|pos|brand|preset|device):/ : /^(query|pos|brand|preset):/,
       saved = (f) => (m.saved_filters || []).find((x) => f === `saved:${x.id}`),
       bad = (f) => words.test(f) || (saved(f) && new URLSearchParams(saved(f).params).getAll("f").some((x) => words.test(x))),
       F = qs.getAll("f"),
@@ -286,7 +287,7 @@
   const without = (names) =>
     names.length
       ? [
-          `${names.length > 1 ? `${names.length} filters` : `Filter "${names[0]}"`} removed. Google does not share the queries for AI answers.`,
+          `${names.length > 1 ? `${names.length} filters` : `Filter "${names[0]}"`} removed. ${K.HIDES[qs.get("type")].why}.`,
         ]
       : [];
   let gone = [];
@@ -353,7 +354,7 @@
     K.bar(asked(meta), {
       metrics: ms(),
       types: SRC === "google" && meta.search_types,
-      dims: flat() ? DIMS.filter((d) => d === "page" || (AI() && /country|device/.test(d))) : DIMS,
+      dims: flat() ? DIMS.filter((d) => d === "page" || (AI() && /country|device/.test(d) && !hides(d))) : DIMS,
     });
     const o = on();
     document.body.style.setProperty("--mc", o.length);
@@ -386,7 +387,7 @@
       U = V.use,
       out = V.sites.filter((s) => !s.ok);
     $("sub").innerHTML =
-      `${MV ? `${esc(item.from)} to ${esc(item.to)}` : plural(V.sites.length, "site")}, ${day(V.range.start, V.range.start.slice(0, 4) !== V.range.end.slice(0, 4))} to ${day(V.range.end, 1)}${X.end ? ` ${K.info(MV ? "Ends on the last day both sites have data" : "Ends on the last day every site in the table has data")}` : ""}`;
+      `${MV ? `${esc(K.nm(item.from))} to ${esc(K.nm(item.to))}` : plural(V.sites.length, "site")}, ${day(V.range.start, V.range.start.slice(0, 4) !== V.range.end.slice(0, 4))} to ${day(V.range.end, 1)}${X.end ? ` ${K.info(MV ? "Ends on the last day both sites have data" : "Ends on the last day every site in the table has data")}` : ""}`;
     if (!U.length) {
       $("kp").hidden = true;
       $("lg").innerHTML = "";
@@ -425,9 +426,9 @@
       ]),
     );
     const same = left.length > 1 && left.length === U.length && left.every((x) => x.from === left[0].from),
-      w = (same ? [`Data starts ${left[0].from}`] : left.map((x) => `${x.domain} data starts ${x.from}`)).concat(
-        out.filter((x) => x.through).map((x) => `${x.domain} left out, data ends ${day(x.through, 1)}`),
-        MV ? U.filter((x) => x.through < V.range.end).map((x) => `${x.domain} data ends ${day(x.through, 1)}`) : [],
+      w = (same ? [`Data starts ${left[0].from}`] : left.map((x) => `${K.nm(x.domain)} data starts ${x.from}`)).concat(
+        out.filter((x) => x.through).map((x) => `${K.nm(x.domain)} left out, data ends ${day(x.through, 1)}`),
+        MV ? U.filter((x) => x.through < V.range.end).map((x) => `${K.nm(x.domain)} data ends ${day(x.through, 1)}`) : [],
         (V.warnings || []).filter((x) => /currenc/i.test(x) && sm.includes("revenue")),
       );
     $("wn").textContent = without(gone).concat(w.join(", ")).join(" ").trim();
@@ -447,12 +448,12 @@
         S = U.filter((x) => !off.has(x.domain));
       $("lg").innerHTML = U.map(
         (x) =>
-          `<button aria-pressed="${!off.has(x.domain)}" data-lg="${esc(x.domain)}" style="--c:${colour(x)}"><i></i>${esc(x.domain)}${MV ? ` <b>${x.role === "to" ? "new" : "old"}</b>` : ""}</button>`,
+          `<button aria-pressed="${!off.has(x.domain)}" data-lg="${esc(x.domain)}" style="--c:${colour(x)}"><i></i>${esc(K.nm(x.domain))}${MV ? ` <b>${x.role === "to" ? "new" : "old"}</b>` : ""}</button>`,
       ).join("");
       if (S.length)
         lines(
           $("plot"),
-          S.map((x) => ({ l: x.domain, c: colour(x), v: x.series.cur[k] })),
+          S.map((x) => ({ l: K.nm(x.domain), c: colour(x), v: x.series.cur[k] })),
           k,
         );
       else $("plot").innerHTML = empty("Pick a site above");
@@ -478,7 +479,7 @@
     K.tools($("cc"), "Chart", () =>
       K.save(
         `${file()}-chart.csv`,
-        [["date"].concat(U.flatMap((x) => ms().map((k) => `${x.domain} ${k}`)))].concat(
+        [["date"].concat(U.flatMap((x) => ms().map((k) => `${K.nm(x.domain)} ${k}`)))].concat(
           V.buckets.map((b, i) =>
             [b.start].concat(U.flatMap((x) => ms().map((k) => (x.series.cur[k] ? x.series.cur[k][i] : null)))),
           ),
@@ -500,7 +501,7 @@
         `${M[k].f(a)} ${c && !from ? delta(a, b, k) : from && k === on()[0] ? `<span class="dl flat hs">data starts ${esc(from)}</span>` : ""}`;
     const X1 = (d) =>
         own
-          ? `<button class="ib" data-rm="${esc(d)}" aria-label="Remove ${esc(d)}" data-tip="Remove">${ico("close")}</button>`
+          ? `<button class="ib" data-rm="${esc(d)}" aria-label="Remove ${esc(K.nm(d))}" data-tip="Remove">${ico("close")}</button>`
           : "",
       rows = U.length
         ? [
@@ -513,14 +514,14 @@
             U.slice()
               .sort((a, b) => (MV ? 0 : (tot(b, "cur", on()[0]) || 0) - (tot(a, "cur", on()[0]) || 0)))
               .map((x) => [
-                `<span class="cell">${fav(x.domain)}<a class="t" href="${esc(slink(x.domain, x.through))}">${esc(x.domain)}</a>${role(x)}</span>`,
+                `<span class="cell">${fav(x.domain)}<a class="t" href="${esc(slink(x.domain, x.through))}">${esc(K.nm(x.domain))}</a>${role(x)}</span>`,
                 ...ms().map((k) => cell(tot(x, "cur", k), tot(x, "prev", k), k, x.from)),
                 X1(x.domain),
               ]),
           )
         : [];
     $("st").innerHTML =
-      `<div class="ch"><h3>${MV ? "Old and new site" : "Sites"}</h3>${MV ? "" : `<span class="muted">${V.sites.length}</span>`}<span class="sp"></span></div>${rows.length ? `<div class="tw">${K.table([["Site"], ...ms().map((k) => [M[k].l, hs(k)]), ...(own ? [['<span class="sr">Remove</span>', "x1"]] : [])], own ? rows : rows.map((r) => r.slice(0, -1)))}</div>` : ""}${off2.length ? `<div class="wt${off2.length > 6 ? " few" : ""}">${off2.map((x) => `<div>${fav(x.domain)}<a class="t" href="${esc(slink(x.domain, V.range.end))}">${esc(x.domain)}</a>${role(x)}<span class="muted nt">${!x.connected ? "Not connected" : x.unavailable ? "Left out" : x.through ? `to ${day(x.through)}` : "No data yet"}</span>${X1(x.domain)}</div>`).join("")}</div>${off2.length > 6 ? `<div class="cf"><button class="lk" id="wm" type="button">Show all ${off2.length} without data</button></div>` : ""}` : rows.length ? "" : empty("<b>No sites yet</b>", own ? '<span>Pick the sites that belong in it.</span><button class="pill" type="button" data-edit>Edit portfolio</button>' : "")}`;
+      `<div class="ch"><h3>${MV ? "Old and new site" : "Sites"}</h3>${MV ? "" : `<span class="muted">${V.sites.length}</span>`}<span class="sp"></span></div>${rows.length ? `<div class="tw">${K.table([["Site"], ...ms().map((k) => [M[k].l, hs(k)]), ...(own ? [['<span class="sr">Remove</span>', "x1"]] : [])], own ? rows : rows.map((r) => r.slice(0, -1)))}</div>` : ""}${off2.length ? `<div class="wt${off2.length > 6 ? " few" : ""}">${off2.map((x) => `<div>${fav(x.domain)}<a class="t" href="${esc(slink(x.domain, V.range.end))}">${esc(K.nm(x.domain))}</a>${role(x)}<span class="muted nt">${!x.connected ? "Not connected" : x.unavailable ? "Left out" : x.through ? `to ${day(x.through)}` : "No data yet"}</span>${X1(x.domain)}</div>`).join("")}</div>${off2.length > 6 ? `<div class="cf"><button class="lk" id="wm" type="button">Show all ${off2.length} without data</button></div>` : ""}` : rows.length ? "" : empty("<b>No sites yet</b>", own ? '<span>Pick the sites that belong in it.</span><button class="pill" type="button" data-edit>Edit portfolio</button>' : "")}`;
     if ($("wm"))
       $("wm").onclick = () => {
         $("st").querySelector(".wt").classList.remove("few");
@@ -795,11 +796,11 @@
   }
   // cards these results can fill
   function room() {
-    const no = !flat() ? [] : ["queries", "counting"].concat(AI() ? [] : ["countries", "devices"]);
+    const no = !flat() ? [] : ["queries", "counting"].concat(!AI() ? ["countries", "devices"] : hides("device") ? ["devices"] : []);
     ["queries", "pages", "countries", "devices", "counting"].forEach(
       (i) => $(i) && ($(i).hidden = (V && !V.use.length) || no.includes(i)),
     );
-    if ($("pages")) $("pages").classList.toggle("full", flat());
+    if ($("pages")) $("pages").classList.toggle("full", flat() && !(AI() && hides("device")));
   }
   function lists() {
     if (G4) return;
@@ -808,8 +809,10 @@
     if (!flat()) list("queries", "Queries", { rank: 1 });
     list("pages", "Pages", { label: (r) => (K.path(r.url) === "/" ? "Home page" : K.path(r.url)), icon: (r) => fav(r.site) });
     if (flat() && !AI()) return;
+    const lone = AI() && hides("device");
     // same height as devices
-    list("countries", "Countries", { icon: K.flag, limit: 4 });
+    list("countries", "Countries", { icon: K.flag, ...(!lone && { limit: 4 }) });
+    if (lone) return;
     list("devices", "Devices", { icon: (r) => ico((r.code || "").toLowerCase()).replace('class="i"', 'class="i g"') });
     if (!flat()) counting();
   }
@@ -845,7 +848,7 @@
         .sort((a, b) => sel.has(b) - sel.has(a))
         .map(
           (s) =>
-            `<label class="ck" data-s="${esc(s)}"><input type="checkbox" name="site" value="${esc(s)}"${sel.has(s) ? " checked" : ""}>${fav(s)}<span class="t">${esc(s)}</span></label>`,
+            `<label class="ck" data-s="${esc(K.nm(s).toLowerCase())}"><input type="checkbox" name="site" value="${esc(s)}"${sel.has(s) ? " checked" : ""}>${fav(s)}<span class="t">${esc(K.nm(s))}</span></label>`,
         )
         .join(
           "",
@@ -891,7 +894,7 @@
     }
     const opt = (v) =>
       `<option value="">Pick a site</option>${all.sites
-        .slice()
+        .filter((s) => !K.isSocial(s))
         .sort()
         .map((s) => `<option${s === v ? " selected" : ""}>${esc(s)}</option>`)
         .join("")}`;

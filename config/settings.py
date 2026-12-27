@@ -3,6 +3,8 @@ import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+# deploy, docs and extension
+REPO_DIR = BASE_DIR if (BASE_DIR / "deploy").is_dir() else BASE_DIR.parent
 
 
 def _load_env(path):
@@ -61,6 +63,8 @@ INSTALLED_APPS = [
     "binglink",
     "bots",
     "uptime",
+    "score",
+    "moved",
 ]
 
 MIDDLEWARE = [

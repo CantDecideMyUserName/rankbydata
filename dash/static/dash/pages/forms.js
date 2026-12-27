@@ -47,7 +47,7 @@
     f.addEventListener("input", () => (f.querySelector(".er").textContent = ""));
     return f;
   };
-  const covers = (p) => (p.type === "domain" ? "The whole domain" : "Only this address");
+  const covers = (p) => (p.type === "domain" ? "The whole domain" : p.type === "profile" ? "Social profile" : "Only this address");
   const sure = (title, text, yes, act) =>
     form(title, text ? `<div class="muted">${text}</div>` : "", yes, act, { dark: 1 });
   const copy = (el) =>

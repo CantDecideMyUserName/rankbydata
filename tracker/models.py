@@ -6,6 +6,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+from . import profiles
 from .analytics.rx import check
 from .history import HistoryManager
 from .zipped import ZippedJSONField
@@ -16,9 +17,17 @@ class LiveSites(models.Manager):
         return super().get_queryset().filter(trashed_at__isnull=True)
 
 
+# sites a job may check
+class Websites(LiveSites):
+    def get_queryset(self):
+        return super().get_queryset().filter(platform="")
+
+
 class Site(models.Model):
     name = models.CharField(max_length=120)
     domain = models.CharField(max_length=190, unique=True)
+    platform = models.CharField(max_length=20, blank=True, default="", db_default="",
+                                help_text="Social profiles only, for example tiktok")
     gsc_property = models.CharField(max_length=190, blank=True)
     bing_site_url = models.CharField(max_length=190, blank=True)
     ga4_property = models.CharField(max_length=40, blank=True, help_text="properties/123")
@@ -39,6 +48,7 @@ class Site(models.Model):
 
     # trashed sites hidden everywhere
     objects = LiveSites()
+    websites = Websites()
     all_objects = models.Manager()
 
     class Meta:
@@ -47,6 +57,19 @@ class Site(models.Model):
 
     def __str__(self):
         return self.name
+
+    # a profile's domain is made up
+    @property
+    def label(self):
+        return self.name if self.platform else self.domain
+
+    @property
+    def page_host(self):
+        return profiles.page_host(self)
+
+    @property
+    def file_name(self):
+        return profiles.file_name(self)
 
     def brand_pattern(self):
         if not self.brand_regex:

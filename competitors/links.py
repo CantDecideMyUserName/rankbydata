@@ -106,7 +106,7 @@ def _targets(competitor, found):
 
 
 def record(page, links, change=None):
-    now = timezone.now()
+    now, known = timezone.now(), page.links_read
     if not page.links_read:
         page.links_read = True
         MonitoredPage.objects.filter(pk=page.pk).update(links_read=True)
@@ -122,10 +122,12 @@ def record(page, links, change=None):
         values = {"anchor": row["anchor"], "place": row["place"], "nofollow": row["nofollow"]}
         link = old.pop(targets[key], None)
         if link is None:
-            fresh.append(PageLink(page=page, target_id=targets[key], first_seen=now, added_by=by, **values))
+            fresh.append(PageLink(page=page, target_id=targets[key], first_seen=now, added_by=by,
+                                  pending=int(known or read_before), **values))
             continue
         if link.removed_at is not None:
             link.removed_at = link.removed_by = None
+            link.pending += 1
             if by:
                 link.first_seen, link.added_by = now, by
         elif all(getattr(link, name) == value for name, value in values.items()):
@@ -136,10 +138,11 @@ def record(page, links, change=None):
     for link in old.values():
         if link.removed_at is None:
             link.removed_at, link.removed_by = now, change
+            link.pending -= 1
             edited.append(link)
     PageLink.objects.bulk_create(fresh, batch_size=BATCH, ignore_conflicts=True)
     PageLink.objects.bulk_update(
-        edited, ["anchor", "place", "nofollow", "first_seen", "added_by", "removed_at", "removed_by"],
+        edited, ["anchor", "place", "nofollow", "first_seen", "added_by", "removed_at", "removed_by", "pending"],
         batch_size=BATCH)
 
 

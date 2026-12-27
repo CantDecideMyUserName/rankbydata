@@ -5,6 +5,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
+from tracker import profiles
 from tracker.api.common import BadInput
 from tracker.models import GoogleConnection
 
@@ -79,9 +80,9 @@ def scan(request, pk, fresh=False):
     conn = actions.get_conn("google", request.user, pk)
     seen = request.session.get(SCAN_KEY)
     if not fresh and seen and seen["conn"] == conn.pk and conn.live:
-        return conn, seen["props"], seen["ga4"], []
+        return conn, profiles.unpack(seen["props"]), seen["ga4"], []
     conn, props, ga4_props, errors = actions.google_sites(request.user, pk)
-    request.session[SCAN_KEY] = {"conn": conn.pk, "props": props, "ga4": ga4_props}
+    request.session[SCAN_KEY] = {"conn": conn.pk, "props": profiles.pack(props), "ga4": ga4_props}
     return conn, props, ga4_props, errors
 
 

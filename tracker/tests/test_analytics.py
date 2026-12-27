@@ -734,7 +734,7 @@ class MetaPreviewTests(FixtureMixin, TestCase):
         self.assertEqual(m["countries"][0]["code"], "gbr")
         self.assertTrue(m["brand_configured"])
         has = {t["id"]: t["has_data"] for t in m["search_types"]}
-        self.assertEqual(has, {"web": True, "ai": False, "discover": True, "news": False, "image": False, "video": False})
+        self.assertEqual(has, {"web": True, "ai": False, "ai_disc": False, "discover": True, "news": False, "image": False, "video": False})
 
     def test_preview(self):
         out = S.preview_rules(self.site, "cluster", [{"field": "query", "op": "contains", "value": "thing"}])

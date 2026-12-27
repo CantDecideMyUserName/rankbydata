@@ -31,7 +31,7 @@ def links(token, domain=None):
 
 def name_of(site, dates, kind, search=content.KINDS["web"]):
     what = "" if search == content.KINDS["web"] else search.replace("Google ", "").lower()
-    name = re.sub(r"[^\w.-]+", "-", f"{site.domain} {what}".strip())
+    name = re.sub(r"[^\w.-]+", "-", f"{site.file_name} {what}".strip())
     return f"{name}-{dates['start']}-to-{dates['end']}.{kind}"
 
 

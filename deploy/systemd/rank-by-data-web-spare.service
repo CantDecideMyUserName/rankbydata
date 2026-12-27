@@ -1,0 +1,13 @@
+[Unit]
+Description=Rank by Data app, second copy during a restart
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+WorkingDirectory=@APP_DIR@/current
+ExecStart=@APP_DIR@/current/.venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:@APP_SPARE_PORT@ --worker-class gthread --workers @WEB_WORKERS@ --threads @WEB_THREADS@ --timeout 120 --graceful-timeout 30 --worker-tmp-dir /dev/shm --no-control-socket --preload
+# imports started by the app keep running
+KillMode=process
+TimeoutStopSec=45

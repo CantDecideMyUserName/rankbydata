@@ -19,6 +19,9 @@ if shared; then
     command -v "$tool" >/dev/null || die "This server lacks $tool. Install it first, setup.sh installs nothing on a shared server"
   done
   python3 -c "import ensurepip" 2>/dev/null || die "This server lacks python3-venv"
+  for port in "$APP_SPARE_PORT"; do
+    [ -z "$(ss -ltnH "sport = :$port")" ] || die "Port $port is in use, change APP_SPARE_PORT"
+  done
   [ "$DB_PORT" != 5432 ] || die "Set DB_PORT to a free port, 5432 belongs to the other websites"
 else
   [ -z "$others" ] || die "This server already runs other websites: $others. To install next to them, set SHARED_SERVER=1 in $CONFIG_DIR/settings.env"
@@ -192,7 +195,14 @@ if [ ! -e "$APP_DIR/current" ]; then
   as_app "$first/deploy.sh"
   rm -r "$first"
 else
-  systemctl restart rank-by-data-web.service
+  (
+    flock -w 900 9 || die "A deploy is still running"
+    for name in web; do
+      spare_up "$name" || say "The spare copy of $name does not answer, visitors may see a gap"
+      control restart "$name"
+      ! wait_until_up "$name" || spare_down "$name"
+    done
+  ) 9< "$APP_DIR/deploy.lock"
 fi
 for unit in "$here"/systemd/*.timer; do systemctl enable -q --now "$(basename "$unit")"; done
 wait_until_up || die "The app does not answer. Read: $JOURNAL -u rank-by-data-web -n 50"

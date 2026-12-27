@@ -55,6 +55,24 @@
       cell("CTR", "ctr", pc, "Clicks out of impressions"),
     ]);
   }
+  // its own number, never added
+  function discover() {
+    const d = A.discover,
+      el = $("g-dk");
+    el.hidden = !d;
+    if (!d) return;
+    const cell = (l, k, f, tip) => [l, f(d.cur[k]), vs(d, k), tip],
+      to = new URLSearchParams([["type", "ai_disc"], ...qs.getAll("f").map((f) => ["f", f])]);
+    el.innerHTML = `<div class="ch"><h3>AI in Discover</h3>${info("Clicks from the AI features inside Google Discover. The numbers above do not include them")}<span class="sp"></span><a class="lk" href="${esc(go(`google/?${to}`))}">See more</a></div><div class="kp"></div>`;
+    kpis(el.querySelector(".kp"), [
+      cell("Clicks", "clicks", num, "Your Discover clicks already include these"),
+      ...(d.cur.discover_clicks == null
+        ? []
+        : [cell("Share of Discover", "share", pc, "Clicks from AI in Discover out of all clicks from Discover")]),
+      cell("Impressions", "impressions", num, "How often an AI feature in Discover showed a link to this site"),
+      cell("CTR", "ctr", pc, "Clicks out of impressions"),
+    ]);
+  }
   // the other chart shows it too
   const noteBox = (n) => ga.noteBox(n, A.range.end, () => K.answers.all());
   $("g-an").onclick = () => noteBox();
@@ -288,6 +306,7 @@
     $("g-wn").textContent = (A.warnings || [])[0] || "";
     $("g-wn").hidden = !$("g-wn").textContent;
     $("g-fr").hidden = !!u && !dated;
+    discover();
     if (u) only(gone(u));
     else if (!A.totals.cur.impressions && !(A.totals.prev || {}).impressions) only(quiet());
     else {

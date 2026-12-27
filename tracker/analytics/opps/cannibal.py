@@ -60,19 +60,20 @@ def levels(conflicts, prio_q, prio_p):
 
 
 # jump links are not rivals
-def _one_page(store):
+def _one_page(store, name):
     if store is None or not any("#" in p for _, p in store):
         return store
     out = {}
     for (q, p), a in store.items():
-        add_into(out, (q, page_url(p)), *a)
+        add_into(out, (q, name(page_url(p))), *a)
     return out
 
 
 def _conflicts(ctx, data, share, mi):
     C.web_only(ctx)
     src = pair_source(ctx, data)
-    cur, prev = map(_one_page, data.keyed(src, ("query", "page")))
+    name = data.page_name(("page",)) or data.moves.name
+    cur, prev = (_one_page(store, name) for store in data.keyed(src, ("query", "page")))
     # query level: sitelinks count once
     qcur, qprev = data.keyed(C.need(ctx, "query", data), ("query",))
     prev_tot = {}
@@ -234,9 +235,7 @@ def trend(ctx, query, share=10):
             qs = _pos_db(ctx, qs).values_list("date", "page").annotate(
                 c=Sum("clicks"), i=Sum("impressions"),
                 pw=Sum(F("position") * F("impressions"), output_field=FloatField()))
-            for d, p, c, i, pw in qs:
-                if f.page is not None and not f.page(p):
-                    continue
+            for d, p, c, i, pw in data.fold((r for r in qs if f.page is None or f.page(r[1])), 1, 2):
                 store[(d, p)] = (c or 0, i or 0, pw or 0.0)
         totals = {}
         for (_, p), (c, i, pw) in store.items():

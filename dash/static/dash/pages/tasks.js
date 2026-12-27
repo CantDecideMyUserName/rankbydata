@@ -23,7 +23,7 @@
     word = (t) => (t.page ? page(t) : t.query || ""),
     from = (t) => (t.source ? FROM[t.source] : null);
 
-  $("page").innerHTML = `<div class="ttl"><p id="sub">${site ? esc(site) : "Tasks of all sites"}</p></div><div class="kp four" id="kp"></div><div class="wrap"><section class="card full" id="ls"><div class="ch th0"><div id="tb" role="group" aria-label="Which tasks"></div><span class="sp"></span><select class="in" id="pe" aria-label="Whose tasks"></select><input class="in" type="search" id="q" placeholder="Search tasks" aria-label="Search tasks" autocomplete="off" maxlength="200"></div><div class="bd">${skel(6)}</div><div class="cf" hidden><span class="ct"></span><span class="sp"></span><span class="pg"></span></div></section><section class="card full" id="id" hidden></section></div>`;
+  $("page").innerHTML = `<div class="ttl"><p id="sub">${site ? esc(K.nm(site)) : "Tasks of all sites"}</p></div><div class="kp four" id="kp"></div><div class="wrap"><section class="card full" id="ls"><div class="ch th0"><div id="tb" role="group" aria-label="Which tasks"></div><span class="sp"></span><select class="in" id="pe" aria-label="Whose tasks"></select><input class="in" type="search" id="q" placeholder="Search tasks" aria-label="Search tasks" autocomplete="off" maxlength="200"></div><div class="bd">${skel(6)}</div><div class="cf" hidden><span class="ct"></span><span class="sp"></span><span class="pg"></span></div></section><section class="card full" id="id" hidden></section></div>`;
   $("q").value = qs.get("q") || "";
   $("q").oninput = () => {
     clearTimeout($("q").t);
@@ -45,7 +45,7 @@
   const row = (t, i) => {
     const f = from(t),
       done = t.state === "done",
-      bits = [site ? "" : `<span class="b0">${fav(t.domain)}<span class="t">${esc(t.domain)}</span></span>`, word(t) && !t.title.includes(word(t)) ? `<span class="b0"><span class="t">${esc(word(t))}</span></span>` : "", f ? `<span class="b0">${ico(f[0])}<span>${f[1]}</span></span>` : ""].filter(Boolean);
+      bits = [site ? "" : `<span class="b0">${fav(t.domain)}<span class="t">${esc(K.nm(t.domain))}</span></span>`, word(t) && !t.title.includes(word(t)) ? `<span class="b0"><span class="t">${esc(word(t))}</span></span>` : "", f ? `<span class="b0">${ico(f[0])}<span>${f[1]}</span></span>` : ""].filter(Boolean);
     return `<div class="tr0" data-t="${i}"><button class="ck${done ? " on" : t.state === "doing" ? " half" : ""}" type="button" data-ck="${i}"${can(t) ? "" : " disabled"} data-tip="${done ? "Move back to do" : "Mark as done"}" aria-label="${done ? "Move back to do" : "Mark as done"}: ${esc(t.title)}">${ico("check")}</button><button class="op" type="button"><b>${esc(t.title)}</b>${bits.length ? `<span>${bits.join("")}</span>` : ""}</button>${face(t.person)}${when(t)}${ico("chevronRight")}</div>`;
   };
 
@@ -173,7 +173,7 @@
       safe = (u) => /^https?:/i.test(u),
       opp = t.opportunity,
       facts = [
-        ["Site", `<a href="${esc(K.go("tasks/", t.domain))}">${esc(t.domain)}</a>`],
+        ["Site", `<a href="${esc(K.go("tasks/", t.domain))}">${esc(K.nm(t.domain))}</a>`],
         t.page && ["Page", safe(t.page.key) ? link(t.page.key, page(t)) : esc(page(t))],
         t.query && ["Query", `<a href="${esc(K.go(`keyword/?${new URLSearchParams({ q: t.query })}`, t.domain))}">${esc(t.query)}</a>`],
         t.link && [t.source === "link" ? "Links to" : "Changed page", safe(t.link) ? link(t.link, t.link) : esc(t.link)],

@@ -3,6 +3,7 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import replace
 from datetime import timedelta
+from itertools import islice
 
 from django.db.models import Max, Q, Sum
 from django.http import HttpResponse, JsonResponse
@@ -12,7 +13,7 @@ from django.utils import timezone
 from competitors import actions, conf, feed, jobs
 from competitors.diff import FIELDS
 from competitors.models import Change, Competitor, ExclusionRule
-from competitors.review import build_fields, status_rows
+from competitors.review import build_fields, link_rows, status_rows
 from competitors.running import INTERRUPTED
 from tracker.analytics import rivals
 from tracker.api.common import BadInput, api, body, get_site
@@ -22,6 +23,7 @@ DAYS = 30
 WEEKS = 12
 SHUT = ("http 401", "http 403", "http 429")
 # a spreadsheet would run these
+LINK_COLUMNS = ["Links before", "Links after", "Links lost", "Links gained", "Lost on", "Gained on", "Linked pages"]
 FORMULA = re.compile(r"\s*[=+\-@\uff1d\uff0b\uff0d\uff20]|[\t\r\n]")
 
 
@@ -83,7 +85,7 @@ def _change(item):
             "label": c.triage_label, "severity": item.severity, "broken_links": item.broken,
             "broken_change": item.broken_id,
             "summary": c.triage_summary, "reviewed": _iso(c.reviewed_at), "pages": item.pages,
-            "what": _what(c)}
+            "what": _what(c), "links": (c.detail or {}).get("links") if c.kind == Change.LINKS else None}
 
 
 # one site-wide edit counts once
@@ -222,6 +224,17 @@ def changes(request, domain):
                          "automated": scope.filter(triage_label=Change.AUTOMATED).exists(), "rows": [_change(it) for it in r["items"]]})
 
 
+# lists of linking pages, some rows at once
+def _with_links(rows):
+    while some := list(islice(rows, 500)):
+        diffs = dict(Change.objects.filter(pk__in=[c.pk for c in some if c.kind == Change.LINKS]).values_list("pk", "diff"))
+        for c in some:
+            n = (c.detail or {}).get("links") or {}
+            c.link_cells = [n.get(k, "") for k in ("before", "after", "lost", "gained")] + [
+                "\n".join(urls) for urls in link_rows(diffs.get(c.pk))]
+            yield c
+
+
 def _safe(value):
     text = str(value)
     return f"'{text}" if FORMULA.match(text) else text
@@ -239,12 +252,13 @@ def export(request, domain):
     # Excel needs the UTF-8 mark
     out.write("\ufeff")
     w = csv.writer(out)
-    w.writerow(["Date", "Site", "Page", "Change", "Severity", "Summary", "Broken links", "Same edit"])
-    for c in rows.iterator(chunk_size=2000):
+    w.writerow(["Date", "Site", "Page", "Change", "Severity", "Summary", "Broken links", "Same edit",
+                *LINK_COLUMNS])
+    for c in _with_links(rows.iterator(chunk_size=2000)):
         row = [timezone.localdate(c.detected_at).isoformat(), c.competitor.domain, c.page.url, c.get_kind_display(),
                c.get_severity_display(), feed.describe(c.kind, c.triage_summary, c.field_stats, c.detail),
                c.broken_links if c.competitor.is_own_site else "",
-               edits.get((c.check_run_id, c.sitewide_group), "")]
+               edits.get((c.check_run_id, c.sitewide_group), ""), *c.link_cells]
         w.writerow([_safe(v) for v in row])
     return out
 

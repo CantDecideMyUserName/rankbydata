@@ -222,7 +222,7 @@ class StartTests(Base):
         with override_script_prefix("/dashboard/"):
             self.assertEqual(oauth.redirect_uri(None),
                              "https://rank.example/dashboard/settings/connections/google/callback/")
-        env = (settings.BASE_DIR / "deploy/app.example.env").read_text().splitlines()
+        env = (settings.REPO_DIR / "deploy/app.example.env").read_text().splitlines()
         self.assertIn("SITE_URL=https://@DOMAIN@", env)
         self.assertIn("APP_PREFIX=/dashboard", env)
 
@@ -595,7 +595,7 @@ class PickTests(Base):
     def test_lists_and_adds_only_the_ticked(self):
         self.g.sites += [("sc-domain:victim.com", "siteUnverifiedUser"),
                          ("sc-creator-profile:tiktok.com/user/ann", "siteOwner")]
-        self.assertEqual(sorted(self.states(self.conn)), ["ann.com", "blog.com"])
+        self.assertEqual(sorted(self.states(self.conn)), ["ann.com", "ann.tiktok-profile", "blog.com"])
         r = self.pick("ann.com", "victim.com", "not-mine.com", look=False)
         site = Site.objects.get()
         self.assertEqual((site.domain, site.google_conn, site.gsc_property, site.ga4_property, site.backfill_pending),

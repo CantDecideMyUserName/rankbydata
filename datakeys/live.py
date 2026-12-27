@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.db.models import Sum
 from django.utils import timezone
 
+from tracker import profiles
 from tracker.access import is_admin, owner_of
 from tracker.api.common import BadInput
 from tracker.models import GscCountryDay, Keyword
@@ -101,6 +102,8 @@ def plan(row, now=None):
         return None
     site, error, job = row.site, "", None
     try:
+        if site.platform:
+            raise BadInput(profiles.WEBSITES_ONLY)
         owner = owner_for(row)
         key = keys.need(owner, "positions")
         cls = providers.offered()[key.tool]

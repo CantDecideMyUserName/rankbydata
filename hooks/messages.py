@@ -25,6 +25,10 @@ def address(name, domain=None, **query):
     return base + path + (f"?{urlencode(query, safe=':')}" if query else "")
 
 
+def _social(site):
+    return {"platform": site.platform} if site.platform else {}
+
+
 def _by_site(rows, key):
     out = {}
     for row in rows:
@@ -68,6 +72,7 @@ def drops(events):
     sites = []
     for site, evs in _by_site(alerts._sort(events), lambda e: e.site).items():
         sites.append({"domain": site.domain, "link": address("alerts", site.domain), "when": _drops_when(evs[0]),
+                      **({"name": site.label} if site.platform else {}),
                       "lines": [{"label": _drop_label(e), "text": _drop_text(e), "link": _board(e)}
                                 for e in evs[:MAX_LINES]], "count": len(evs)})
     link = sites[0]["link"] if len(sites) == 1 else address("alerts_all")
@@ -84,7 +89,7 @@ def drops_data(site, events):
              "after": _amount(e, e.after),
              "change_pct": e.change_pct, "text": alerts.sentence(e), "link": _board(e)} for e in evs[:MAX_ROWS]]
     return {"title": alerts.subject_for(evs), "link": address("alerts", site.domain),
-            "data": {"site": {"domain": site.domain, "name": site.name}, "window": _window(evs[0]),
+            "data": {"site": {"domain": site.domain, "name": site.name, **_social(site)}, "window": _window(evs[0]),
                      "total": len(evs), "drops": rows}}
 
 
@@ -97,7 +102,7 @@ def _page_rows(setting, alert):
                      "broken_links": 0, "competitor": "", "link": address("competitors", d)})
     for e in page_alerts.entries(changes):
         c = e["change"]
-        label = f"Same edit on {fmt_int(e['pages'])} pages" if e["pages"] > 1 else page_alerts._name(c)
+        label = page_alerts.together(c, e["pages"]) if e["pages"] > 1 else page_alerts._name(c)
         rows.append({"label": label if alert.own else f"{c.competitor.domain}{label if label[:1] == '/' else ' ' + label}",
                      "url": c.page.url, "text": page_alerts.sentence(c), "severity": c.severity,
                      "pages": e["pages"], "broken_links": e["broken"] if alert.own else 0,

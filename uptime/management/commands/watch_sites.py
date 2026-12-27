@@ -16,7 +16,7 @@ class Command(BaseCommand):
         parser.add_argument("--site", help="only this domain, without the second look")
 
     def handle(self, *args, **opts):
-        sites = Site.objects.filter(watch__on=True, active=True).select_related("google_conn__owner", "bing_conn__owner")
+        sites = Site.websites.filter(watch__on=True, active=True).select_related("google_conn__owner", "bing_conn__owner")
         if opts["site"]:
             sites = sites.filter(domain=opts["site"])
         else:

@@ -227,7 +227,7 @@ def set_properties(user, site, pk, google, analytics):
         if google not in search:
             raise BadInput("Pick a Search Console property from the list.")
         if search[google]["domain"] != site.domain:
-            raise BadInput(f"That property is not for {site.domain}.")
+            raise BadInput(f"That property is not for {site.label}.")
     if analytics and not (same and analytics == site.ga4_property) and analytics not in known:
         raise BadInput("Pick an Analytics property from the list.")
     return service.use_properties(site, conn, google, analytics)

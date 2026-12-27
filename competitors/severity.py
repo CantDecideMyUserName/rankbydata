@@ -10,6 +10,8 @@ from .structured import parts
 LARGE_WORDS = 100
 LARGE_SHARE = 0.25
 SMALL_WORDS = 30
+# a page people find
+LINK_CLICKS = 10
 
 
 def is_noindex(robots):
@@ -93,3 +95,13 @@ def reasons(kind, stats, detail, before, after, url):
 def severity(kind, stats, detail, before, after, url):
     found = reasons(kind, stats, detail, before, after, url)
     return found[0][0] if found else Change.MINOR
+
+
+# clicks: from Google in 28 days
+def of_links(lost, gained, before, after, clicks):
+    net = lost - gained
+    if net <= 0:
+        return Change.MINOR
+    share = net / before
+    heavy = not after or net >= 3 and share >= 0.5 or clicks >= LINK_CLICKS and share >= 0.2
+    return Change.IMPORTANT if heavy else Change.MINOR

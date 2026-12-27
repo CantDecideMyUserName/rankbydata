@@ -5,6 +5,7 @@ from django.db.models import Max, Min
 from django.http import JsonResponse
 from django.urls import path, reverse
 
+from aisearch.sync import TYPES as AI_TYPES
 from tracker.access import is_admin
 from tracker.analytics.bing.context import data_bounds as bing_bounds
 from tracker.analytics.dates import data_bounds as google_bounds
@@ -22,7 +23,8 @@ from .connection import row_json
 NAMES = {"gsc": "Search Console", "bing": "Bing", "ga4": "Analytics", "clarity": "Clarity"}
 PARTS = {
     "": "main numbers", "site": "totals", "country": "countries", "device": "devices",
-    "types": "images, news and Discover", "ai": "Google AI answers", "query_page": "queries by page", "query_pages": "queries by page",
+    "types": "images, news and Discover", "ai": "Google AI answers",
+    "ai_disc": "AI in Discover", "query_page": "queries by page", "query_pages": "queries by page",
     "pages": "pages", "url": "pages", "events": "key events", "notfound": "pages not found", "source": "sources",
 }
 RUNS = 200
@@ -85,6 +87,8 @@ def _stored(site):
             ("ga4", "Analytics", bool(site.ga4_property), ga4_bounds(site), "Sessions, pages, sources, key events"),
             ("clarity", "Clarity", ClarityConnection.objects.filter(site=site).exists(),
              (clarity["a"], clarity["b"]), "Sessions, scrolling, clicks that go nowhere")]
+    if site.platform:
+        rows = rows[:1]
     return [{"source": key, "label": label, "connected": on, "holds": holds,
              "first": first.isoformat() if first else None, "last": last.isoformat() if first else None,
              "days": (last - first).days + 1 if first else 0}
@@ -99,7 +103,7 @@ def _run_state(run):
 
 def _sync_json(user, runs):
     # one sync reads several reports
-    runs = [r for r in runs if r.dataset != "ai" or _run_state(r) != "failed"] or runs
+    runs = [r for r in runs if r.dataset not in AI_TYPES or _run_state(r) != "failed"] or runs
     states = {_run_state(r) for r in runs}
     bad = next((r for r in runs if _run_state(r) == "failed"), None)
     first, last = [r.start_date for r in runs if r.start_date], [r.end_date for r in runs if r.end_date]

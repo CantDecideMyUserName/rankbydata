@@ -5,6 +5,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_safe
 
 from competitors.views import competitor_favicon, site_favicon
+from tracker import profiles
 from tracker.access import get_site_or_404, is_admin
 
 from . import shell
@@ -16,7 +17,8 @@ from .pages import ADMIN_ONLY, OWNER_ONLY
 @cache_control(private=True, no_cache=True)
 def site_page(request, domain, page, section=""):
     site = get_site_or_404(request.user, domain)
-    return render(request, f"dash/{page}.html", shell.context(request, page, site, section))
+    template = "websites_only" if profiles.no_page(site, page, section) else page
+    return render(request, f"dash/{template}.html", shell.context(request, page, site, section))
 
 
 @require_safe

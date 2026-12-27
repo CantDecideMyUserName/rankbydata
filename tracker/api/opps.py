@@ -62,7 +62,7 @@ def csv_response(ctx, name, header, rows):
     for row in rows:
         writer.writerow([_custom_cell(None, h, v) for h, v in zip(header, row)])
     resp = HttpResponse(out.getvalue(), content_type="text/csv; charset=utf-8")
-    fname = f"{ctx.site.domain}-{name}-{ctx.range.start}-{ctx.range.end}.csv"
+    fname = f"{ctx.site.file_name}-{name}-{ctx.range.start}-{ctx.range.end}.csv"
     resp["Content-Disposition"] = f'attachment; filename="{fname}"'
     return resp
 

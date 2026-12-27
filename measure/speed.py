@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 from django.db.models import Q, Sum
 from django.utils import timezone
 
+from moved.join import moves_of
 from tracker.analytics.dates import data_bounds
 from tracker.connections import service
 from tracker.models import GscPageDay, Site
@@ -29,12 +30,12 @@ def page_clicks(site):
     _, through = data_bounds(site)
     if through is None:
         return {}
-    start, out = through - timedelta(days=2 * DAYS - 1), defaultdict(lambda: [0, 0])
+    start, out, name = through - timedelta(days=2 * DAYS - 1), defaultdict(lambda: [0, 0]), moves_of(site).name
     cut = through - timedelta(days=DAYS - 1)
     for old, rows in ((0, Q(date__gte=cut)), (1, Q(date__lt=cut))):
         for page, clicks in (GscPageDay.objects.filter(rows, site=site, date__gte=start, date__lte=through)
                              .order_by().values_list("page").annotate(Sum("clicks"))):
-            out[page][old] = clicks
+            out[name(page)][old] += clicks
     return dict(out)
 
 
@@ -107,7 +108,7 @@ def check(site):
 
 # only sites somebody asked for
 def due(done=()):
-    qs = Site.objects.filter(active=True, speed__asked__isnull=False).exclude(pk__in=done)
+    qs = Site.websites.filter(active=True, speed__asked__isnull=False).exclude(pk__in=done)
     return qs.order_by("speed__asked", "pk").first()
 
 

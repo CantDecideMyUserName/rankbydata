@@ -141,16 +141,13 @@ def _page_windows(ctx, src, wins):
     if src == "page_day":
         qs = (GscPageDay.objects.filter(site=ctx.site).filter(span).order_by().values_list("page")
               .annotate(**_win_ann(last, before, yoy)))
-        for p, *vals in qs.iterator(chunk_size=20000):
-            if keep_p(p):
-                pages[p] = [v or 0 for v in vals]
+        for p, *vals in C.Data(ctx).fold((r for r in qs.iterator(chunk_size=20000) if keep_p(r[0])), 0, 1):
+            pages[p] = [v or 0 for v in vals]
         return pages, queries
     queries = defaultdict(list)
     qs = passing(GscQueryPageDay.objects.filter(site=ctx.site).filter(span).order_by(), "query", ctx.filters.query)
     qs = _pos(ctx, qs).values_list("page", "query").annotate(**_win_ann(last, before, yoy))
-    for p, q, *vals in qs.iterator(chunk_size=20000):
-        if not keep_p(p):
-            continue
+    for p, q, *vals in C.Data(ctx).fold((r for r in qs.iterator(chunk_size=20000) if keep_p(r[0])), 0, 2):
         vals = [v or 0 for v in vals]
         a = pages.get(p)
         if a is None:
@@ -173,14 +170,20 @@ def _page_query_lists(ctx, data, pages, wins):
         return {}
     out = defaultdict(list)
     ann = _win_ann(last, before, last)
-    pages = sorted(pages)
-    for n in range(0, len(pages), CHUNK):
-        qs = (GscQueryPageDay.objects.filter(site=ctx.site, page__in=pages[n:n + CHUNK],
-                                             date__gte=before.start, date__lte=last.end)
-              .order_by().values_list("page", "query").annotate(**ann)
-              # other queries count nowhere
-              .filter(Q(bc__gt=0) | Q(bi__gte=DEMAND_SEEN)))
-        for p, q, lc, bc, _, li, lpw, bi, bpw in qs.iterator(chunk_size=20000):
+    pages = sorted(data.stored_pages(pages))
+
+    def rows():
+        for n in range(0, len(pages), CHUNK):
+            qs = (GscQueryPageDay.objects.filter(site=ctx.site, page__in=pages[n:n + CHUNK],
+                                                 date__gte=before.start, date__lte=last.end)
+                  .order_by().values_list("page", "query").annotate(**ann))
+            # other queries count nowhere
+            if not data.moves:
+                qs = qs.filter(Q(bc__gt=0) | Q(bi__gte=DEMAND_SEEN))
+            yield from qs.iterator(chunk_size=20000)
+
+    for p, q, lc, bc, _, li, lpw, bi, bpw in data.fold(rows(), 0, 2):
+        if bc or (bi or 0) >= DEMAND_SEEN:
             out[p].append((q, bc or 0, lc or 0, bi or 0, li or 0, bpw or 0, lpw or 0))
     return out
 
@@ -348,13 +351,15 @@ def _heat_cells(ctx, src, buckets, grain):
     index = {_bkey(b.start, grain): k for k, b in enumerate(buckets)}
     trunc = TruncMonth("date") if grain == "month" else TruncWeek("date")
     start, end = buckets[0].start, buckets[-1].end
-    keep_p = _keep_page(ctx)
+    keep_p, name = _keep_page(ctx), C.Data(ctx).page_name(("page",))
     cells = {}
 
     def add(p, b, c, i):
         k = index.get(_bkey(b, grain))
         if k is None:
             return
+        if name is not None:
+            p = name(p)
         a = cells.get(p)
         if a is None:
             a = cells[p] = ([0] * n, [0] * n)
@@ -457,7 +462,8 @@ def page_queries(ctx, url, vs="2mo", limit=50, cell=None):
                "cp": Sum(pw, filter=_span(cur), output_field=FloatField()),
                "pc": Sum("clicks", filter=_span(prev)), "pi": Sum("impressions", filter=_span(prev)),
                "pp": Sum(pw, filter=_span(prev), output_field=FloatField())}
-        qs = GscQueryPageDay.objects.filter(site=ctx.site, page=url).filter(_span(cur) | _span(prev)).order_by()
+        qs = GscQueryPageDay.objects.filter(site=ctx.site, page__in=data.stored_pages([url]))
+        qs = qs.filter(_span(cur) | _span(prev)).order_by()
         qs = _pos(ctx, passing(qs, "query", ctx.filters.query))
         found = []
         tc, tp = [0, 0, 0.0, 0], [0, 0, 0.0, 0]

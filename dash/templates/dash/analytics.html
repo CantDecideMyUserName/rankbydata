@@ -1,5 +1,5 @@
 {% extends "dash/base.html" %}{% load static dash %}
-{% block head %}<style>
+{% block head %}<link rel="stylesheet" href="{% static 'dash/kit/compare.css' %}"><style>
 #bar[hidden], #kp[hidden], .wrap [hidden] { display: none !important; }
 .stk { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; min-width: 0; }
 .two2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; flex: 1; }
@@ -19,10 +19,10 @@
 }
 .dk { height: 34px; padding: 0 13px; border-radius: 9px; background: var(--ink); color: #fff; font-weight: 600; }
 </style>{% endblock %}
-{% block js %}<script src="{% static 'dash/pages/ga4.js' %}" defer></script><script src="{% static 'dash/pages/analytics.js' %}" defer></script>{% endblock %}
+{% block js %}<script src="{% static 'dash/kit/compare.js' %}" defer></script><script src="{% static 'dash/pages/ga4.js' %}" defer></script><script src="{% static 'dash/pages/analytics.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="bar" id="bar"></div>
-<div class="ttl"><h1>{{ title }}</h1><p id="sub">{{ site.domain }}</p><div id="fresh">&nbsp;</div></div>
+<div class="ttl"><h1>{{ title }}</h1><p id="sub">{{ site.label }}</p><div id="fresh">&nbsp;</div></div>
 <p class="warn" id="wn" hidden></p>
 <div class="kp five" id="kp"></div>
 <div class="wrap" id="wrap">

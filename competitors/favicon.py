@@ -8,6 +8,8 @@ import urllib3
 from django.core.cache import cache
 from django.utils.html import escape
 
+from tracker import profiles
+
 from . import conf
 from .fetch import REDIRECT_CODES, UnsafeURL, Watchdog, check_url, make_session
 
@@ -83,7 +85,7 @@ def _key(domain):
 
 
 def get_icon(domain):
-    hit = cache.get(_key(domain))
+    hit = "" if profiles.is_key(domain) else cache.get(_key(domain))
     if hit is None and conf.get("ICONS"):
         _later(domain)
     return hit or None

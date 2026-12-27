@@ -13,7 +13,7 @@ from pathlib import Path
 from django.conf import settings
 from django.test import SimpleTestCase
 
-DEPLOY = Path(settings.BASE_DIR) / "deploy"
+DEPLOY = settings.REPO_DIR / "deploy"
 # every program that would touch a server
 FAKES = {
     "flock": "exit 0", "sleep": "exit 0", "pkill": "exit 1", "pgrep": "exit 1",
@@ -268,7 +268,8 @@ class BackupTests(Box):
         self.assertIn(f"rm -r {kept}", said)
         steps = [n for n in self.lines() if n.startswith("manage") or "web" in n or "RENAME" in n]
         self.assertEqual([re.sub(r"_before_\d+", "_before", s) for s in steps], [
-            "manage move_history --check [history.new]", "systemctl stop rank-by-data-web.service",
+            "manage move_history --check [history.new]", "systemctl stop rank-by-data-web-spare.service",
+            "systemctl stop rank-by-data-web.service",
             'ALTER DATABASE "rank_by_data" RENAME TO "rank_by_data_before"',
             'ALTER DATABASE "rank_by_data_new" RENAME TO "rank_by_data"', "manage migrate --noinput [history]",
             "manage move_history [history]", "systemctl start rank-by-data-web.service"])
@@ -332,6 +333,7 @@ class SwitchTests(Box):
             "systemctl start rank-by-data-backup.service",
             "systemctl stop rank-by-data-sync.timer rank-by-data-sync.service",
             "systemctl stop rank-by-data-backup.timer rank-by-data-backup.service",
+            "systemctl stop rank-by-data-web-spare.service",
             "systemctl stop rank-by-data-web.service",
             "manage move_history --keep [history.new]",
             "systemctl restart rank-by-data-web.service",
@@ -403,7 +405,7 @@ class SetupTests(SimpleTestCase):
         rule = text.index('[ -n "$(app_env HISTORY_DIR)" ] && ! knows_files "$rel"')
         self.assertLess(text.index("tar -x"), rule)
         self.assertLess(rule, text.index("migrate --noinput"))
-        self.assertLess(rule, text.index('point_to "$rel"'))
+        self.assertLess(rule, text.index('go_live web "$APP_DIR" "$rel"'))
 
     def test_setup_moves_an_older_server_once(self):
         text = (DEPLOY / "setup.sh").read_text()

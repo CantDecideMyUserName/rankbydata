@@ -4,17 +4,18 @@ from datetime import timedelta
 
 from django.db.models import Max, Sum
 
+from moved.join import moves_of
 from tracker.analytics.context import build_context
 from tracker.analytics.countries import country_info, device_label
 from tracker.analytics.data import Data, Unavailable
 from tracker.analytics.dates import DateRange, data_bounds, short_date
 from tracker.analytics.filters import priority_page_predicate, url_path
 from tracker.analytics.sections import MESSAGES as SHARED, change
-from tracker.analytics.sources import choose_source
-from tracker.models import GscTypePageDay, GscTypeSiteDay, SyncRun
+from tracker.analytics.sources import UNAVAILABLE, choose_source
+from tracker.models import GscSiteDay, GscTypePageDay, GscTypeSiteDay, SyncRun
 
 from .models import AiCountryDay, AiDeviceDay
-from .sync import FIRST_DAY, TYPE
+from .sync import DISCOVER, FIRST_DAY, TYPE
 
 TABLES = {
     "": (GscTypeSiteDay, {"search_type": TYPE}),
@@ -70,6 +71,7 @@ class Report:
             state = replace(state, compare="off")
             web = context("web", state)
         self.web, self.ai = web, context(TYPE, state)
+        self.of = lambda kind: context(kind, state)
         self.levels = web.filters.levels
         if "query" in self.levels:
             self.gone = self.gone or "no_queries"
@@ -98,14 +100,16 @@ class Report:
         model, only = TABLES[field]
         test = getattr(self.ai.filters, field) if field else None
         cols = (["date"] if by_day else []) + ([field] if field else [])
-        out = []
+        out, name = [], None
+        if dim == "page" and not by_day:
+            name = Data(self.ai).page_name(("page",))
         for rng in self.periods():
             rows = (model.objects.filter(site=self.site, date__range=(rng.start, rng.end), **only).order_by()
                     .values_list(*cols).annotate(c=Sum("clicks"), i=Sum("impressions")))
             store = defaultdict(lambda: [0, 0])
             for r in rows:
                 if test is None or test(r[-3]):
-                    a = store[r[0]]
+                    a = store[name(r[0]) if name else r[0]]
                     a[0] += r[-2]
                     a[1] += r[-1]
             out.append(store)
@@ -141,6 +145,30 @@ class Report:
             return self._split(data.stream(src))
         cur, prev = data.keyed(src, (dim,))
         return [cur] if prev is None else [cur, prev]
+
+    # clicks and times shown per period
+    def _sums(self, kind):
+        ctx = self.of(kind)
+        src = choose_source(ctx)
+        if src == UNAVAILABLE:
+            return None
+        days = self._live(ctx, "", True) if src == "live" else self._split(Data(ctx).stream(src))
+        return [[sum(v[n] for v in d.values()) for n in (0, 1)] for d in days]
+
+    # part of Discover, never of these
+    def discover(self):
+        if not GscTypeSiteDay.objects.filter(site=self.site, search_type=DISCOVER, impressions__gt=0).exists():
+            return None
+        mine = self._sums(DISCOVER)
+        if mine is None:
+            return None
+        every = self._sums("discover") or [None] * len(mine)
+        out = []
+        for (clicks, shown), whole in zip(mine, every):
+            out.append({"clicks": clicks, "impressions": shown, "ctr": round(clicks / shown, 4) if shown else None,
+                        "discover_clicks": whole and whole[0],
+                        "share": round(clicks / whole[0], 4) if whole and whole[0] else None})
+        return {"cur": out[0], "prev": out[1] if len(out) > 1 else None}
 
 
 def _numbers(ai, google):
@@ -201,6 +229,7 @@ def overview(site, state, user=None):
             "totals": {"cur": cur, "prev": prev,
                        "change": {k: change(cur[k], prev[k], "ctr" if k == "share" else k)
                                   for k in ("clicks", "impressions", "ctr", "share")} if two else None},
+            "discover": rep.discover(),
             "buckets": [{**_span(b), "partial": b.partial} for b in rep.web.buckets],
             "prev_buckets": [_span(b) for b in rep.web.prev_buckets] if two else None,
             "series": {"cur": series(0, rep.web.buckets), "prev": series(1, rep.web.prev_buckets) if two else None},
@@ -226,7 +255,7 @@ def _rows(rep, dim, make):
 
 def pages(site, state, user=None):
     def fn(rep):
-        starred = priority_page_predicate(site, rep.web.range)
+        starred = priority_page_predicate(site, rep.web.range, moves=moves_of(site))
         rows = _rows(rep, "page", lambda p: {"label": url_path(p), "url": p, "filter": f"page:equals:{p}",
                                              "priority": starred(p)})
         clicks, shown = (sum(r["cur"][k] for r in rows) for k in ("clicks", "impressions"))

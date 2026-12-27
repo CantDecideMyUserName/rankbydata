@@ -92,7 +92,7 @@ def run(sites, now=None):
         return None
     try:
         now = now or timezone.now()
-        due = list(Watch.objects.filter(site__in=sites, on=True).filter(Q(next_at=None) | Q(next_at__lte=now)).select_related("site"))
+        due = list(Watch.objects.filter(site__in=sites, site__platform="", on=True).filter(Q(next_at=None) | Q(next_at__lte=now)).select_related("site"))
         if not due:
             return {"checked": 0, "down": 0, "again": False, "lines": mails.deliver(now)}
         book = servers() if any(w.domain_next is None or w.domain_next <= now for w in due) else None

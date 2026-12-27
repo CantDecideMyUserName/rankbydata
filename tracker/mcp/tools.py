@@ -10,7 +10,9 @@ from django.utils import timezone
 from teams import rules
 from teams.models import VIEWER
 
+from .. import profiles
 from ..analytics import impact
+from ..analytics import tracking as tr
 from ..analytics.filters import url_path
 from ..api import crud, opps_action, opps_cannibal, opps_ctr, opps_decay, opps_gems, opps_striking, tracking
 from ..api import overview as ov
@@ -38,7 +40,7 @@ GROUP_BY = {"query": "queries", "page": "pages", "country": "countries", "device
             "content_group": "groups", "topic_cluster": "clusters"}
 RULE_OPS = ("contains", "not_contains", "equals", "not_equals", "regex", "not_regex", "any", "not_any")
 INDEX_STATUSES = ("indexed", "not_indexed", "crawled", "discovered", "unknown", "excluded", "error", "pending")
-TIMELINE_KINDS = {"notes": "note", "updates": "update", "content_changes": "change"}
+TIMELINE_KINDS = {"notes": "notes", "updates": "updates", "content_changes": "changes", "internal_links": "links"}
 GA4_FILTERS = ("page:", "group:", "priority")
 PAGE = 500
 
@@ -95,8 +97,10 @@ FILTERS = A("Filters, all must match. Forms: query:contains:x, query:not_contain
             "device:include:MOBILE, brand:only, brand:exclude, cluster:<id>, group:<id>, priority, pos:top10.")
 AI_ANSWERS = ("Google's AI answers (AI Overviews and AI Mode, one number for both). They are part of web, so never add "
               "the two. They have no searches and no position, and start on 18 May 2026.")
-SEARCH_TYPE = E(f"Search type. ai is only {AI_ANSWERS} Image, news and video are not supported.",
-                ("web", "ai", "discover"), "web")
+AI_DISCOVER = ("the AI features inside Google Discover. They are part of discover, so never add the two, and they are not in "
+               "ai. They have no searches, positions or devices, and start on 18 May 2026.")
+SEARCH_TYPE = E(f"Search type. ai is only {AI_ANSWERS} ai_disc is only {AI_DISCOVER} Image, news and video are not "
+                "supported.", ("web", "ai", "ai_disc", "discover"), "web")
 SORT = E("Sort by.", SORTS, "clicks")
 GRANULARITY = E("Interval for date rows. Picked from the range when left out.", ("day", "week", "month"))
 RULES = A("Rules, all must match. field is query or page, op is one of " + ", ".join(RULE_OPS) +
@@ -272,6 +276,8 @@ def _row(r):
     if r.get("priority"):
         out["priority"] = True
     out.update(_flat(r.get("cur"), r.get("prev")))
+    if r.get("old"):
+        out["old_pages"] = [{"url": o["url"], "redirect_added": o["added"], **_flat(o["cur"], o["prev"])} for o in r["old"]]
     return out
 
 
@@ -400,7 +406,7 @@ def get_sites(request, a):
     sites = list(sites_for(request.user).filter(active=True).order_by("domain"))
     favs = set(UserSitePref.objects.filter(user=request.user, favourite=True).values_list("site_id", flat=True))
     index_on = set(IndexSetting.objects.filter(enabled=True, site__in=sites).values_list("site_id", flat=True))
-    items = [{"domain": s.domain, "name": s.name,
+    items = [{"domain": s.domain, "name": s.name, **profiles.described(s),
               "sources": {"google": bool(s.gsc_property), "bing": bool(s.bing_site_url), "ga4": bool(s.ga4_property)},
               "favourite": s.pk in favs, "index_enabled": s.pk in index_on}
              for s in sites if not a.get("priority_only") or s.pk in favs]
@@ -457,7 +463,7 @@ def _listing(section):
 
 def get_discover_traffic(request, a):
     site = _site(request, a["domain"])
-    params = _state({**a, "search_type": "discover", "compare": a.get("compare")})
+    params = _state({**a, "search_type": "ai_disc" if a["ai_only"] else "discover", "compare": a.get("compare")})
     chart_body, out = _totals(request, site, params)
     group_by = a["group_by"]
     result = {"domain": site.domain, **_period(chart_body), "group_by": group_by, **out}
@@ -507,14 +513,13 @@ def get_site_timeline(request, a):
         raise ToolError("Send both start and end, or neither.")
     if a.get("start"):
         p.update({"range": "custom", "start": a["start"], "end": a["end"]})
-    p["kind"] = {"notes": "notes", "updates": "updates", "content_changes": "changes"}[kinds[0]] if len(kinds) == 1 \
-        else "all"
+    p["kind"] = TIMELINE_KINDS[kinds[0]] if len(kinds) == 1 else "all"
     want = {TIMELINE_KINDS[k] for k in kinds}
     items, page, body = [], 1, {}
     while len(items) < a["limit"]:
         body = call(request, tracking.timeline, params={**p, "page": page, "per": 200}, domain=site.domain)
         for g in body.get("groups") or []:
-            items += [_timeline_item(it) for it in g.get("items") or [] if it.get("type") in want]
+            items += [_timeline_item(it) for it in g.get("items") or [] if tr.sort_of(it) in want]
         if page >= body.get("pages", 1):
             break
         page += 1
@@ -843,16 +848,19 @@ TOOLS = {
         get_search_traffic),
     "list_queries": T("Search queries for one site with clicks, impressions, CTR and position.", LIST_ARGS,
                       _listing("queries")),
-    "list_pages": T("Pages for one site with clicks, impressions, CTR and position.", LIST_ARGS,
+    "list_pages": T("Pages for one site with clicks, impressions, CTR and position. old_pages are the redirected "
+                    "pages counted in a row.", LIST_ARGS,
                     _listing("pages")),
     "get_discover_traffic": T(
         "Google Discover performance for one site, by date, page or section.",
         {"domain": DOMAIN, **PERIOD, "granularity": GRANULARITY,
          "group_by": E("How to group rows.", ("date", "page", "content_group"), "date"),
+         "ai_only": B(f"Only {AI_DISCOVER}", False),
          "limit": I("Rows to return.", 100, 1, 1000)},
         get_discover_traffic),
     "get_site_timeline": T(
-        "One timeline of notes, Google updates and content changes on the site. Defaults to the last 90 days. Each has "
+        "One timeline of notes, Google updates, content changes and pages of the site that gained or lost internal "
+        "links (kind internal_links, change.links has the numbers). Defaults to the last 90 days. Each has "
         "up to two answers, over different days, so they can differ. test compares the same number of days before and "
         "after the date (56 unless the site is set to another number). by_month, for notes and changes of your own "
         "pages, is Results by month in the app: the 28 days before with each 28 days after, up to 3 months, against "
@@ -1026,6 +1034,13 @@ def _role(request, name, tool, a):
         raise ToolError(rules.TOO_LOW)
 
 
+# a profile says what it is
+def _social(request, body):
+    if isinstance(body, dict) and profiles.is_key(body.get("domain") or ""):
+        return {"domain": body["domain"], **profiles.described(_site(request, body["domain"])), **body}
+    return body
+
+
 def run(request, name, args):
     tool = TOOLS.get(name)
     if tool is None or not member.offers(request.user, name, tool):
@@ -1040,13 +1055,15 @@ def run(request, name, args):
             raise ToolError(APP_READ_ONLY if from_app else DENIED[tool["level"]])
         a = check(tool["inputSchema"], args)
         _role(request, name, tool, a)
+        if profiles.no_tool(name, a) and _site(request, a["domain"]):
+            raise ToolError(profiles.WEBSITES_ONLY)
         if tool["confirm"] and a.pop("confirm", None) is not True:
             would = tool["confirm"](request, a)
             if would:
                 _audit_end(row, "preview")
                 return _result({"needs_confirm": True, "would": would, "next": CONFIRM_NEXT})
         a.pop("confirm", None)
-        out = _result(tool["fn"](request, a))
+        out = _result(_social(request, tool["fn"](request, a)))
     except ToolError as e:
         _audit_end(row, "error", str(e))
         return _result(str(e), error=True)

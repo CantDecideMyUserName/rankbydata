@@ -117,7 +117,7 @@ def check_competitor(competitor):
 
 # oldest first, within the same limits
 def start_waiting():
-    rows = Competitor.objects.filter(waiting__isnull=False, active=True, site__active=True).order_by("waiting")
+    rows = Competitor.objects.filter(waiting__isnull=False, active=True, site__active=True, site__platform="").order_by("waiting")
     started, full = 0, []
     for c in rows.select_related("site__google_conn__owner", "site__bing_conn__owner"):
         if owners(c.site) in full or running.is_running(c.domain):

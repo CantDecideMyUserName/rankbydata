@@ -1,5 +1,5 @@
 (function () {
-  const { $, all, api, boot, dialog, esc, ico, site, toast } = K;
+  const { $, all, api, boot, dialog, esc, ico, nm, site, toast } = K;
   const IDEAS = [
     ["trendDown", "Why did clicks change?"],
     ["target", "What should I fix first?"],
@@ -297,7 +297,7 @@
       "dr",
       `<div class="dw"><div class="ch"><h3>Ask AI</h3>${
         site
-          ? `<span class="muted t">${esc(site)}</span>`
+          ? `<span class="muted t">${esc(nm(site))}</span>`
           : '<select class="in" id="a-site" aria-label="Site"></select>'
       }<span class="sp"></span><button class="ib" type="button" id="a-new" data-tip="New chat" aria-label="New chat" hidden>${ico("edit")}</button><button class="ib" type="button" data-close aria-label="Close">${ico(
         "close",
@@ -335,7 +335,7 @@
       const pick = $("a-site");
       K.sites().then(
         (rows) => {
-          pick.innerHTML = rows.map((s) => `<option>${esc(s.domain)}</option>`).join("");
+          pick.innerHTML = rows.map((s) => `<option value="${esc(s.domain)}">${esc(nm(s.domain, s.name))}</option>`).join("");
           about = pick.value;
         },
         (e) => toast(e.message, 1),

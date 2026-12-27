@@ -42,7 +42,7 @@
     {% if client.on %}<span class="who0">{% if client.logo_w %}<img src="{{ logo }}?v={{ client.version }}" alt="{{ client.name }}" width="{{ client.logo_w }}" height="{{ client.logo_h }}">{% else %}<strong class="t">{{ client.name }}</strong>{% endif %}</span><span class="cut" aria-hidden="true"></span>{% endif %}
     {% if back %}<a class="ib" id="back" href="{{ back }}" aria-label="All sites" data-tip="All sites">{% icon "cards" %}</a>{% endif %}
     <span class="fav" data-f="{{ site.domain|first }}"><img src="{{ icon }}" alt=""></span>
-    <h1 class="t">{{ site.name }}</h1>{% if site.name != site.domain %}<span class="muted t hs">{{ site.domain }}</span>{% endif %}
+    <h1 class="t">{{ site.name }}</h1>{% if site.name != site.label %}<span class="muted t hs">{{ site.label }}</span>{% endif %}
     <span id="to"></span>
   </header>{% endif %}
   <div class="bar" id="bar"></div>

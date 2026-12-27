@@ -2,13 +2,14 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 from django.conf import settings
 from django.test import SimpleTestCase
 
-ROOT = Path(settings.BASE_DIR)
+ROOT = settings.REPO_DIR
 IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 
 
@@ -112,6 +113,29 @@ class ServerFilesTest(SimpleTestCase):
         for service in (n for n in units if n.endswith(".service")):
             self.assertEqual(self.setting(units, service, "MemoryMax"), "2000M", service)
         self.assertEqual(self.setting(units, "rank-by-data-web.service", "Restart"), "always")
+
+    def test_the_spare_copy_runs_like_the_main_one(self):
+        units = self.units()
+        for name, main, spare in (("web", "8030", "8031"),):
+            one, two = (units[f"rank-by-data-{n}.service"] for n in (name, f"{name}-spare"))
+            for key in ("ExecStart", "WorkingDirectory"):
+                said = [re.search(rf"^{key}=(.*)$", text, re.M).group(1) for text in (one, two)]
+                self.assertEqual(said[0].replace(main, spare), said[1])
+            # never on its own
+            self.assertNotRegex(two, r"\[Install\]|Restart=")
+        conf = self.written()["etc/nginx/sites-available/rank-by-data"]
+        self.assertEqual(re.findall(r"^    server 127\.0\.0\.1:(\d+) max_fails=0( backup)?;$", conf, re.M),
+                         [("8030", ""), ("8031", " backup")])
+
+    def test_the_app_is_loaded_before_its_port_opens(self):
+        for name in ("web", "web-spare"):
+            self.assertIn(" --preload", self.units()[f"rank-by-data-{name}.service"])
+        # a fork loses threads and shares connections
+        code = ("import threading, config.wsgi; from django.db import connections; "
+                "print(threading.active_count(), [c.alias for c in connections.all(initialized_only=True) if c.connection])")
+        said = subprocess.run([sys.executable, "-W", "ignore", "-c", code], cwd=settings.BASE_DIR, env={**os.environ, "DEBUG": "1"},
+                              check=True, capture_output=True, text=True).stdout
+        self.assertEqual(said.strip(), "1 []")
 
     def test_a_deploy_does_not_print_the_sites(self):
         text = (ROOT / "deploy/deploy.sh").read_text()

@@ -55,7 +55,7 @@
     return L.length
       ? L.map(
           (s) =>
-            `<label class="ck">${K.fav(s.domain)}<span class="t">${esc(s.domain)}</span>${s.has_data ? "" : '<span class="muted">No data yet</span>'}<input type="checkbox" value="${esc(s.domain)}"${
+            `<label class="ck">${K.fav(s.domain)}<span class="t">${esc(K.nm(s.domain))}</span>${s.has_data ? "" : '<span class="muted">No data yet</span>'}<input type="checkbox" value="${esc(s.domain)}"${
               F.sites.includes(s.domain) ? " checked" : ""
             }${s.domain === site ? " disabled" : ""}></label>`,
         ).join("")

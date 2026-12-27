@@ -9,7 +9,9 @@ from django.db import DatabaseError
 from django.db.models import Max, Q
 from django.utils import timezone
 
+from aisearch.sync import TYPES as AI_TYPES
 from prepared.build import prepare_site
+from score import store as score
 from tracker import parallel, sync, sync_bing, sync_clarity, sync_ga4
 from tracker.management.commands import fetch_google_updates
 from tracker.models import BingSiteDay, Site, SyncRun
@@ -78,7 +80,7 @@ def stoppable():
 def in_order(sites):
     rows = SyncRun.objects.filter(site__in=sites).order_by().values_list("site")
     last = {pk: (good, bad) for pk, good, bad in rows.annotate(
-        good=Max("started", filter=Q(ok=True)), bad=Max("started", filter=Q(ok=False) & ~Q(dataset="ai")))}
+        good=Max("started", filter=Q(ok=True)), bad=Max("started", filter=Q(ok=False) & ~Q(dataset__in=AI_TYPES)))}
 
     def key(site):
         good, bad = (t.timestamp() if t else 0 for t in last.get(site.pk, (None, None)))
@@ -159,7 +161,7 @@ class Command(BaseCommand):
         failed = held = 0
         try:
             with limits.time_limit(BACKFILL_SECONDS if opts["backfill"] else SITE_SECONDS):
-                for source in sources:
+                for source in [s for s in sources if s == "gsc" or not site.platform]:
                     with creds.use_site(site):
                         if source == "bing" and not only_bing:
                             runs = self.run_bing(site, opts)
@@ -182,6 +184,8 @@ class Command(BaseCommand):
                 if mine:
                     # heavy on the processor
                     with PREPARING:
+                        if "gsc" in sources:
+                            score.count_safely(site, self.stdout.write)
                         prepare_site(site, log_line=self.stdout.write)
         if opts["pending"] and not held:
             Site.objects.filter(pk=site.pk).update(backfill_pending=False)

@@ -1,5 +1,5 @@
 {% extends "dash/base.html" %}{% load static dash %}
-{% block head %}<style>
+{% block head %}<link rel="stylesheet" href="{% static 'dash/kit/compare.css' %}"><style>
 .wrap > [hidden] { display: none; }
 #aw { flex: 1 1 240px; }
 #aw a { width: fit-content; display: flex; align-items: center; gap: 6px; }
@@ -65,10 +65,10 @@
 }
 .dk { height: 34px; padding: 0 13px; border-radius: 9px; background: var(--ink); color: #fff; font-weight: 600; }
 </style>{% endblock %}
-{% block js %}<script src="{% static 'dash/pages/performance.js' %}" defer></script>{% endblock %}
+{% block js %}<script src="{% static 'dash/kit/compare.js' %}" defer></script><script src="{% static 'dash/pages/performance.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="bar" id="bar"></div>
-<div class="ttl"><h1>{{ title }}</h1><p id="sub">{{ site.domain }}</p><p id="aw" hidden></p><div id="fresh">&nbsp;</div></div>
+<div class="ttl"><h1>{{ title }}</h1><p id="sub">{{ site.label }}</p><p id="aw" hidden></p><div id="fresh">&nbsp;</div></div>
 <p class="warn" id="wn" hidden></p>
 <div class="kp four" id="kp"></div>
 <div class="wrap">

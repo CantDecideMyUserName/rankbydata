@@ -306,8 +306,8 @@
               .map(
                 (k, i) =>
                   `<tr><td class="who"><span class="t" title="${esc(k.name)}">${esc(k.name)}</span>${k.via === "app" ? `<span class="s">Signed in, ${esc(k.app_host)}</span>` : ""}</td><td class="l hs muted">${k.via === "app" ? "" : esc(k.prefix)}</td><td class="l">${lb(LEVELS[k.level][0], k.level !== "read")}</td><td class="l hs"${
-                    k.limited && k.sites.length > 1 ? ` data-tip="${esc(k.sites.join("|"))}"` : ""
-                  }>${k.limited ? (k.sites.length === 1 ? esc(k.sites[0]) : count(k.sites.length, "site")) : "All sites"}</td><td class="hs">${date(k.created)}</td><td class="hs">${k.last_used ? date(k.last_used) : '<span class="muted">Never</span>'}</td><td><details data-i="${i}"></details></td></tr>`,
+                    k.limited && k.sites.length > 1 ? ` data-tip="${esc(k.sites.map((d) => K.nm(d)).join("|"))}"` : ""
+                  }>${k.limited ? (k.sites.length === 1 ? esc(K.nm(k.sites[0])) : count(k.sites.length, "site")) : "All sites"}</td><td class="hs">${date(k.created)}</td><td class="hs">${k.last_used ? date(k.last_used) : '<span class="muted">Never</span>'}</td><td><details data-i="${i}"></details></td></tr>`,
               )
               .join("")}</tbody></table></div><div class="cf">${count(live.length, "key")}${ended ? `, ${num(ended)} revoked` : ""}</div>`
           : empty("<b>No keys yet</b>Press New key to connect an AI app."),
@@ -384,7 +384,7 @@
       const list = (await K.sites()) || [];
       if (!$("k-s")) return;
       $("k-s").innerHTML =
-        list.map((s) => `<label><input type="checkbox" name="site" value="${esc(s.domain)}"${mine.includes(s.domain) ? " checked" : ""}>${K.fav(s.domain)}<span class="t">${esc(s.domain)}</span></label>`).join("") ||
+        list.map((s) => `<label><input type="checkbox" name="site" value="${esc(s.domain)}"${mine.includes(s.domain) ? " checked" : ""}>${K.fav(s.domain)}<span class="t">${esc(K.nm(s.domain))}</span></label>`).join("") ||
         '<div class="none muted" style="padding:9px">No sites yet</div>';
     };
     const picked = (f) => {
@@ -571,7 +571,7 @@
         .map(
           (u, i) =>
             `<tr${u.active ? "" : ' class="off"'}><td class="who"><span class="st0"><span class="t" title="${esc(u.name)}">${esc(u.name)}</span>${u.me ? '<span class="muted">you</span>' : ""}${u.active ? "" : lb("Off")}</span></td><td class="l"><span class="lb ${u.admin ? "p" : "me0"}">${u.admin ? "Admin" : "Member"}</span></td><td class="l hs muted">${
-              u.admin ? "All sites" : u.shared.length ? esc(u.shared.join(", ")) : "Nothing yet"
+              u.admin ? "All sites" : u.shared.length ? esc(u.shared.map((d) => K.nm(d)).join(", ")) : "Nothing yet"
             }</td><td class="hs">${date(u.joined)}</td><td class="hs">${u.last_seen ? date(u.last_seen) : '<span class="muted">Never</span>'}</td><td>${u.can_reset || u.can_change ? `<details data-i="${i}"></details>` : ""}</td></tr>`,
         )
         .join("")}</tbody></table></div><div class="cf">${count(list.length, "user")}</div>`,
@@ -636,7 +636,7 @@
         ? `<div class="tw"><table class="tb"><thead><tr><th>Site</th><th class="hs">Removed</th><th class="l hs">By</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${list
             .map(
               (s) =>
-                `<tr><td><span class="st0">${K.fav(s.domain)}<span class="t">${esc(s.domain)}</span></span></td><td class="hs">${date(s.deleted)}</td><td class="l hs muted">${esc(s.by)}</td><td><span class="rt"><button class="pill" type="button" data-back="${s.id}">Put back</button><button class="pill" type="button" data-gone="${s.id}">Delete</button></span></td></tr>`,
+                `<tr><td><span class="st0">${K.fav(s.domain)}<span class="t">${esc(K.nm(s.domain, s.name))}</span></span></td><td class="hs">${date(s.deleted)}</td><td class="l hs muted">${esc(s.by)}</td><td><span class="rt"><button class="pill" type="button" data-back="${s.id}">Put back</button><button class="pill" type="button" data-gone="${s.id}">Delete</button></span></td></tr>`,
             )
             .join("")}</tbody></table></div>`
         : `<div class="cx0">${ico("trash")}<h3>The trash is empty</h3><p>Sites you remove show up here. You can put them back.</p></div>`,
@@ -663,13 +663,14 @@
       .forEach(
         (b) =>
           (b.onclick = () => {
-            const s = at(b, "gone");
+            const s = at(b, "gone"),
+              name = K.nm(s.domain, s.name);
             form(
-              `Delete ${esc(s.domain)} for good?`,
-              `<div class="muted">All its stored data is deleted. This cannot be undone.</div><label>Type ${esc(s.domain)}<input class="in" name="confirm" required spellcheck="false"></label>`,
+              `Delete ${esc(name)} for good?`,
+              `<div class="muted">All its stored data is deleted. This cannot be undone.</div><label>Type ${esc(name)}<input class="in" name="confirm" required spellcheck="false"></label>`,
               "Delete for good",
               async (f, d) => {
-                if (f.confirm.value.trim().toLowerCase() !== s.domain) throw new Error(`Type ${s.domain} exactly.`);
+                if (f.confirm.value.trim().toLowerCase() !== name.toLowerCase()) throw new Error(`Type ${name} exactly.`);
                 const r = await api(`account/trash/${s.id}/`, { method: "DELETE" });
                 d.close();
                 toast(r.message);

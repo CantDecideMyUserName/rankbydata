@@ -1,9 +1,11 @@
 UNAVAILABLE = "unavailable"
+# what Google leaves out
+AI_GONE = {"ai": {"query"}, "ai_disc": {"query", "device"}}
 
 
-def _ai_source(levels, need):
+def _ai_source(kind, levels, need):
     # Google shares no searches here
-    if "query" in levels or need in ("query", "branded"):
+    if need == "branded" or AI_GONE[kind] & {*levels, need}:
         return UNAVAILABLE
     asked = {need} - {None, "page"}
     codes = {*(levels & {"country", "device"}), *asked}
@@ -11,15 +13,15 @@ def _ai_source(levels, need):
         return "type_page_day" if need == "page" or "page" in levels else "type_site_day"
     if len(codes) > 1 or "page" in levels or need == "page":
         return "live"
-    return f"ai_{codes.pop()}_day"
+    return f"{kind}_{codes.pop()}_day"
 
 
 def choose_source(ctx, need=None):
     levels = ctx.filters.levels
     q, p = "query" in levels, "page" in levels
     c, d = "country" in levels, "device" in levels
-    if ctx.state.search_type == "ai":
-        return _ai_source(levels, need)
+    if ctx.state.search_type in AI_GONE:
+        return _ai_source(ctx.state.search_type, levels, need)
     if ctx.state.search_type != "web":
         if q or c or d:
             return UNAVAILABLE
@@ -50,8 +52,8 @@ def choose_source(ctx, need=None):
 
 def unavailable_code(ctx):
     levels = ctx.filters.levels
-    if ctx.state.search_type == "ai":
-        return "non_web_filter" if "query" in levels else "non_web"
+    if ctx.state.search_type in AI_GONE:
+        return "non_web_filter" if AI_GONE[ctx.state.search_type] & levels else "non_web"
     if ctx.state.search_type != "web" and levels & {"query", "country", "device"}:
         return "non_web_filter"
     return "non_web"

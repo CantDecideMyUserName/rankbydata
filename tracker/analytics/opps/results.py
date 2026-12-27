@@ -1,7 +1,9 @@
 from collections import defaultdict
 from datetime import timedelta
 
+from moved.join import moves_of
 from tracker.analytics import sections as S
+from tracker.analytics.data import add_into
 from tracker.analytics.dates import DateRange, own_days
 from tracker.analytics.filters import url_path
 from tracker.models import GscPageDay, GscQueryDay, GscQueryPageDay, GscSiteDay, OppAction
@@ -48,23 +50,25 @@ def _chunks(plans):
 
 # same sums as the chart
 def _daily(site, model, col, plans):
-    out = defaultdict(dict)
+    out, moves = defaultdict(dict), moves_of(site) if col == "page" else None
     for part in _chunks(plans):
-        lo, hi = _span(part)
+        (lo, hi), asked = _span(part), {_key(p["row"]) for p in part}
         qs = model.objects.filter(site=site, date__gte=lo, date__lte=hi,
-                                  **{f"{col}__in": {_key(p["row"]) for p in part}})
+                                  **{f"{col}__in": moves.reach(asked) if moves else asked})
         for key, d, c, i, pos in qs.order_by().values_list(col, "date", "clicks", "impressions", "position"):
-            out[key][d] = [c, i, pos * i, i]
+            # old pages keep their own
+            for name in {key, moves.name(key)} & asked if moves else (key,):
+                add_into(out[name], d, c, i, pos * i, i)
     return out
 
 
 def _main_pages(site, plans):
-    out, keys = {}, defaultdict(lambda: defaultdict(list))
+    out, keys, name = {}, defaultdict(lambda: defaultdict(list)), moves_of(site).name
     for part in _chunks(plans):
         lo, hi = _span(part)
         qs = GscQueryPageDay.objects.filter(site=site, date__gte=lo, date__lte=hi, query__in={_key(p["row"]) for p in part})
         for q, page, d, c, i in qs.order_by().values_list("query", "page", "date", "clicks", "impressions"):
-            keys[q][page].append((d, c, i))
+            keys[q][name(page)].append((d, c, i))
     for p in plans:
         best = None
         for page, days in keys.get(_key(p["row"]), {}).items():

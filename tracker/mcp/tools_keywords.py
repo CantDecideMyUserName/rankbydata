@@ -1,6 +1,6 @@
 from competitors import actions as ca
 from competitors import feed
-from competitors.models import ExclusionRule
+from competitors.models import Change, ExclusionRule
 from competitors.review import build_fields, status_rows
 
 from .. import keyword_actions as ka
@@ -157,7 +157,8 @@ def _rule(r):
 def _change(c, pages=1):
     return {"id": c.pk, "competitor_id": c.competitor_id, "competitor": c.competitor.name, "kind": c.kind,
             "url": c.page.url, "detected_at": c.detected_at, "label": c.triage_label, "summary": c.triage_summary,
-            "reviewed": c.reviewed_at is not None, "pages_in_group": pages, "field_stats": c.field_stats}
+            "reviewed": c.reviewed_at is not None, "pages_in_group": pages, "field_stats": c.field_stats,
+            **({"links": (c.detail or {}).get("links")} if c.kind == Change.LINKS else {})}
 
 
 def list_competitors(request, a):
@@ -309,7 +310,8 @@ TOOLS = {
                         {"domain": DOMAIN, "competitor_id": CID}, guard(get_competitor),
                         required=("domain", "competitor_id")),
     "list_competitor_changes": T(
-        "The competitor change feed, newest first. Unreviewed and meaningful changes by default.",
+        "The competitor change feed, newest first. Unreviewed and meaningful changes by default. Type links is for your "
+        "own site: which page gained or lost internal links, with the number of linking pages before and after.",
         {"domain": DOMAIN, "competitor_id": CID,
          "status": E("Review status.", [k for k, _ in feed.STATUS_CHOICES]),
          "date": E("How far back, in days.", [k for k, _ in feed.DATE_CHOICES]),
@@ -319,7 +321,8 @@ TOOLS = {
          "limit": I("Changes to return.", 50, 1, 200), "offset": I("Changes to skip.", 0, 0, 100000)},
         guard(list_competitor_changes)),
     "get_competitor_change": T(
-        "One competitor change with the before and after diff by field (title, description, headings, text).",
+        "One competitor change with the before and after diff by field (title, description, headings, text). A change of "
+        "kind links lists the pages that started or stopped linking, as anchor text -> page.",
         {"domain": DOMAIN, "change_id": CHANGE,
          "expand": S("Field name to show in full instead of collapsed, from the fields in this answer.")},
         guard(get_competitor_change), required=("domain", "change_id")),

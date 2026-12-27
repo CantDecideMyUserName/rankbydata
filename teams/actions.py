@@ -167,7 +167,7 @@ def _send(request, invite):
     ctx = {
         "team": invite.team, "by": label_of(invite.invited_by), "days": DAYS,
         "role": LABELS[invite.role], "can": CAN[invite.role], "email": invite.email,
-        "sites": None if invite.all_sites else [s.domain for s in invite.sites.order_by("domain")[:11]],
+        "sites": None if invite.all_sites else [s.label for s in invite.sites.order_by("domain")[:11]],
         "url": f"{base}{reverse('accounts:join')}#token={raw}",
     }
     ctx["subject"] = f"{ctx['by']} invited you to Rank by Data"

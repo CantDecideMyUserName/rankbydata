@@ -87,7 +87,7 @@
 
   const lb = (text, on) => `<span class="lb${on ? " p" : ""}">${text}</span>`;
   const gets = (c) => (c.alerts.length === Object.keys(ALERT).length ? "Every alert" : c.alerts.map((a) => ALERT[a][0]).join(", "));
-  const where = (c) => (!c.limited ? "All sites" : c.sites.length === 1 ? esc(c.sites[0]) : c.sites.length ? count(c.sites.length, "site") : "No sites left");
+  const where = (c) => (!c.limited ? "All sites" : c.sites.length === 1 ? esc(K.nm(c.sites[0])) : c.sites.length ? count(c.sites.length, "site") : "No sites left");
   const state = (c) => (c.off ? lb("Switched off") : c.paused ? lb("Paused") : lb("On", 1));
   const reload = () => load().catch((e) => fail(e, reload));
 
@@ -198,7 +198,7 @@
     `<div><label class="ck"><input type="checkbox" name="every"${c && c.limited ? "" : " checked"}>All sites, also ones added later</label></div><div class="pk" id="c-s"${c && c.limited ? "" : " hidden"}>${
       [...D.sites]
         .sort((a, b) => (c ? c.sites.includes(b.domain) - c.sites.includes(a.domain) : 0))
-        .map((s) => `<label><input type="checkbox" name="site" value="${esc(s.domain)}"${c && c.sites.includes(s.domain) ? " checked" : ""}>${K.fav(s.domain)}<span class="t">${esc(s.domain)}</span></label>`)
+        .map((s) => `<label><input type="checkbox" name="site" value="${esc(s.domain)}"${c && c.sites.includes(s.domain) ? " checked" : ""}>${K.fav(s.domain)}<span class="t">${esc(K.nm(s.domain))}</span></label>`)
         .join("") || '<div class="none muted" style="padding:9px">No sites yet</div>'
     }</div>`;
   const read = (f) => {

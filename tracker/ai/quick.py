@@ -7,6 +7,7 @@ from urllib.parse import unquote
 from django.db.models import Sum
 from django.utils import timezone
 
+from .. import profiles
 from ..analytics.dates import data_bounds
 from ..analytics.filters import brand_predicate, compile_rules, url_path
 from ..analytics.opps import topic_pick
@@ -173,7 +174,7 @@ def analyse(site):
     start = through - timedelta(days=DAYS - 1)
     queries = _rows(GscQueryDay, "query", site, start, through)
     pages = _rows(GscPageDay, "page", site, start, through)
-    brand = brand_candidates(site.domain, queries)
+    brand = brand_candidates(profiles.brand_host(site), queries)
     terms = crud.clean_brand_terms(site.brand_terms() + [t["term"] for t in brand["terms"]])
     test = brand_predicate(Site(brand_keywords=",".join(terms), brand_regex=site.brand_regex))
     plain = [r for r in queries if test is None or not test(r[0])]
@@ -182,13 +183,13 @@ def analyse(site):
         "queries": len(queries), "pages": len(pages), "nonbrand": len(plain),
         "words": brand["words"], "brand": brand["terms"],
         "clusters": [{"name": t["name"], "rules": topic_pick.rule_of(t["values"], [q for q, _, _ in plain])}
-                     for t in topic_pick.pick(site.domain, [(q, c, i) for q, i, c in plain], [p for p, _, _ in pages])],
+                     for t in topic_pick.pick(profiles.brand_host(site), [(q, c, i) for q, i, c in plain], [p for p, _, _ in pages])],
         "groups": pick_folders(pages),
     }
 
 
 def _cached_analysis(site):
-    key = f"rtquick:{site.pk}:{digest([sync_stamp(site), site.domain, site.brand_keywords, site.brand_regex])}"
+    key = f"rtquick:{site.pk}:{digest([sync_stamp(site), profiles.brand_host(site), site.brand_keywords, site.brand_regex])}"
     return cached(key, lambda: analyse(site))
 
 

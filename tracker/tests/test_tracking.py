@@ -754,7 +754,7 @@ class TimelineTests(Base):
         rival = self.change(self.rival, "https://rival.example/fees", kind=Change.STATUS_CHANGE,
                             detail={"status": [200, 301], "redirect_to": ["", "https://rival.example/new"]})
         body = self.get()
-        self.assertEqual(body["counts"], {"all": 5, "notes": 2, "changes": 2, "updates": 1})
+        self.assertEqual(body["counts"], {"all": 5, "notes": 2, "changes": 2, "links": 0, "updates": 1})
         self.assertEqual(self.ids(body), ["update:WLx", f"note:{self.note.id}", f"change:{rival.id}",
                                           f"change:{own.id}", f"note:{self.old_note.id}"])
         g = body["groups"][0]
@@ -780,7 +780,7 @@ class TimelineTests(Base):
         self.assertEqual(self.ids(self.get(kind="updates")), ["update:WLx"])
         self.assertEqual(len(self.ids(self.get(kind="notes"))), 2)
         body = self.get(kind="changes", q="FEE")
-        self.assertEqual((len(self.ids(body)), body["counts"]), (1, {"all": 1, "notes": 0, "changes": 1, "updates": 0}))
+        self.assertEqual((len(self.ids(body)), body["counts"]), (1, {"all": 1, "notes": 0, "changes": 1, "links": 0, "updates": 0}))
         self.assertEqual(self.get(q="rival.example")["counts"]["changes"], 1)
         self.assertEqual(self.get(q="dog-walking-group")["counts"]["notes"], 1)
         self.assertEqual(self.get(q="released")["counts"]["updates"], 1)

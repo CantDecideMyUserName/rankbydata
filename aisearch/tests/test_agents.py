@@ -45,8 +45,8 @@ class McpTests(Base):
     def test_description(self):
         for name in ("get_search_traffic", "list_queries", "list_pages"):
             field = tools.TOOLS[name]["inputSchema"]["properties"]["search_type"]
-            self.assertEqual(field["enum"], ["web", "ai", "discover"])
-            for words in ("AI Overviews and AI Mode", "part of web", "no position", "18 May 2026"):
+            self.assertEqual(field["enum"], ["web", "ai", "ai_disc", "discover"])
+            for words in ("AI Overviews and AI Mode", "part of web", "no position", "18 May 2026", "part of discover"):
                 self.assertIn(words, field["description"])
 
     def test_web_is_untouched_and_other_sites_are_apart(self):

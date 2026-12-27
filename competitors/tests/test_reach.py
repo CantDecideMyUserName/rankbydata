@@ -23,8 +23,10 @@ class SixPagesTests(Chain, TestCase):
         for path, body in self.fake.pages.items():
             self.fake.pages[path] = body.replace("<footer>", '<footer><a href="/c/">See C</a>')
         run = self.check()
-        change = run.changes.get()
+        change = run.changes.get(kind=Change.UPDATED)
         self.assertEqual((change.pages, change.page_ids), (6, []))
+        gained = run.changes.get(kind=Change.LINKS)
+        self.assertEqual((gained.page.url, gained.detail["links"]["gained"]), (f"https://{D}/c/", 4))
         (subject, body), = self.mails()
         self.assertEqual(subject, f"6 pages changed on {D}")
         self.assertIn("- Same edit on 6 pages: 1 link added", body)
@@ -33,13 +35,13 @@ class SixPagesTests(Chain, TestCase):
         alert = self.client.get(f"/api/s/{D}/alerts/new/").json()["items"][0]
         self.assertTrue(alert["top"][0]["text"].startswith("6 pages: 1 link added"), alert["top"])
         rows = self.client.get(f"/api/s/{D}/competitors/changes/").json()["rows"]
-        self.assertEqual([r["pages"] for r in rows], [6])
+        self.assertEqual(sorted(r["pages"] for r in rows), [1, 6])
         one = self.client.get(f"/api/s/{D}/competitors/changes/{change.pk}/").json()
         self.assertEqual((one["pages"], one["group"]["count"]), (6, 6))
         (item,) = tracking.change_items(self.site, Change.objects.filter(pk=change.pk))
         self.assertEqual((item["title"], item["change"]["pages"]), ("6 pages", 6))
         got = actions.run_detail(self.own, run)
-        self.assertEqual((dict(got["kinds"])["Updated"], got["recent"][0].changes_n), (6, 6))
+        self.assertEqual((dict(got["kinds"])["Updated"], got["recent"][0].changes_n), (6, 7))
 
     def test_robots_is_one(self):
         self.fake.robots = "User-agent: *\nDisallow: /b/\n"

@@ -7,6 +7,8 @@ from urllib.parse import quote_plus
 
 from django.db.models import Count, Q, Sum
 
+from aisearch.sync import TYPES as AI_TYPES
+from moved.join import moves_of
 from tracker.models import (
     ContentGroup, GscCountryDay, GscPageDay, GscQueryDay, GscQueryPageDay, GscSiteDay, GscTypeSiteDay, Keyword,
     SavedFilter, Site, TopicCluster,
@@ -35,7 +37,8 @@ TABS = ("all", "growing", "decaying")
 SORTS = ("label", "clicks", "impressions", "ctr", "position", "change")
 COLUMNS = ["label", "clicks", "impressions", "ctr", "position", "change"]
 NO_COMPARISON = "This report is only available when a comparison period is selected."
-SEARCH_TYPE_LABELS = {"web": "Web", "ai": "AI answers", "discover": "Discover", "news": "News", "image": "Image", "video": "Video"}
+SEARCH_TYPE_LABELS = {"web": "Web", "ai": "AI answers", "ai_disc": "AI in Discover", "discover": "Discover", "news": "News",
+                      "image": "Image", "video": "Video"}
 COUNT_BUCKETS = ("total", "1-3", "4-10", "11-20", "21+")
 PREVIEW_DAYS = 486
 MESSAGES = {
@@ -50,8 +53,16 @@ MESSAGES = {
     "live_error": "Google did not return the data. Try again later.",
 }
 AI_MESSAGES = {
-    "non_web": "Google does not share queries for AI answers.",
-    "non_web_filter": "Google does not share queries or positions for AI answers, so these filters do not work here.",
+    "ai": {
+        "non_web": "Google does not share queries for AI answers.",
+        "non_web_filter": "Google does not share queries or positions for AI answers, so these filters do not work here.",
+    },
+    "ai_disc": {
+        "non_web": "Google does not share queries for AI in Discover.",
+        "non_web_filter": "Google does not share queries, positions or devices for AI in Discover, so these filters do not "
+                          "work here.",
+        "no_devices": "Google does not share devices for AI in Discover.",
+    },
 }
 LIVE_RANGE_BREAKDOWN = "Country and device breakdowns with query or page filters cover the last 16 months only."
 _HOST = re.compile(r"^https?://[^/]+")
@@ -103,15 +114,17 @@ def _run(ctx, section, fn, code_messages=None):
     return out
 
 
-def _refused(ctx):
-    code = unavailable_code(ctx)
-    return Unavailable(code, AI_MESSAGES[code] if ctx.state.search_type == "ai" else None)
+def _refused(ctx, need=None):
+    code, own = unavailable_code(ctx), AI_MESSAGES.get(ctx.state.search_type, {})
+    if need == "device" and code == "non_web" and "no_devices" in own:
+        code = "no_devices"
+    return Unavailable(code, own.get(code))
 
 
 def _need(ctx, need, data):
     src = choose_source(ctx, need)
     if src == UNAVAILABLE:
-        raise _refused(ctx)
+        raise _refused(ctx, need)
     return data.cover(src)
 
 
@@ -240,6 +253,12 @@ def _groups(ctx):
     return ctx.memo["groups"]
 
 
+# old pages follow the new
+def _by_new(ctx, pred):
+    moves = Data(ctx).moves
+    return pred if pred is None or not moves else memo(lambda page: pred(moves.name(page)))
+
+
 def _compiled(ctx, objs, warnings, kind):
     through = ctx.through if ctx.state.search_type == "web" else None
     out = []
@@ -255,7 +274,7 @@ def _compiled(ctx, objs, warnings, kind):
         except SlowRegex:
             warnings.append(f"{kind} {o.name} was skipped: its regex is too slow.")
             continue
-        out.append((o, qp, pp))
+        out.append((o, qp, _by_new(ctx, pp)))
     return out
 
 
@@ -268,7 +287,7 @@ def priority_query(ctx):
 
 def priority_page(ctx):
     if "prio_p" not in ctx.memo:
-        ctx.memo["prio_p"] = priority_page_predicate(ctx.site, ctx.range, ctx.state.search_type)
+        ctx.memo["prio_p"] = priority_page_predicate(ctx.site, ctx.range, ctx.state.search_type, Data(ctx).moves)
     return ctx.memo["prio_p"]
 
 
@@ -288,10 +307,25 @@ def _query_make(ctx):
     return make
 
 
-def _page_make(ctx):
+# redirected pages counted here
+def _old_pages(ctx, data, olds):
+    out = [{"key": p, "label": url_path(p), "url": p, "filter": f"page:equals:{p}",
+            "added": _iso(data.moves.added[p]), "cur": metrics_of(cur),
+            "prev": metrics_of(prev) if ctx.compare else None} for p, (cur, prev) in olds.items()]
+    before = lambda r: r["prev"] or {"clicks": 0, "impressions": 0}  # noqa: E731
+    return sorted(out, key=lambda r: (-r["cur"]["clicks"] - before(r)["clicks"],
+                                      -r["cur"]["impressions"] - before(r)["impressions"], r["key"]))
+
+
+def _page_make(ctx, data):
+    olds = data.olds
+
     def make(p):
-        return {"key": p, "label": url_path(p), "url": p, "filter": f"page:equals:{p}",
-                "priority": priority_page(ctx)(p)}
+        row = {"key": p, "label": url_path(p), "url": p, "filter": f"page:equals:{p}",
+               "priority": priority_page(ctx)(p)}
+        if p in olds:
+            row["old"] = _old_pages(ctx, data, olds[p])
+        return row
 
     return make
 
@@ -306,7 +340,7 @@ def spec_queries(ctx, data):
 def spec_pages(ctx, data):
     src = _need(ctx, "page", data)
     cur, prev = data.keyed(src, ("page",))
-    return Spec(src, merge(cur, prev), _page_make(ctx), label=url_path)
+    return Spec(src, merge(cur, prev), _page_make(ctx, data), label=url_path)
 
 
 def spec_countries(ctx, data):
@@ -447,11 +481,12 @@ def spec_groups(ctx, data):
         items = [(o.id, cur.get(o.id), prev.get(o.id) if prev is not None else None) for o, _, _ in compiled]
         return Spec(source, items, make, label=lambda gid: by_id[gid].name, extra={"auto": False})
     pc, pp = data.keyed(src, ("page",))
-    segs = _folders(list(pc) + list(pp or {}))
+    name = data.moves.name
+    segs = _folders(name(p) for p in [*pc, *(pp or {})])
     cur, prev = {}, ({} if pp is not None else None)
     for rows, store in ((pc, cur), (pp, prev)):
         for page, a in (rows or {}).items():
-            seg = _folder_of(page, segs)
+            seg = _folder_of(name(page), segs)
             add_into(store, "/" if seg is None else f"/{seg}/", *a)
 
     def make(label):
@@ -463,7 +498,7 @@ def spec_groups(ctx, data):
 
 
 def spec_new(ctx, data, kind):
-    if kind != "pages" or ctx.state.search_type != "ai":
+    if kind != "pages" or ctx.state.search_type not in AI_TYPES:
         _web_only(ctx)
     if ctx.compare is None:
         raise Unavailable("no_comparison", ctx.short)
@@ -478,7 +513,7 @@ def spec_new(ctx, data, kind):
     items.sort(key=lambda x: (-x[1][1], -x[1][0]))
     if dim == "query":
         return Spec(src, items, _query_make(ctx), label=lambda q: q, extra={"kind": kind})
-    return Spec(src, items, _page_make(ctx), label=url_path, extra={"kind": kind})
+    return Spec(src, items, _page_make(ctx, data), label=url_path, extra={"kind": kind})
 
 
 def spec_tracked(ctx, data):
@@ -1169,7 +1204,7 @@ def preview_rules(site, kind, rules, days=PREVIEW_DAYS):
     else:
         raise StateError(f"Unknown kind {kind}.")
     span = {"site": site, "date__gte": start, "date__lte": through}
-    totals = {}
+    totals, moves = {}, moves_of(site)
     if unit == "queries" and pp is None:
         rows = GscQueryDay.objects.filter(**span).values_list("query").annotate(c=Sum("clicks"), i=Sum("impressions"))
         for q, c, i in rows.order_by().iterator(chunk_size=20000):
@@ -1177,13 +1212,13 @@ def preview_rules(site, kind, rules, days=PREVIEW_DAYS):
                 totals[q] = (c, i)
     elif unit == "pages" and qp is None:
         rows = GscPageDay.objects.filter(**span).values_list("page").annotate(c=Sum("clicks"), i=Sum("impressions"))
-        for p, c, i in rows.order_by().iterator(chunk_size=20000):
+        for p, c, i in moves.fold(rows.order_by().iterator(chunk_size=20000), 0, 1):
             if pp is None or pp(p):
                 totals[p] = (c, i)
     else:
         rows = GscQueryPageDay.objects.filter(**span).values_list("query", "page").annotate(
             c=Sum("clicks"), i=Sum("impressions"))
-        for q, p, c, i in rows.order_by().iterator(chunk_size=20000):
+        for q, p, c, i in moves.fold(rows.order_by().iterator(chunk_size=20000), 1, 2):
             if (qp is None or qp(q)) and (pp is None or pp(p)):
                 k = q if unit == "queries" else p
                 t = totals.get(k, (0, 0))

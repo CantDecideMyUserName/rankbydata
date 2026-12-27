@@ -84,6 +84,11 @@
     `<span class="fav" data-f="${esc((d || "?")[0])}"><img src="${boot.base}${
       rival ? `${esc(boot.site)}/competitors/${+rival}` : esc(d)
     }/favicon/" alt="" loading="lazy"></span>`;
+  // profiles show their name
+  const P = boot.profiles || {},
+    nm = (d, name) => (P[d] ? P[d].name : name && isSocial(d) ? name : d),
+    isSocial = (d) => /-profile$/.test(d || ""),
+    plat = (p) => `<span class="fav">${ico(I[p] && /^(tiktok|instagram|x|youtube)$/.test(p) ? p : "profile")}</span>`;
   const flag = (r) =>
     `<span class="fl" aria-hidden="true">${
       /^[a-z]{2}$/i.test(r.iso2 || "") ? `<img src="${boot.flags}${r.iso2.toLowerCase()}.svg" alt="">` : ""
@@ -146,7 +151,7 @@
     KEYS = ["range", "start", "end", "g", "cmp", "cstart", "cend", "m", "type", "f"],
     DATES = ["range", "start", "end", "cmp", "cstart", "cend"],
     // Back undoes these changes
-    STEPS = [...DATES, "f", "type", "page", "p", "tp", "op", "hp", "lp", "group", "only", "dim", "list", "where", "status", "date", "severity", "triage", "q",
+    STEPS = [...DATES, "f", "f1", "f2", "type", "page", "p", "tp", "op", "hp", "lp", "group", "only", "dim", "list", "where", "status", "date", "severity", "triage", "q",
       "sort", "dir", "kind", "m", "src", "view"],
     hooks = [],
     panels = [];
@@ -254,6 +259,8 @@
       throw Object.assign(new Error(e.message || (typeof e === "string" && e) || (o && (o.body || o.method) ? "Could not save this" : "Could not load this")), {
         code: e.code,
         status: r.status,
+        side: e.side,
+        filter: e.filter,
       });
     }
     return j;
@@ -476,7 +483,11 @@
       b = f(new Date().toLocaleDateString("sv-SE"), -3);
     return a < b ? a : b;
   };
+  // file names without made-up domains
+  const named = (f) =>
+    P[site] && f.startsWith(`${site}-`) ? nm(site).replace(/[^\w.-]+/g, "-").replace(/^[-.]+/, "") + f.slice(site.length) : f;
   const save = (f, rows) => {
+    f = named(f);
     if (K.asSheet) {
       K.asSheet = false;
       return K.sheet(f, rows);
@@ -597,6 +608,11 @@
     mid,
     ico,
     fav,
+    nm,
+    named,
+    plat,
+    isSocial,
+    social: isSocial(boot.site),
     flag,
     info,
     pc,

@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.db.models import Sum
 
+from moved.join import moves_of
 from tracker.analytics.dates import add_months, data_bounds, month_end
 from tracker.analytics.filters import compile_rules, quiet, url_path
 from tracker.analytics.membership import cached_pred, field_rules
@@ -35,6 +36,8 @@ def _add(days, rows, first):
 def _members(site, field, rules, pred, through):
     model = {"query": GscQueryDay, "page": GscPageDay}[field]
     test = quiet(cached_pred(site, field, field_rules(rules, field), pred, through))
+    if field == "page" and (moves := moves_of(site)):
+        mine, test = test, lambda page: mine(moves.name(page))
     return [k for k in model.objects.filter(site=site).values_list(field, flat=True).distinct() if test(k)], test
 
 
@@ -70,7 +73,7 @@ def target(site, of):
             raise missing("This topic or section is gone. Pick another one.")
         return {"kind": kind, "id": item.pk, "label": item.name}, item
     if kind == "page" and value:
-        if not GscPageDay.objects.filter(site=site, page=value).exists():
+        if not GscPageDay.objects.filter(site=site, page__in=moves_of(site).reach([value])).exists():
             raise missing("Google has no numbers for this page.")
         return {"kind": "page", "label": url_path(value), "url": value}, value
     raise BadInput("Pick the whole site, a topic, a section or a page.")
@@ -85,7 +88,10 @@ def series(site, what, item, first, through):
         except SlowRegex:
             raise BadInput("The rules of this one are too slow. Make them simpler in Topics.") from None
         return days
-    rows = GscSiteDay.objects.filter(**span) if item is None else GscPageDay.objects.filter(**span, page=item)
+    if item is None:
+        rows = GscSiteDay.objects.filter(**span)
+    else:
+        rows = GscPageDay.objects.filter(**span, page__in=moves_of(site).reach([item]))
     _add(days, rows.values_list("date", "clicks", "impressions"), first)
     return days
 

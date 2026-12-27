@@ -52,7 +52,8 @@
     !(!bing && (meta.earliest > r.compare.start || meta.earliest > meta.range.start));
   const type = () => (bing ? "web" : meta ? meta.state.type : qs.get("type") || "web"),
     web = () => type() === "web",
-    ai = () => type() === "ai",
+    hides = (d) => K.HIDES[type()].dims.includes(d),
+    ai = () => type() in K.HIDES,
     // no position, no queries
     flat = () => ai() || type() === "discover",
     ms = () => (flat() ? MS.slice(0, 3) : MS),
@@ -72,8 +73,8 @@
       "tracked",
     ],
     WEB = CARDS.filter((id) => id !== "groups" && id !== "pages"),
-    PLACES = ["countries", "devices"],
-    out = (id) => (PLACES.includes(id) ? bing || !(web() || ai()) : !web() && WEB.includes(id)),
+    PLACES = { countries: "country", devices: "device" },
+    out = (id) => (PLACES[id] ? bing || !(web() || (ai() && !hides(PLACES[id]))) : !web() && WEB.includes(id)),
     span = (r, y) =>
       (r.start === r.end ? "" : `${day(r.start, r.start.slice(0, 4) !== r.end.slice(0, 4))} to `) +
       day(r.end, y || r.start.slice(0, 4) !== r.end.slice(0, 4));
@@ -85,7 +86,7 @@
   };
   const bar = () => {
     const dims = !web()
-      ? ["page"].concat(ai() ? ["country", "device"] : [], ["group"])
+      ? ["page"].concat(ai() ? ["country", "device"].filter((d) => !hides(d)) : [], ["group"])
       : ["query", "page"].concat(
           bing ? [] : ["country", "device"],
           ["pos"],
@@ -96,10 +97,11 @@
   };
   // address changes, Back still works
   function trim(m) {
-    if (bing || m.state.type !== "ai") return [];
+    const no = !bing && K.HIDES[m.state.type];
+    if (!no) return [];
     const F = qs.getAll("f"),
       of = (f, i) => m.chips.find((c) => c.f === f) || m.chips[i] || {},
-      bad = (f, i) => of(f, i).level === "query" && !of(f, i).error,
+      bad = (f, i) => no.dims.includes(of(f, i).level) && !of(f, i).error,
       names = F.filter(bad).map((f) => of(f, F.indexOf(f)).label);
     if (!names.length) return [];
     qs.delete("f");
@@ -117,7 +119,7 @@
     }
     meta = m;
     bar();
-    $("sub").textContent = `${site}, ${span(meta.range, 1)}`;
+    $("sub").textContent = `${K.nm(site)}, ${span(meta.range, 1)}`;
     K.grain($("gr"), meta, meta.range.granularity);
   }
   const blank = (html) => {
@@ -151,8 +153,11 @@
         '<button class="lk" style="margin:0" id="nf">Remove the others</button>',
       );
   }
+  // two filters side by side
+  const pair = () => K.compare.show({ metrics: ms(), columns: ms(), skip: out, onNote: noteBox });
   async function main(me) {
     RK = null;
+    if (K.compare.on()) return (C = null), pair();
     let c, k;
     ["plot", "kp"].forEach((x) => $(x).classList.add("old"));
     try {
@@ -190,30 +195,31 @@
       ]),
     );
     draw();
-    if (web()) share().then((html) => me === run && tell(html));
+    if (INSIDE[type()]) share().then((html) => me === run && tell(html));
   }
-  const inWeb = () => !bing && meta.search_types.some((t) => t.id === "ai" && t.has_data);
-  // AI answers inside the Web clicks
+  const INSIDE = { web: ["ai", "AI answers"], discover: ["ai_disc", "AI in Discover"] };
+  // AI clicks already in these
   async function share() {
-    if (!inWeb()) return "";
+    const [kind, name] = INSIDE[type()];
+    if (bing || !meta.search_types.some((t) => t.id === kind && t.has_data)) return "";
     const g = C.range.granularity;
-    const r = await sapi("chart/", { type: "ai", cmp: "off", range: "custom", start: C.range.start, end: C.range.end, g }).catch(
+    const r = await sapi("chart/", { type: kind, cmp: "off", range: "custom", start: C.range.start, end: C.range.end, g }).catch(
       () => ({}),
     );
     if (!r.series) return "";
     const at = new Map(r.buckets.map((b, i) => [`${b.start} ${b.end}`, r.series.cur.clicks[i]])),
-      all = C.buckets.map((b, i) => ({ b, web: C.series.cur.clicks[i], ai: at.get(`${b.start} ${b.end}`) }));
-    let both = all.filter((x) => x.ai != null && x.web != null);
+      all = C.buckets.map((b, i) => ({ b, whole: C.series.cur.clicks[i], ai: at.get(`${b.start} ${b.end}`) }));
+    let both = all.filter((x) => x.ai != null && x.whole != null);
     // its first month is not whole
     if (g === "month" && both.length > 1 && r.warnings.some((w) => /^Data starts/.test(w))) both = both.slice(1);
     const sum = (k) => both.reduce((a, x) => a + x[k], 0),
-      pct = (100 * sum("ai")) / sum("web");
-    if (!sum("ai") || !sum("web")) return "";
+      pct = (100 * sum("ai")) / sum("whole");
+    if (!sum("ai") || !sum("whole")) return "";
     const from = both[0].b.start,
-      late = all.some((x) => x.web != null && x.b.start < from),
+      late = all.some((x) => x.whole != null && x.b.start < from),
       to = new URLSearchParams(qs);
-    to.set("type", "ai");
-    return `<a href="?${esc(to)}">${ico("bot")}${pct < 1 ? "<1" : Math.min(100, Math.round(pct))}% of clicks from AI answers${
+    to.set("type", kind);
+    return `<a href="?${esc(to)}" data-t="${kind}">${ico("bot")}${pct < 1 ? "<1" : Math.min(100, Math.round(pct))}% of clicks from ${name}${
       late ? ` since ${day(from)}` : ""
     }${ico("chevronRight")}</a>`;
   }
@@ -227,16 +233,18 @@
       a.onclick = (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault();
-        set({ type: "ai" });
+        set({ type: a.dataset.t });
       };
   }
   function line() {
-    const why = "Google does not share the queries for AI answers";
-    if (ai())
+    if (ai()) {
+      const { why } = K.HIDES[type()];
       return tell(
         gone.length ? `${gone.length > 1 ? `${gone.length} filters` : `Filter "${esc(gone[0])}"`} removed. ${why}.` : why,
       );
-    if (web() && $("aw").querySelector("a")) return;
+    }
+    const a = $("aw").querySelector("a");
+    if (a && a.dataset.t === (INSIDE[type()] || [])[0]) return;
     tell("");
   }
   const key = (c, l) => `<span style="--c:${c}"><i></i>${l}</span>`,
@@ -864,20 +872,20 @@
   }
   function lists() {
     // no hole beside the other one
-    const pair = flat() && meta.groups.length > 5;
+    const pair = flat() && meta.groups.length > 5,
+      lone = !out("countries") && out("devices");
     $("clusters").hidden = !web() || !meta.clusters.length;
     $("groups").hidden = !meta.groups.length;
     $("groups").classList.toggle("full", $("clusters").hidden && !pair);
-    $("pages").classList.toggle("full", flat() && !pair);
+    $("pages").classList.toggle("full", flat() && !pair && !lone);
+    $("countries").classList.toggle("full", pair && lone);
     $("clusters").classList.toggle("full", $("groups").hidden);
     if (meta.groups.length) L("groups", "Sections");
     L("pages", "Pages", { label: pl });
     if (web() && meta.clusters.length) L("clusters", "Topics");
     if (web()) L("queries", "Queries", { rank: 1 });
-    if (!out("devices")) {
-      L("countries", "Countries", { icon: K.flag });
-      devices();
-    }
+    if (!out("countries")) L("countries", "Countries", { icon: K.flag });
+    if (!out("devices")) devices();
     if (!web()) return;
     moves();
   }
@@ -977,7 +985,8 @@
     show();
   }
   async function all() {
-    const me = ++run;
+    const me = ++run,
+      two = K.compare.start();
     $("plot").classList.add("old");
     try {
       await head(me);
@@ -998,6 +1007,7 @@
     if (stop) tell("");
     else line();
     if (stop) {
+      if (two) K.compare.end(1);
       C = null;
       $("wn").hidden = true;
       blank(stop);
@@ -1005,6 +1015,7 @@
       return;
     }
     main(me);
+    if (two) return;
     lists();
     if (web()) {
       branded();
@@ -1031,6 +1042,7 @@
   K.fresh();
   K.on((ch) => {
     const only = Object.keys(ch).join();
+    if (meta && only === "m" && K.compare.on()) return bar(), K.compare.draw();
     if (!meta || !C || (only !== "m" && only !== "v")) return all();
     if (only === "m") {
       bar();

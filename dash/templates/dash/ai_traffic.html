@@ -43,6 +43,7 @@
 .gp.miss .hd, .gp.miss .rw { grid-template-columns: minmax(0, 1fr) 130px 110px 80px 124px; }
 .gp .mi .q { margin-left: 5px; vertical-align: -2px; }
 .vws { flex: none; }
+#g-dk .kp { border-bottom: 0; }
 .shr { align-self: center; width: 64px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .shr i { display: block; height: 100%; background: var(--ic-orange); }
 .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
@@ -78,7 +79,7 @@
 {% block js %}<script src="{% static 'dash/pages/ga4.js' %}" defer></script><script src="{% static 'dash/pages/ai_google.js' %}" defer></script><script src="{% static 'dash/pages/ai_traffic.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="bar" id="bar"></div>
-<div class="ttl"><p>Do assistants name you? See <a style="color:var(--p);font-weight:500" href="{% url 'dash:ai_answers' site.domain %}">AI mentions</a></p></div>
+{% if not site.platform %}<div class="ttl"><p>Do assistants name you? See <a style="color:var(--p);font-weight:500" href="{% url 'dash:ai_answers' site.domain %}">AI mentions</a></p></div>{% endif %}
 <section id="g-ai" aria-labelledby="g-h"{% if site.gsc_property %} data-on{% endif %}>
   <div class="ttl"><h2 id="g-h">Google's AI answers<span class="q" tabindex="0" role="img" aria-label="AI Overviews and AI Mode together. Google gives one number for both and does not share the queries." data-tip="AI Overviews and AI Mode together. Google gives one number for both and does not share the queries.">{% icon "info" %}</span></h2><p id="g-sub">&nbsp;</p><div class="fr" id="g-fr"></div></div>
   <p class="warn" id="g-wn" hidden></p>
@@ -93,11 +94,12 @@
       </div>
       <div class="plot" id="g-plot"></div>
     </section>
+    <section class="card full" id="g-dk" hidden></section>
     <section class="full gp" id="g-pages"></section>
     <section class="full" id="g-places"></section>
   </div>
 </section>
-<section id="v-ai" aria-labelledby="v-h"{% if site.ga4_property %} data-on{% endif %}>
+<section id="v-ai" aria-labelledby="v-h"{% if site.platform %} hidden{% endif %}{% if site.ga4_property %} data-on{% endif %}>
   <div class="ttl"><h2 id="v-h">Visits from AI assistants</h2><p id="sub">&nbsp;</p><div class="fr" id="v-fr"></div><div id="v-ms"><div id="ms" role="group" aria-label="Metrics"></div></div></div>
   <p class="warn" id="wn" hidden></p>
   <div class="kp four" id="kp"></div>

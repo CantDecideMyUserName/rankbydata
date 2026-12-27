@@ -16,6 +16,8 @@ from urllib3.connection import HTTPConnection, HTTPSConnection
 from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 from urllib3.exceptions import ConnectTimeoutError, NameResolutionError, NewConnectionError
 
+from tracker import profiles
+
 from . import conf
 
 TIMEOUT = "timeout"
@@ -59,6 +61,8 @@ def ip_allowed(ip):
 
 
 def resolve_host(host, port):
+    if profiles.is_key(host):
+        raise OSError("a social profile is no website")
     infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     return [info[4][0] for info in infos]
 

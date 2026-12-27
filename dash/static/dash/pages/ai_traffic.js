@@ -561,10 +561,11 @@
   // Google and Analytics end on different days
   async function all() {
     const me = ++turn,
-      asked = sapi("ga4/meta/"),
+      asked = K.social ? Promise.reject() : sapi("ga4/meta/"),
       g = sapi("meta/", { type: null }).catch(() => null);
     K.answers.load();
-    visits(asked);
+    asked.catch(() => null);
+    if (!K.social) visits(asked);
     const own = await g,
       m = own && own.earliest ? own : (await asked.catch(() => null)) || own;
     if (me !== turn) return;

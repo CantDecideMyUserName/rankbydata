@@ -28,8 +28,9 @@ PARTS = {
     "tracked": (("tracked", "Tracked keywords", True),),
 }
 # cards without web search
-KINDS = {"web": "Google Search", "ai": "Google AI answers", "discover": "Google Discover"}
-FEW = {"ai": ("pages", "groups", "countries", "devices"), "discover": ("pages", "groups")}
+KINDS = {"web": "Google Search", "ai": "Google AI answers", "ai_disc": "AI in Google Discover", "discover": "Google Discover"}
+FEW = {"ai": ("pages", "groups", "countries", "devices"), "ai_disc": ("pages", "groups", "countries"),
+       "discover": ("pages", "groups")}
 
 
 @dataclass

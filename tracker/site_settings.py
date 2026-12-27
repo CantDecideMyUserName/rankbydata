@@ -8,7 +8,7 @@ def save_site(user, site, data):
         site.name = " ".join(str(data["name"]).split())[:120] or site.name
     if is_admin(user):
         for field, size in LIMITS:
-            if field in data:
+            if field in data and not (site.platform and field != "gsc_property"):
                 setattr(site, field, str(data[field]).strip()[:size])
         if "active" in data:
             site.active = bool(data["active"])

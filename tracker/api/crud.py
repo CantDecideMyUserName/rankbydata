@@ -5,6 +5,8 @@ from django.db import IntegrityError, transaction
 from django.db.models import Max, Q
 from django.http import JsonResponse, QueryDict
 
+from moved.join import moves_of
+
 from ..analytics.rx import MAX_LEN, check
 from ..access import sites_for
 from ..models import ContentGroup, SavedFilter, TopicCluster
@@ -99,7 +101,7 @@ def item_json(obj):
 
 
 def preview(eng, site, kind, rules):
-    key = f"rtapi:preview:{site.pk}:{digest([sync_stamp(site), kind, rules])}"
+    key = f"rtapi:preview:{site.pk}:{digest([sync_stamp(site), moves_of(site).version, kind, rules])}"
 
     def compute():
         result = dict(eng.sections.preview_rules(site, kind, rules))

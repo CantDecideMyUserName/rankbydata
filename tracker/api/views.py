@@ -228,7 +228,7 @@ def export(request, domain, section, source="google", skip=()):
         writer.writerow([_custom_cell(cell, h, v) for h, v in zip(header, row) if h not in skip])
     resp = HttpResponse(out.getvalue(), content_type="text/csv; charset=utf-8")
     prefix = "" if source == "google" else f"{source}-"
-    name = f"{site.domain}-{prefix}{section}-{ctx.range.start}-{ctx.range.end}.csv"
+    name = f"{site.file_name}-{prefix}{section}-{ctx.range.start}-{ctx.range.end}.csv"
     resp["Content-Disposition"] = f'attachment; filename="{name}"'
     return resp
 

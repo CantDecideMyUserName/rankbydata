@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Callable
 
-from aisearch.sync import FIRST_DAY as AI_FIRST_DAY
+from aisearch.sync import FIRST_DAY as AI_FIRST_DAY, TYPES as AI_TYPES
 from tracker.models import Site
 
 from .dates import (
@@ -75,7 +75,7 @@ def build_context(site, state, user=None, bounds=None, compile=None):
         if user_cmp.days != rng.days:
             warnings.append("The comparison period is not the same length as the selected range.")
     short = None
-    if state.search_type == "ai" and comparable(comp, rng, earliest) is False:
+    if state.search_type in AI_TYPES and comparable(comp, rng, earliest) is False:
         # half a period fakes a rise
         comp, shift, short = None, None, too_early(earliest or AI_FIRST_DAY)
     if compile:

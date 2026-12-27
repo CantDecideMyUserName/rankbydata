@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from accounts.ratelimit import too_many
 from competitors.models import Change, LinkTarget
-from tracker import setup_status
+from tracker import profiles, setup_status
 from tracker.access import RANK, can_access, can_contribute, name_for, people_for, roles_on
 from tracker.analytics.filters import url_path
 from tracker.analytics.opps import action, plan
@@ -68,12 +68,12 @@ def _page(site, value):
     if not value:
         return ""
     if value.startswith("/") and not value.startswith("//"):
-        bare = site.domain.removeprefix("www.")
-        tries = [f"{way}://{host}{value}" for way in ("https", "http") for host in (site.domain, bare, f"www.{bare}")]
+        own = [site.page_host, *sorted(profiles.page_hosts(site), key=len)]
+        tries = [f"{way}://{host}{value}" for way in ("https", "http") for host in own]
         known = set(GscPageDay.objects.filter(site=site, page__in=tries).values_list("page", flat=True).distinct())
         return next((t for t in tries if t in known), tries[0])
     if not action.own_page(site, value):
-        raise bad(f"Use a page of {site.domain}, for example /pricing/.", "page")
+        raise bad(f"Use a page of {site.label}, for example /pricing/.", "page")
     return value
 
 
@@ -128,7 +128,7 @@ def _source(site, data):
         on_page = plan.on_page(what, key)
         about = plan.page_key(key) if on_page else key
         if on_page and not action.own_page(site, about):
-            raise bad(f"This is not a page of {site.domain}.", kind)
+            raise bad(f"This is not a page of {site.label}.", kind)
         return {"source": kind, "opp_kind": what, "opp_key": key, "key_hash": OppAction.hash_key(key),
                 "page": about if on_page else "", "query": "" if on_page else about,
                 "title": f"{action.LABELS[what]}: {url_path(about) if on_page else about}"[:200]}
@@ -235,10 +235,10 @@ def _tell(request, task):
     base = setup_status.base_url(request)
     if not base or not mail.configured() or not person.email or too_many("task-mail", person.pk, MAILS_A_DAY, DAY):
         return "not_sent"
-    ctx = {"by": name_for(person, user), "title": task.title, "note": task.note, "domain": task.site.domain,
+    ctx = {"by": name_for(person, user), "title": task.title, "note": task.note, "domain": task.site.label,
            "about": url_path(task.page) if task.page else task.query, "due": fmt_day(task.due, year=True),
            "url": f"{base}{reverse('dash:tasks', args=[task.site.domain])}?task={task.pk}", **footer(base)}
-    ctx.update(subject=f"A task for you on {task.site.domain}", reason=REASON)
+    ctx.update(subject=f"A task for you on {task.site.label}", reason=REASON)
     msg = render("task", ctx)
     transaction.on_commit(lambda: mail.send([person.email], ctx["subject"], msg["text"], msg["html"]))
     return "sent"
@@ -416,10 +416,11 @@ def given_json(user, site):
 
 def example(user, base, site=None):
     domain = site.domain if site else "example.com"
+    on = site.label if site else domain
     ctx = {"by": "Someone in your team", "title": "Rewrite the title of /pricing/", "note": "Put the price in it.",
-           "domain": domain, "about": "/pricing/", "due": fmt_day(timezone.localdate(), year=True), "preview": True,
+           "domain": on, "about": "/pricing/", "due": fmt_day(timezone.localdate(), year=True), "preview": True,
            "url": f"{base}{reverse('dash:tasks', args=[domain]) if site else reverse('dash:tasks_all')}", **footer(base)}
-    ctx.update(subject=f"A task for you on {domain}", reason=REASON)
+    ctx.update(subject=f"A task for you on {on}", reason=REASON)
     return render("task", ctx)
 
 

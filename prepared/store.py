@@ -12,6 +12,7 @@ from django.db import DatabaseError, transaction
 from django.db.models import Count, Max
 from django.utils import timezone
 
+from moved.join import versions
 from tracker.analytics.dates import own_days
 from tracker.models import ContentGroup, Keyword, KeywordGroup, SyncRun, TopicCluster
 from tracker.running import open_runs
@@ -33,7 +34,8 @@ def digest(obj):
 @lru_cache(maxsize=1)
 def code_version():
     root = Path(__file__).resolve().parent.parent / "tracker"
-    files = sorted([*root.glob("analytics/**/*.py"), *root.glob("api/*.py"), root / "indexing" / "status.py"])
+    files = sorted([*root.glob("analytics/**/*.py"), *root.glob("api/*.py"), root / "indexing" / "status.py",
+                    root.parent / "moved" / "join.py"])
     out = hashlib.sha1()
     for f in files:
         out.update(f.read_bytes())
@@ -53,7 +55,7 @@ def site_state(site):
         list(ContentGroup.objects.filter(site=site).values_list(*RULES)),
         list(Keyword.objects.filter(site=site).values_list("id", "text", "group_id", "volume")),
         list(KeywordGroup.objects.filter(site=site).values_list("id", "name", "priority")),
-        list(site.competitors.values_list("name", "domain", "is_own_site")),
+        list(site.competitors.values_list("name", "domain", "is_own_site")), versions([site.pk]).get(site.pk),
     ])
     if held is not None:
         held[site.pk] = state

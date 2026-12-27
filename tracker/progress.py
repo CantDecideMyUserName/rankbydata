@@ -3,6 +3,8 @@ from datetime import timedelta
 from django.db.models import Min
 from django.utils import timezone
 
+from aisearch.sync import TYPES as AI_TYPES
+
 from . import sync, sync_ga4
 from .connections import service
 from .models import SyncRun
@@ -48,7 +50,7 @@ def _unread(found):
     good = set(SyncRun.objects.filter(site__in={pk for pk, _ in found}, ok=True).order_by()
                .values_list("site", "source", "dataset").distinct()) if found else ()
     return {(pk, source) for pk, source in found
-            if any((pk, source, p) not in good for p in PARTS[source] if p != "ai")}
+            if any((pk, source, p) not in good for p in PARTS[source] if p not in AI_TYPES)}
 
 
 # first import of a source connected later

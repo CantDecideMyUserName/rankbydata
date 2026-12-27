@@ -1,5 +1,5 @@
 (function () {
-  const { $, all, api, boot, esc, fav, go, hideTip, on, site, toast } = K;
+  const { $, all, api, boot, esc, fav, go, hideTip, nm, on, site, toast } = K;
 
   // links keep the chosen dates
   const links = [...document.querySelectorAll("a[data-keep]")].map((a) => [a, a.getAttribute("href")]);
@@ -104,7 +104,7 @@
     find = $("pq");
   const row = (s) =>
     `<a href="${esc(go(boot.path, s.domain))}"${s.domain === site ? ' aria-current="page"' : ""}>${fav(s.domain)}` +
-    `<span class="t">${esc(s.domain)}</span><span class="muted">${s.team ? esc(s.team) : s.has_data ? "" : "No data yet"}</span></a>`;
+    `<span class="t">${esc(nm(s.domain, s.name))}</span><span class="muted">${s.team ? esc(s.team) : s.has_data ? "" : "No data yet"}</span></a>`;
   async function paint() {
     const top = `<a href="${all("sites/")}"${site ? "" : ' aria-current="page"'}><span class="fav">${K.ico("sites")}</span><span class="t">Dashboard</span></a><hr>`;
     if (!asked) $("pl").innerHTML = top;
@@ -274,7 +274,7 @@
       el.innerHTML = `<div class="big"><strong>${r.pct}%</strong><span class="muted">Getting data, ${done} of ${mine.length} ${mine.length === 1 ? "site" : "sites"} done. You can close this page.</span></div>${meter(r.pct, 1, "Getting data").replace('"pg', '"pg w')}${left.slice(0, 10)
         .map(
           (s) =>
-            `<div class="sy"><span class="cell">${fav(s.domain)}<span class="t">${esc(s.domain)}</span></span><span class="so">${parts(s)}</span>${meter(s.pct, s.state === "running", s.domain)}<b class="n">${s.state === "waiting" && !s.pct ? "Next" : `${s.pct}%`}</b></div>`,
+            `<div class="sy"><span class="cell">${fav(s.domain)}<span class="t">${esc(nm(s.domain, s.name))}</span></span><span class="so">${parts(s)}</span>${meter(s.pct, s.state === "running", s.domain)}<b class="n">${s.state === "waiting" && !s.pct ? "Next" : `${s.pct}%`}</b></div>`,
         )
         .join("")}${left.length > 10 ? `<p class="muted">${left.length - 10} more</p>` : ""}`;
       turn = setTimeout(() => importing(each), 4000);

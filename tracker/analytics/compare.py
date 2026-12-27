@@ -186,9 +186,12 @@ def merge_rows(sides, metric, limit):
         return (sides["a"][0] if k in va else sides["b"][0]).label(k)
 
     def order(k):
-        xs = [c[by] for c in (va.get(k), vb.get(k)) if c is not None and c.get(by) is not None]
+        both = [c for c in (va.get(k), vb.get(k)) if c is not None]
+        xs = [c[by] for c in both if c.get(by) is not None]
         best = max(xs) if xs else None
-        return (best is None, -(best or 0), str(label(k)).lower())
+        # bigger rows first on ties
+        size = max((c.get("impressions") or c.get("sessions") or 0 for c in both), default=0)
+        return (best is None, -(best or 0), -size, str(label(k)).lower())
 
     keys.sort(key=order)
     rows = []

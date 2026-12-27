@@ -3,6 +3,7 @@ import re
 
 from django.conf import settings
 from django.core.wsgi import get_wsgi_application
+from django.urls import get_resolver
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
@@ -39,3 +40,5 @@ def under_prefix(app, prefix):
 
 
 application = under_prefix(get_wsgi_application(), settings.APP_PREFIX)
+# loads every page, takes seconds
+get_resolver().url_patterns

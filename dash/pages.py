@@ -40,7 +40,7 @@ SITE = {
     "alerts": Page("alerts/", "Alerts"),
     "notes": Page("notes/", "Updates and effects"),
     "settings": Page("settings/", "Settings", sections=(
-        "general", "brand", "data", "indexing", "filters", "sharing")),
+        "general", "brand", "data", "indexing", "redirects", "filters", "sharing")),
 }
 
 ALL = {

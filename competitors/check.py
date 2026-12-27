@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from tracker.notify import page_alerts
 
-from . import conf, fetch, links, robots, triage
+from . import conf, fetch, inbound, links, robots, triage
 from .diff import beside, compare
 from .db import write
 from .discovery import Discovery, is_page_url
@@ -338,6 +338,7 @@ class Checker:
             os.close(fd)
             if self.done:
                 self._hook(links.after_run, self.run)
+                self._hook(inbound.after_run, self.run)
                 self._hook(page_alerts.after_run, self.run)
         return self.run
 
@@ -575,7 +576,7 @@ class Checker:
         self._settle_asides()
         group_sitewide(run)
         group_troubles(run)
-        PageLink.objects.filter(page__competitor=self.c, removed_at__lt=timezone.now() - LINK_DAYS).delete()
+        PageLink.objects.filter(page__competitor=self.c, removed_at__lt=timezone.now() - LINK_DAYS, pending=0).delete()
 
     def _mark_listed(self, listed, complete):
         rows = {True: [], False: []}

@@ -54,6 +54,37 @@ def _reports():
     return report_emails
 
 
+def _moved(request, a, method="GET", data=None):
+    from dash.api import redirects
+    return call(request, redirects.redirects, method, data=data, domain=_site(request, a["domain"]).domain)
+
+
+def _redirects(out):
+    rows = [{**{k: r[k] for k in ("id", "old", "new")}, "added": r["added"][:10],
+             **({"counts_under": r["counts_under"]} if r["counts_under"] != r["new"] else {})} for r in out["rows"]]
+    return {"redirects": rows, "total": out["total"], "limit": out["limit"]}
+
+
+def list_redirects(request, a):
+    return _redirects(_moved(request, a))
+
+
+def add_redirects(request, a):
+    for r in a["redirects"]:
+        if set(r) != {"old", "new"} or not all(isinstance(v, str) for v in r.values()):
+            raise ToolError("Each redirect needs old and new, two addresses as text.")
+    # one pair on each line
+    text = "\n".join("\t".join(" ".join(r[k].split()) for k in ("old", "new")) for r in a["redirects"])
+    out = _moved(request, a, "POST", {"text": text})
+    return {"added": out["added"], "already_there": out["had"], "problems": out["problems"], "total": out["total"],
+            "limit": out["limit"]}
+
+
+def delete_redirects(request, a):
+    out = _moved(request, a, "DELETE", {"ids": a["ids"]})
+    return {"removed": out["removed"], "total": out["total"]}
+
+
 def list_editor_pages(request, a):
     site = _site(request, a["domain"])
     out = call(request, _editor().start, params={"q": a.get("search"), "p": a["page"]}, domain=site.domain)
@@ -295,6 +326,20 @@ def skip_client_report(request, a):
 
 
 TOOLS = {
+    "list_redirects": T(
+        "Pages that moved to a new address. The Google numbers of the old page count under the new one in every report. "
+        "counts_under is there when the new page moved again.", {"domain": DOMAIN}, list_redirects),
+    "add_redirects": T(
+        "Count the Google numbers of old pages under the page they redirect to. This changes the reports only, not the "
+        "website. Paths like /old-page work. Pairs with a problem are left out and come back with the reason.",
+        {"domain": DOMAIN, "redirects": A("The pairs, up to 1,000 for a site.", {
+            "type": "object", "properties": {"old": S("Address of the old page."), "new": S("Address of the new page.")},
+            "required": ["old", "new"], "additionalProperties": False})},
+        add_redirects, required=("domain", "redirects"), write=True),
+    "delete_redirects": T(
+        "Take redirects off the list. The old pages show with their own numbers again.",
+        {"domain": DOMAIN, "ids": A("Ids from list_redirects.", {"type": "integer"})}, delete_redirects,
+        required=("domain", "ids"), write=True, destructive=True),
     "list_editor_pages": T(
         "Where to start in the AI editor: the saved drafts, and the pages of the site with the most Google impressions "
         "for queries their text never mentions (last 90 days, worst first).",

@@ -16,7 +16,7 @@ class Command(BaseCommand):
             self.stdout.write("CRUX_API_KEY is empty, nothing to do.")
             return
         if opts["site"]:
-            site = Site.objects.filter(domain=normalize_domain(opts["site"])).first()
+            site = Site.websites.filter(domain=normalize_domain(opts["site"])).first()
             if site is None:
                 raise CommandError("There is no such site.")
             try:

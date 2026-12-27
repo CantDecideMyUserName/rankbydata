@@ -561,7 +561,7 @@ def make(report, look):
     start = tiles + (62 if report.totals else 0)
 
     def first(s):
-        _title(s, look, logo, site.name, site.domain if site.name != site.domain else "",
+        _title(s, look, logo, site.name, site.label if site.name != site.label else "",
                f"Data to {W.day(report.through)}")
         for n, line in enumerate(lines):
             s.text(EDGE, 82 + 13 * n, line, 9, color=MUTED, room=ROOM)

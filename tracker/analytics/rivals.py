@@ -7,6 +7,7 @@ from functools import lru_cache
 from django.db.models import F, FloatField, Q, Sum
 from django.utils import timezone
 
+from moved.join import moves_of
 from tracker.models import GscQueryDay, GscQueryPageDay
 
 from .dates import DAY, data_bounds
@@ -269,7 +270,7 @@ def _span(start, end):
 
 
 def _pages(site, queries, *spans):
-    out = {}
+    out, name = {}, moves_of(site).name
     for start, end in spans:
         left = [q for q in queries if q not in out]
         if not left:
@@ -278,7 +279,7 @@ def _pages(site, queries, *spans):
         rows = (GscQueryPageDay.objects.filter(site=site, date__gte=start, date__lte=end, query__in=left).order_by()
                 .values_list("query", "page").annotate(i=Sum("impressions"), c=Sum("clicks")))
         for q, page, i, c in rows:
-            sums = seen.setdefault(q, {}).setdefault(W.page_url(page), [0, 0])
+            sums = seen.setdefault(q, {}).setdefault(name(W.page_url(name(page))), [0, 0])
             sums[0] += i
             sums[1] += c
         out.update({q: max(ps, key=lambda p: (ps[p], p)) for q, ps in seen.items()})

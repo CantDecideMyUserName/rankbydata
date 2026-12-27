@@ -9,6 +9,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_safe
 
 from competitors.views import icon_response
+from dash import shell
 from reports import files, portal_views, portals
 from reports.design import look_for, look_for_sites
 
@@ -36,7 +37,7 @@ def _boot(link, root, embed, preview):
         "csrf": "", "login": root, "flags": settings.STATIC_URL + "dash/flags/",
         "toImage": static("dash/vendor/html-to-image.min.js"), "messages": [],
         "show": list(chosen.show), "fixed": chosen.fixed, "embed": embed, "preview": preview,
-        "metrics": view.get("m", ""),
+        "metrics": view.get("m", ""), "profiles": shell.named([link.site]),
     }
 
 
@@ -119,7 +120,7 @@ def icon(request, token, domain=None):
     link = _link_or_none(request, token, domain)
     if link is None or (domain and link.site.domain != domain):
         return not_found(request)
-    return protect(icon_response(link.site.domain))
+    return protect(icon_response(link.site.domain, link.site))
 
 
 @require_safe

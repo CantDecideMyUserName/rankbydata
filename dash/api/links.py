@@ -57,7 +57,7 @@ def _why(t):
 
 def _what(change):
     if change.kind != Change.STATUS_CHANGE:
-        return {Change.REMOVED: "removed", Change.UPDATED: "edited", Change.NEW_PAGE: "new"}[change.kind]
+        return {Change.REMOVED: "removed", Change.UPDATED: "edited", Change.NEW_PAGE: "new"}.get(change.kind, "edited")
     detail = change.detail or {}
     if (detail.get("redirect_to") or ["", ""])[1]:
         return "moved"

@@ -218,6 +218,8 @@ def _changes(row, since):
         competitor__site=row.site, competitor__is_own_site=True, detected_at__gt=since, check_run__finished__isnull=False,
         check_run__baseline=False, page__is_file=False)
         .exclude(triage_label=Change.AUTOMATED)
+        # the page itself is the same
+        .exclude(kind=Change.LINKS)
         # the same edit on many pages
         .exclude(kind=Change.UPDATED, sitewide_group__gt="")
         .annotate(text_before=F("before__content_hash"), text_after=F("after__content_hash"))

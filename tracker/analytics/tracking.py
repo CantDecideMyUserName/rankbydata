@@ -11,8 +11,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from competitors import feed
-from competitors.models import Change, Competitor, MonitoredPage, Snapshot, site_hosts
-from tracker import registry
+from competitors.models import Change, Competitor, MonitoredPage, Snapshot
+from moved.join import Moves, moves_of
+from tracker import profiles, registry
 from tracker.access import name_for
 from tracker.models import (
     BingPageWeek, BingSiteDay, ContentGroup, Ga4PageDay, Ga4SiteDay, Ga4SourceDay, GoogleUpdate, GscPageDay,
@@ -32,7 +33,7 @@ WINDOWS = (7, 14, 28, 42, 56, 90)
 RANGES = ("28d", "90d", "tm", "lm", "tq", "lq", "3m", "6m", "12m", "custom")
 RANGE_LABELS = {"28d": "28 days", "90d": "90 days", "6m": "6 months", "tm": "This Month", "lm": "Last Month", "tq": "This Quarter",
                 "lq": "Last Quarter", "3m": "3 months", "12m": "12 months", "custom": "Custom"}
-KINDS = ("all", "notes", "changes", "updates")
+KINDS = ("all", "notes", "changes", "links", "updates")
 EVENTS = ("all", "content", "status", "pages")
 CHANGE_SCOPES = ("all", "own")
 METRICS = {"google": ("clicks", "impressions", "ctr", "position"), "bing": ("clicks", "impressions", "ctr", "position"),
@@ -351,9 +352,12 @@ def page_forms(url):
 
 class PageIndex:
     # finds a page under any form of its address
-    def __init__(self, source, pages):
-        self.source = source
+    def __init__(self, source, pages, redirects=None):
+        self.source, self.redirects = source, redirects or Moves(())
         self.pages = pages if isinstance(pages, dict) else dict.fromkeys(pages)
+        # old addresses lead there
+        olds = {old: None for old, new in self.redirects.to.items() if new in self.pages}
+        self.known = {**self.pages, **olds} if olds else self.pages
         self._marks = self._paths = None
 
     @staticmethod
@@ -368,14 +372,14 @@ class PageIndex:
         for i in items:
             if self.source == "ga4" or i.startswith("/"):
                 if self._paths is None:
-                    self._paths = self._by(path_key, self.pages)
+                    self._paths = self._by(path_key, self.known)
                 out += self._paths.get(path_key(i), ())
             else:
                 if self._marks is None:
                     self._marks = self._by(page_key, (p for p in self.pages if "#" in p))
-                out += [f for f in page_forms(i) if f in self.pages]
+                out += [f for f in page_forms(i) if f in self.known]
                 out += self._marks.get(page_key(i), ())
-        return tuple(dict.fromkeys(out))
+        return tuple(dict.fromkeys(map(self.redirects.name, out)))
 
 
 def group_page_pred(site, source, group):
@@ -383,6 +387,9 @@ def group_page_pred(site, source, group):
     if not rules or validate_rules(rules):
         return None
     _, pp = compile_rules(rules)
+    if source == "google":
+        name = moves_of(site).name
+        return lambda p: pp(name(p))
     if source != "ga4":
         return pp
     domain = site.domain
@@ -411,6 +418,7 @@ class WindowData:
         self.connected = registry.connected(site, source)
         self.earliest, self.through = _bounds(site, source) if self.connected else (None, None)
         self.lo = self.hi = None
+        self.redirects = moves_of(site) if source == "google" else Moves(())
         self._site = self._pos = self._pages = self._moves = self._past = None
         self.memo = {}
 
@@ -459,6 +467,7 @@ class WindowData:
         return self._some_pages(model, col, sorted(self.only))
 
     def _some_pages(self, model, col, names):
+        names = self.redirects.reach(names)
         qs = model.objects.filter(site=self.site, **{f"{col}__gte": self.lo, f"{col}__lte": self.hi})
         if len(names) <= FEW_PAGES:
             # by day and page the index finds each row
@@ -468,12 +477,12 @@ class WindowData:
 
     def page_rows(self):
         if self._pages is None:
-            pages = {}
+            pages, name = {}, self.redirects.name
             if self.source == "google":
                 for qs in self._page_query(GscPageDay, "date"):
                     it = qs.values_list("page", "date", "clicks", "impressions", "position")
                     for p, d, c, i, pos in it.iterator(chunk_size=20000):
-                        _add(pages.setdefault(p, {}), d, (c, i, pos * i, i))
+                        _add(pages.setdefault(name(p), {}), d, (c, i, pos * i, i))
             elif self.source == "bing":
                 for qs in self._page_query(BingPageWeek, "week"):
                     it = qs.values_list("page", "week", "clicks", "impressions", "position")
@@ -512,13 +521,23 @@ class WindowData:
                 _add(out, d, tuple(x or 0 for x in v))
         return out
 
+    # filter showing these numbers
+    def raws(self, scope):
+        def new(page):
+            forms = page_forms(page if "://" in page else f"https://{self.site.domain}{page}")
+            return next((self.redirects.name(f) for f in forms if f in self.redirects.to), page)
+
+        if scope.kind == "pages" and self.redirects:
+            scope = Scope("pages", tuple(dict.fromkeys(map(new, scope.pages))))
+        return scope_raws(scope)
+
     def names(self, scope):
         if self.only is not None and scope.kind == "pages":
             return scope.pages
         key = ("names", scope.kind, scope.pages, scope.group.id if scope.group else None)
         if key not in self.memo and scope.kind == "pages":
             if "index" not in self.memo:
-                self.memo["index"] = PageIndex(self.source, self.page_rows())
+                self.memo["index"] = PageIndex(self.source, self.page_rows(), self.redirects)
             self.memo[key] = self.memo["index"].find(scope.pages)
         if key not in self.memo:
             match = group_page_pred(self.site, self.source, scope.group)
@@ -662,13 +681,22 @@ class WindowData:
         return values
 
 
+# a link or two moves nothing
+def that_count(changes):
+    return changes.exclude(triage_label=Change.AUTOMATED).exclude(kind=Change.LINKS, severity=Change.MINOR)
+
+
+def sort_of(item):
+    return "links" if item.get("kind") == Change.LINKS else item["type"] + "s"
+
+
 def changed_pages(data, changes=None, notes=None, match=None):
     # pages edited in this range
     site, lo = data.site, data.lo
     if changes is None:
         since, _ = _local_bounds(lo, lo)
         qs = Change.objects.filter(competitor__site=site, competitor__is_own_site=True, detected_at__gte=since)
-        changes = change_items(site, qs.exclude(triage_label=Change.AUTOMATED))
+        changes = change_items(site, that_count(qs))
     if notes is None:
         qs = Note.objects.filter(site=site).exclude(scope="site").filter(Q(date__gte=lo) | Q(end_date__gte=lo))
         notes = [note_item(n) for n in qs.select_related("content_group")]
@@ -808,7 +836,7 @@ def seo_test(site, scope, start, end, days, source="google", metric="clicks", fi
         return out
     through = data.through
     out["dashboard_url"] = dashboard_url(site, source, before.start, min(after.end, through), metric,
-                                         [f.raw for f in filters] if filters else scope_raws(scope))
+                                         [f.raw for f in filters] if filters else data.raws(scope))
     short = "Not enough historical data." if before.start < data.earliest else None
     if not filters and scope.kind == "group" and group_page_pred(site, source, scope.group) is None:
         out["message"] = short or "This group has no page rules."
@@ -955,7 +983,7 @@ class Visibility:
             self._index = PageIndex(self.source, self.universe())
         out = []
         for i in items:
-            out += self._index.find([i]) or [i if "://" in i else f"https://{self.site.domain}{i}"]
+            out += self._index.find([i]) or [i if "://" in i else f"https://{self.site.page_host}{i}"]
         return out
 
     def __call__(self, note):
@@ -1110,7 +1138,7 @@ def _change_item(site, comp, rows, names):
                    "kind": kind, "kind_label": label, "event": EVENT_OF.get(kind), "pages": n, "urls": urls[:3],
                    "words": None, "status": status, "redirect_to": redirect or "", "triage": first[5],
                    "summary": summary, "severity": min((r[12] for r in rows), key=levels.index),
-                   "broken_links": sum(r[13] for r in rows), "is_file": is_file},
+                   "broken_links": sum(r[13] for r in rows), "is_file": is_file, "links": detail.get("links")},
         "test": None,
         "_snap": (first[9], first[10]) if n == 1 else None, "_scope": scope, "_own": comp.is_own_site,
         "_to": tuple(to) if kind == Change.STATUS_CHANGE else (),
@@ -1199,11 +1227,11 @@ def timeline(site, state, user=None, page=1, per=50, today=None):
     if state.q:
         q = state.q.lower()
         items = [it for it in items if q in (it["title"] + " " + it["_text"]).lower()]
-    counts = {"all": len(items), "notes": 0, "changes": 0, "updates": 0}
+    counts = {"all": len(items), "notes": 0, "changes": 0, "links": 0, "updates": 0}
     for it in items:
-        counts[it["type"] + "s"] += 1
+        counts[sort_of(it)] += 1
     if state.kind != "all":
-        items = [it for it in items if it["type"] + "s" == state.kind]
+        items = [it for it in items if sort_of(it) == state.kind]
     items.sort(key=lambda it: (-_date(it["date"]).toordinal(), TYPE_ORDER[it["type"]], -it["_num"]))
     per = max(1, min(200, per))
     pages = max(1, -(-len(items) // per))
@@ -1317,7 +1345,8 @@ def _mark(rows):
 def page_marks(site, ctx, vis):
     lo, hi = _local_bounds(ctx.range.start, ctx.range.end)
     rows = (Change.objects.filter(competitor__site=site, competitor__is_own_site=True, detected_at__gte=lo,
-                                  detected_at__lt=hi).exclude(triage_label=Change.AUTOMATED).order_by("id")
+                                  detected_at__lt=hi).exclude(triage_label=Change.AUTOMATED)
+            .exclude(kind=Change.LINKS).order_by("id")
             .values_list("id", "detected_at", "kind", "severity", "triage_summary", "field_stats", "detail",
                          "page__url", "page__is_file", "check_run_id", "sitewide_group", "pages", "page_ids"))
     edits = {}
@@ -1382,7 +1411,7 @@ def _clean_pages(site, raw):
         lines = raw.replace("\r", "\n").split("\n")
     else:
         raise ValueError("Pages must be a list.")
-    hosts = site_hosts(site.domain.lower())
+    hosts = profiles.page_hosts(site)
     out = []
     for n, line in enumerate(lines, 1):
         item = line.strip()
@@ -1393,7 +1422,7 @@ def _clean_pages(site, raw):
             host = (urlsplit(item).hostname or "").lower()
             ok = host in hosts
         if not ok:
-            raise ValueError(f"Line {n} is not a page on {site.domain}.")
+            raise ValueError(f"Line {n} is not a page on {site.label}.")
         if item not in out:
             out.append(item)
     if not out:

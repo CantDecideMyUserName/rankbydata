@@ -3,7 +3,7 @@ from datetime import date
 from urllib.parse import quote, urlencode
 
 METRICS = ("clicks", "impressions", "ctr", "position")
-SEARCH_TYPES = ("web", "ai", "discover", "news", "image", "video")
+SEARCH_TYPES = ("web", "ai", "ai_disc", "discover", "news", "image", "video")
 RANGE_IDS = ("1d", "7d", "14d", "28d", "lw", "tm", "lm", "tq", "lq", "ytd",
              "3m", "6m", "8m", "12m", "16m", "2y", "3y", "custom")
 COMPARE_IDS = ("off", "prev", "pm", "yoy", "custom")

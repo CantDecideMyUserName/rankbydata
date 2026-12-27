@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from accounts.ratelimit import too_many
+from tracker import profiles
 from tracker.api.common import BadInput
 from tracker.connections import service
 
@@ -73,6 +74,8 @@ def quote(user, site, job, asked, again=False):
 def may_start(user, site):
     if not keys.may_spend(user, site):
         raise BadInput("Only people who can change this site can use its keys.", code="not_allowed", status=403)
+    if site.platform:
+        raise BadInput(profiles.WEBSITES_ONLY, code="websites_only", status=409)
     if not site.active:
         raise BadInput("This site is switched off.", code="off", status=409)
 

@@ -98,6 +98,7 @@ def synced_before(sites):
     for model, more in ((GscSiteDay, {}), (GscQueryDay, {"query": "old"}), (GscPageDay, {"page": "https://a.test/o"}),
                         (GscCountryDay, {"country": "usa"}), (GscDeviceDay, {"device": "DESKTOP"}),
                         (GscTypeSiteDay, {"search_type": "news"}), (GscTypeSiteDay, {"search_type": "ai"}),
+                        (GscTypeSiteDay, {"search_type": "ai_disc"}),
                         (GscTypePageDay, {"search_type": "news", "page": "p"}),
                         (GscQueryPageDay, {"query": "old", "page": "p"})):
         model.objects.bulk_create([model(site=s, date=old, **row, **more) for s in sites])

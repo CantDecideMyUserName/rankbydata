@@ -137,7 +137,7 @@
         ? line(
             "For",
             `<select class="in" id="d-site"><option value="">All sites</option>${sites
-              .map((s) => `<option value="${esc(s.domain)}"${s.domain === site ? " selected" : ""}>${esc(s.domain)}${s.own ? ", own design" : ""}</option>`)
+              .map((s) => `<option value="${esc(s.domain)}"${s.domain === site ? " selected" : ""}>${esc(K.nm(s.domain))}${s.own ? ", own design" : ""}</option>`)
               .join("")}</select>`,
             "",
             "d-site",

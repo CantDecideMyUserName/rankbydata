@@ -1,6 +1,7 @@
 from collections import defaultdict
 from dataclasses import replace
 
+from tracker import profiles
 from tracker.analytics import sections as S
 from tracker.analytics.data import add_into
 from tracker.analytics.filters import rule_predicate
@@ -121,7 +122,7 @@ def _suggested(ctx, rules, queries, before, pairs, plain):
     rows = [(q, a[0], a[1]) for q, a in queries.items() if not rules.reason(q)]
     pages = {p for ps in pairs.values() for p in ps}
     names, out = {o.name.lower() for o in S._clusters(ctx)}, []
-    for s in P.pick(ctx.site.domain, rows, pages):
+    for s in P.pick(profiles.brand_host(ctx.site), rows, pages):
         rule = P.rule_of(s["values"], queries)
         test = rule_predicate(**rule[0])
         hits = {q: a for q, a in queries.items() if test(q)}

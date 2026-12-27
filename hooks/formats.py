@@ -25,6 +25,10 @@ def _cut(text, most):
     return text if len(text) <= most else text[:most - 1].rstrip() + "…"
 
 
+def _name(site):
+    return site.get("name") or site["domain"]
+
+
 def _parts(message, lines, most):
     for s in message["sites"][:most]:
         rows = s["lines"][:lines]
@@ -54,7 +58,7 @@ def slack(message, lines=MAX_LINES, most=MAX_SITES):
     many = len(message["sites"]) > 1
     blocks = [{"type": "header", "text": {"type": "plain_text", "text": _cut(message["title"], SLACK_HEAD)}}]
     for s, rows, more in _parts(message, lines, most):
-        text = [f"*{_slack_link(s['link'], _slack_text(s['domain']))}*"] if many and s["domain"] else []
+        text = [f"*{_slack_link(s['link'], _slack_text(_name(s)))}*"] if many and s["domain"] else []
         text += [f"• {_slack_link(r['link'], _slack_text(r['label']))}: {_slack_text(r['text'], 400)}" for r in rows]
         if more > 0:
             text.append(_slack_link(s["link"], f"{more:,} more"))
@@ -88,7 +92,7 @@ def teams(message, lines=MAX_LINES, most=MAX_SITES):
     body = [rich(_run(_cut(message["title"], 200), weight="Bolder", size="Medium"))]
     for s, rows, more in _parts(message, lines, most):
         if many and s["domain"]:
-            body.append(rich(_run(s["domain"], s["link"], weight="Bolder"), spacing="Medium"))
+            body.append(rich(_run(_name(s), s["link"], weight="Bolder"), spacing="Medium"))
         for r in rows:
             body.append(rich(_run(_cut(r["label"], 200), r["link"]), _run(f": {_cut(r['text'], 400)}"), spacing="Small"))
         if more > 0:
@@ -122,7 +126,7 @@ def discord(message, lines=MAX_LINES, most=MAX_SITES):
             text.append(_discord_link(s["link"], f"{more:,} more"))
         if message["link"] and not many:
             text.append(f"**{_discord_link(message['link'], OPEN)}**")
-        embed = {"title": _cut(s["domain"] if many else message["title"], DISCORD_TITLE), "color": color,
+        embed = {"title": _cut(_name(s) if many else message["title"], DISCORD_TITLE), "color": color,
                  "description": "\n".join(text)}
         if s["link"] or message["link"]:
             embed["url"] = s["link"] if many else message["link"]
@@ -158,7 +162,7 @@ def telegram(message, lines=MAX_LINES, most=MAX_SITES):
     many = len(message["sites"]) > 1
     parts = [f"<b>{_telegram_text(message['title'])}</b>"]
     for s, rows, more in _parts(message, lines, most):
-        text = [f"<b>{_telegram_link(s['link'], _telegram_text(s['domain']))}</b>"] if many and s["domain"] else []
+        text = [f"<b>{_telegram_link(s['link'], _telegram_text(_name(s)))}</b>"] if many and s["domain"] else []
         text += [f"• {_telegram_link(r['link'], _telegram_text(r['label']))}: {_telegram_text(r['text'], 400)}"
                  for r in rows]
         if more > 0:

@@ -96,7 +96,7 @@ def gather(site, kind):
     clusters = list(TopicCluster.objects.filter(site=site).values("id", "name", "rules"))
     groups = list(ContentGroup.objects.filter(site=site).values("id", "name", "rules"))
     payload = {
-        "site": {"name": site.name, "domain": site.domain},
+        "site": {"name": site.name, "domain": site.page_host, **({"social_profile": True} if site.platform else {})},
         "brand": {"keywords": site.brand_terms(), "regex": site.brand_regex},
         "queries": queries,
         "pages": pages,
@@ -420,7 +420,7 @@ def check_groups(site, eng, pages, raw, partial, existing=(), hubs=()):
     home, ungrouped, overlaps = set(), [], []
     total = grouped = grouped_pages = 0
     for path, clicks, _ in pages:
-        url = f"https://{site.domain}{path}"
+        url = f"https://{site.page_host}{path}"
         names = [name for name, pred in preds if pred(url)] + [name for name, pred in existing if pred(url)]
         if not names and _hub_path(path) in hubs:
             names = [HUB_NAME]

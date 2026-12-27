@@ -1,10 +1,10 @@
 from dataclasses import replace
 from datetime import date, timedelta, timezone as dt_timezone
-from urllib.parse import urlsplit
 
 from django.db.models import F, FloatField, Sum
 from django.utils import timezone
 
+from tracker import profiles
 from tracker.analytics import indexing as idx
 from tracker.analytics.dates import add_months
 from tracker.analytics.filters import compile_rules, url_path, validate_rules
@@ -173,7 +173,7 @@ class Plan:
             warn(f"{BY_ID['decay']['title']}: {failed['decay'][1]}")
         self.partial = any(code == "live_error" for code, _ in failed.values())
         rows = list(OppAction.objects.filter(site=ctx.site))
-        found, self.left = plan.tasks(got, lost, rows, ctx.through)
+        found, self.left = plan.tasks(got, lost, rows, ctx.through, bool(ctx.site.platform))
         pq, pp = C.priority_query(ctx), C.priority_page(ctx)
         self.rate = got["rate"]
         self.items = [_item(t, pq, pp) for t in found] + [_stub(r) for r in rows]
@@ -360,19 +360,24 @@ def _low_groups(ctx, data, max_clicks, months):
     acted = set(OppAction.objects.filter(site=ctx.site, kind="lowvalue").values_list("key_hash", flat=True))
     qs = (GscPageDay.objects.filter(site=ctx.site, date__gte=start, date__lte=end).order_by().values_list("page")
           .annotate(c=Sum("clicks"), i=Sum("impressions"),
-                    pw=Sum(F("position") * F("impressions"), output_field=FloatField()))
-          .filter(c__lte=max_clicks, i__gt=0))
+                    pw=Sum(F("position") * F("impressions"), output_field=FloatField())).filter(i__gt=0))
+    if not data.moves:
+        qs = qs.filter(c__lte=max_clicks)
     pred = ctx.filters.page
     pages = []
-    for url, c, i, pw in qs.iterator(chunk_size=20000):
-        if (pred is not None and not pred(url)) or OppAction.hash_key(url) in acted:
+    rows = (r for r in qs.iterator(chunk_size=20000) if pred is None or pred(r[0]))
+    for url, c, i, pw in data.fold(rows, 0, 1):
+        if c > max_clicks or OppAction.hash_key(url) in acted:
             continue
         pages.append({"key": url, "label": url_path(url), "url": url, "filter": f"page:equals:{url}",
                       "clicks": c, "impressions": i, "position": round((pw or 0) / i, 1),
                       "suggest": "remove", "target": None})
     pages.sort(key=lambda p: (-p["impressions"], p["clicks"], p["key"]))
     partial = False
-    if pages:
+    if ctx.site.platform:
+        # posts cannot be redirected
+        pages = [{**p, "suggest": "improve"} for p in pages[:(len(pages) + 1) // 2]]
+    elif pages:
         try:
             weaker = _weaker(ctx)
         except C.Unavailable as u:
@@ -459,13 +464,7 @@ def clean_status(status):
 
 
 def own_page(site, url):
-    try:
-        parts = urlsplit(url)
-        host = (parts.hostname or "").lower()
-    except ValueError:
-        return False
-    bare = site.domain.lower().removeprefix("www.")
-    return parts.scheme in ("http", "https") and (host == bare or host.endswith(f".{bare}"))
+    return profiles.owns(site, url)
 
 
 def set_status(site, user, kind, key, status, note="", done_on=None):
@@ -477,7 +476,7 @@ def set_status(site, user, kind, key, status, note="", done_on=None):
     if len(key) > MAX_KEY:
         raise ValueError("Key is too long.")
     if plan.on_page(kind, key) and not own_page(site, plan.page_key(key)):
-        raise ValueError(f"This is not a page of {site.domain}.")
+        raise ValueError(f"This is not a page of {site.label}.")
     defaults = {"key": key, "status": status, "user": user if getattr(user, "is_authenticated", False) else None}
     note = clean_note(note)
     if note is not None:

@@ -67,7 +67,7 @@ class Command(BaseCommand):
     def check_all(self, opts):
         if not (opts["site"] or opts["competitor"]):
             write(triage.tidy)
-        qs = Competitor.objects.select_related("site__google_conn__owner", "site__bing_conn__owner")
+        qs = Competitor.objects.filter(site__platform="").select_related("site__google_conn__owner", "site__bing_conn__owner")
         if opts["competitor"]:
             qs = qs.filter(pk=opts["competitor"])
         else:

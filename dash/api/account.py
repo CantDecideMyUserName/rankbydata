@@ -63,7 +63,7 @@ def user(request, pk):
 
 
 def _trash_json(user):
-    return [{"id": s.pk, "domain": s.domain, "deleted": _iso(s.trashed_at),
+    return [{"id": s.pk, "domain": s.domain, "name": s.name, "deleted": _iso(s.trashed_at),
              "by": s.trashed_by.get_username() if s.trashed_by else ""} for s in trash.trashed(user)]
 
 

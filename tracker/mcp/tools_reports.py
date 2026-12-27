@@ -1,6 +1,9 @@
 from django.urls import get_script_prefix, resolve, reverse
 
-from ..access import is_admin, owns_site
+from score import store as score
+
+from .. import profiles
+from ..access import is_admin, owns_site, sites_for
 from ..api import (
     compare as cmp, crud, indexing, opps_action, opps_cannibal, opps_ctr, opps_decay, opps_gems, opps_noclicks,
     opps_striking, tracking,
@@ -165,6 +168,17 @@ def get_comparison(request, a):
     return {**_clean(body), "domain": site.domain, "source": source}
 
 
+def get_site_scores(request, a):
+    if a.get("domain"):
+        site = _site(request, a["domain"])
+        return {"sites": [{"domain": site.domain, **profiles.described(site), **score.for_site(site)}]}
+    sites = list(sites_for(request.user).filter(active=True))
+    found = score.for_sites(sites)
+    rows = [{"domain": s.domain, **profiles.described(s), **found[s.pk]} for s in sites]
+    rows.sort(key=lambda r: (r["now"] is None, r["now"] or 0, r["domain"]))
+    return {"sites": rows, "total": len(rows)}
+
+
 def get_sites_overview(request, a):
     params = _state(a)
     if a.get("source") and a["source"] != "google":
@@ -275,7 +289,7 @@ def _data(site, user):
     # raw errors are for admins
     runs = SyncRun.objects.filter(site=site)[:20] if is_admin(user) else ()
     ids = {"gsc_property": site.gsc_property, "bing_site_url": site.bing_site_url, "ga4_property": site.ga4_property}
-    return {"name": site.name, "domain": site.domain, "active": site.active,
+    return {"name": site.name, "domain": site.domain, **profiles.described(site), "active": site.active,
             "connected": {"google": bool(site.gsc_property), "bing": bool(site.bing_site_url), "ga4": bool(site.ga4_property)},
             # the owner's account, not theirs
             **(ids if owns_site(user, site) else {}),
@@ -385,8 +399,15 @@ TOOLS = {
          "limit": I("Rows per split.", 10, 1, 500)},
         get_comparison),
     "get_sites_overview": T(
-        "The Sites overview: one card per site with totals for the period and the comparison period.",
+        "The Sites overview: one card per site with totals for the period and the comparison period. Google cards also "
+        "have score, see get_site_scores.",
         {**PERIOD, "source": SOURCE}, get_sites_overview, required=()),
+    "get_site_scores": T(
+        "How each site does against its own best, from 0 to 100, lowest first, and its trend: growing, steady or "
+        "falling. Counts daily Google clicks. before is the score 28 days earlier, starred counts only starred page "
+        "groups, and reason says why there is no score. With domain it also has the four lengths of time behind the "
+        "score: clicks now, the best level the site has held, and the percent of it.",
+        {"domain": S("Site domain. Leave out for all sites.")}, get_site_scores, required=()),
     "get_clarity_report": T(
         "Microsoft Clarity for one site: sessions, rage clicks, dead clicks, quick backs, scroll depth, time on "
         "site and errors, by day, page, device, country and source. Stored daily since Clarity was connected.",

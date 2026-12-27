@@ -31,11 +31,11 @@ class InspectUrls(BaseCommand):
 
     def _sites(self, domain):
         if domain:
-            site = Site.objects.filter(domain=domain).first()
+            site = Site.websites.filter(domain=domain).first()
             if site is None:
                 raise CommandError(f"No site {domain}.")
             return [site]
-        rows = IndexSetting.objects.filter(enabled=True, site__active=True).exclude(site__gsc_property="")
+        rows = IndexSetting.objects.filter(enabled=True, site__active=True, site__platform="").exclude(site__gsc_property="")
 
         # longest ago first, failing later
         def key(r):
@@ -65,7 +65,7 @@ class InspectUrls(BaseCommand):
 
     def one(self, site, opts, until):
         # it may have waited long
-        site = Site.objects.filter(pk=site.pk).first()
+        site = Site.websites.filter(pk=site.pk).first()
         if site is None:
             return True
         try:

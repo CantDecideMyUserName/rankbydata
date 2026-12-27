@@ -26,7 +26,7 @@
 
   const { hint, swt } = K.clientView;
   // cards this kind of result has
-  const FEW = { ai: ["pages", "groups", "countries", "devices"], discover: ["pages", "groups"] },
+  const FEW = { ai: ["pages", "groups", "countries", "devices"], ai_disc: ["pages", "groups", "countries"], discover: ["pages", "groups"] },
     mine = () => cards.filter((c) => !FEW[kind] || FEW[kind].includes(c.id));
   function state() {
     if (made)
@@ -136,16 +136,17 @@
   const { preview, soon } = K.clientView(async () => {
     const r = await send("POST", view(), "share/preview/"),
       off = gone.length > 1 ? `${gone.length} filters` : `Filter "${gone[0]}"`,
-      told = gone.length ? [`${off} removed. Google does not share the queries for AI answers.`] : [];
+      told = gone.length ? [`${off} removed. ${K.HIDES[qs.get("type")].why}.`] : [];
     return { ...r, warnings: told.concat(r.warnings || []) };
   });
 
   // Google shares no searches here
   function trim(m) {
-    if (m.state.type !== "ai") return [];
+    const no = K.HIDES[m.state.type];
+    if (!no) return [];
     const F = qs.getAll("f"),
       of = (f) => m.chips.find((c) => c.f === f) || {},
-      bad = (f) => of(f).level === "query" && !of(f).error,
+      bad = (f) => no.dims.includes(of(f).level) && !of(f).error,
       names = F.filter(bad).map((f) => of(f).label);
     if (!names.length) return [];
     qs.delete("f");
@@ -177,7 +178,7 @@
     K.bar(asked(m), {
       metrics: FEW[t] ? MS.slice(0, 3) : MS,
       types: m.search_types,
-      dims: t === "web" ? undefined : ["page"].concat(t === "ai" ? ["country", "device"] : [], ["group"]),
+      dims: t === "web" ? undefined : ["page"].concat(FEW[t] && FEW[t].includes("countries") ? ["country"] : [], t === "ai" ? ["device"] : [], ["group"]),
     });
   }
   async function start() {

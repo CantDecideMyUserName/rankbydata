@@ -27,7 +27,7 @@
           // the others stay to read
           only = top.length === 1 && !e.more;
         return `<div class="na${site ? "" : " s"}">${
-          site ? "" : `<span class="do">${fav(e.domain)}<span class="t">${esc(e.domain)}</span></span>`
+          site ? "" : `<span class="do">${fav(e.domain)}<span class="t">${esc(K.nm(e.domain))}</span></span>`
         }<div class="nls">${top.map((v) => line(v, only && e.id)).join("")}${
           e.more ? `<a class="nl mr" href="${esc(open)}"><span></span><span class="tx">+${num(e.more)} more</span></a>` : ""
         }</div><span class="w">${day(e.at.slice(0, 10))}</span><button class="ib" type="button" data-x="${e.id}" aria-label="Mark as read: ${esc(

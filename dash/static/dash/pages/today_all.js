@@ -40,7 +40,7 @@
     return `<svg class="tr" viewBox="0 0 140 32" preserveAspectRatio="none" aria-hidden="true"><path d="${path(k, n)}L140 31L${x(k)} 31Z" fill="var(--p)" opacity=".08"/><path d="${path(0, k + 1)}" ${s} stroke="var(--faint)" stroke-width="1.5"/><path d="${path(k, n)}" ${s} stroke="var(--p)" stroke-width="2"/></svg>`;
   }
   const head = (id, right) => `<div class="ch"><h3>${CARDS[id]}</h3><span class="sp"></span>${right || ""}</div>`,
-    who = (d) => `${fav(d)}<span class="t">${esc(d)}</span>`,
+    who = (d) => `${fav(d)}<span class="t">${esc(K.nm(d))}</span>`,
     out = (href) => (/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : "");
 
   function numbers() {
@@ -172,7 +172,7 @@
             .map((q) => {
               const t = name(taskName(q.i)),
                 did = q.i.status === "done";
-              return `<div class="it${did ? " did" : ""}"><button class="ck" data-n="${Q.indexOf(q)}" aria-pressed="${did}" aria-label="Mark as done: ${esc(t)}" data-tip="${did ? "Undo" : "Mark as done"}">${ico("check")}</button><button class="op" type="button" data-see="${Q.indexOf(q)}" title="${esc(q.i.title)}"><span class="nx">${addr(taskName(q.i))}</span><span class="dg2">${esc(doing(q.i))}</span></button><span class="fw0" data-tip="${esc(q.d)}">${fav(q.d)}</span><span class="n x">${q.i.impact ? sign(q.i.impact) : "-"}</span></div>`;
+              return `<div class="it${did ? " did" : ""}"><button class="ck" data-n="${Q.indexOf(q)}" aria-pressed="${did}" aria-label="Mark as done: ${esc(t)}" data-tip="${did ? "Undo" : "Mark as done"}">${ico("check")}</button><button class="op" type="button" data-see="${Q.indexOf(q)}" title="${esc(q.i.title)}"><span class="nx">${addr(taskName(q.i))}</span><span class="dg2">${esc(doing(q.i))}</span></button><span class="fw0" data-tip="${esc(K.nm(q.d))}">${fav(q.d)}</span><span class="n x">${q.i.impact ? sign(q.i.impact) : "-"}</span></div>`;
             })
             .join("")
         : empty("No other tasks")
@@ -248,7 +248,7 @@
         ? `<div class="g1 h"><span></span><span>Last 14 days</span><span>Clicks</span><span>Change</span><span>To do</span></div>${L.slice(0, SHOW)
             .map(
               (c) =>
-                `<div class="g1 r" data-live data-d="${esc(c.domain)}"><a class="do" href="${esc(to("today/", c.domain))}">${fav(c.domain)}<span class="t">${esc(c.domain)}${why(c) ? `<small title="${esc(c.reason.label || "")}">${esc(why(c))}</small>` : ""}</span></a><span class="tw">${trend(c)}</span><span class="n now">${num(c.totals.cur.clicks)}</span><span class="n cg"><b>${sign(c.diff)}</b>${delta(c.totals.cur.clicks, c.totals.prev.clicks, "clicks")}</span>${todo[c.domain] ? `<a class="lk td" href="${esc(to("opportunities/", c.domain))}">${num(todo[c.domain])}</a>` : '<span class="muted td">-</span>'}</div>`,
+                `<div class="g1 r" data-live data-d="${esc(c.domain)}"><a class="do" href="${esc(to("today/", c.domain))}">${fav(c.domain)}<span class="t">${esc(K.nm(c.domain))}${why(c) ? `<small title="${esc(c.reason.label || "")}">${esc(why(c))}</small>` : ""}</span></a><span class="tw">${trend(c)}</span><span class="n now">${num(c.totals.cur.clicks)}</span><span class="n cg">${c.totals.prev ? `<b>${sign(c.diff)}</b>${delta(c.totals.cur.clicks, c.totals.prev.clicks, "clicks")}` : '<span class="muted">New</span>'}</span>${todo[c.domain] ? `<a class="lk td" href="${esc(to("opportunities/", c.domain))}">${num(todo[c.domain])}</a>` : '<span class="muted td">-</span>'}</div>`,
             )
             .join("")}`
         : empty("<b>No data yet</b>", "<span>Two full weeks of clicks are needed to compare.</span>")
@@ -266,7 +266,7 @@
         ),
       link = (href, d, text) => `<a href="${esc(href)}"${out(href)}>${d ? who(d) : ""}<span class="muted">${text}</span></a>`,
       many = (icon, label, L, text, href) =>
-        row(icon, label, L.length ? [L] : [], (x) => `<a href="${esc(href)}"><span class="t">${x.length === 1 ? esc(x[0]) : plural(x.length, "site")}</span><span class="muted">${text}</span></a>`);
+        row(icon, label, L.length ? [L] : [], (x) => `<a href="${esc(href)}"><span class="t">${x.length === 1 ? esc(K.nm(x[0])) : plural(x.length, "site")}</span><span class="muted">${text}</span></a>`);
     row(
       "alert",
       "Alerts",

@@ -97,7 +97,7 @@
 {% block js %}<script src="{% static 'dash/pages/forms.js' %}" defer></script><script src="{% static 'dash/pages/indexing.js' %}" defer></script><script src="{% static 'dash/pages/indexnow.js' %}" defer></script>{% endblock %}
 {% block content %}{% with long=site.index_days.count %}
 <div class="bar" id="bar"{% if long < 7 %} hidden{% endif %}><details id="b-date"></details></div>
-<div class="ttl"><p id="sub">{{ site.domain }}</p></div>
+<div class="ttl"><p id="sub">{{ site.label }}</p></div>
 <p class="warn" id="wn" hidden></p>
 <div class="kp four" id="kp"></div>
 <div class="wrap" id="off" hidden></div>

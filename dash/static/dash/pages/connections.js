@@ -261,7 +261,9 @@
       });
   }
 
-  const gap = (s) => over(s) || !s.google || !s.has_analytics || !s.bing || s.bing_ended || !s.clarity;
+  // profiles have Search Console only
+  const gap = (s) => over(s) || !s.google || (!K.isSocial(s.domain) && less(s)),
+    less = (s) => !s.has_analytics || !s.bing || s.bing_ended || !s.clarity;
   function table() {
     const q = find.trim().toLowerCase(),
       hit = rows.filter((s) => (only === "all" || gap(s)) && (!q || s.domain.includes(q) || s.name.toLowerCase().includes(q))),
@@ -281,6 +283,7 @@
           ["Analytics", GA, s.has_analytics && !over(s)],
           ["Clarity", CLARITY, s.clarity && !s.clarity.problem],
         ]
+          .slice(0, K.isSocial(s.domain) ? 1 : 4)
           .map(([name, m, ok]) => `<span class="${ok ? "" : "no1"}">${m}<span class="sr">${name} ${ok ? "connected" : "missing"}</span></span>`)
           .join(""),
       many = C.google.length + (admin ? 1 : 0) > 1;
@@ -301,22 +304,22 @@
       ? `<div class="tw"><table class="tb"><thead><tr><th>Site</th><th class="l"><span class="src hs">${SC}Search Console</span><span class="ph">Connected</span></th><th class="l hs"><span class="src">${BING}Bing</span></th><th class="l hs"><span class="src">${GA}Analytics</span></th><th class="l hs"><span class="src">${CLARITY}Clarity</span></th><th><span class="sr">Edit</span></th></tr></thead><tbody>${part
           .map(
             (s) =>
-              `<tr><td><span class="nm0">${K.fav(s.domain)}<span class="t">${esc(s.domain)}</span></span></td><td class="l"><span class="hs">${
+              `<tr><td><span class="nm0">${K.fav(s.domain)}<span class="t">${esc(K.nm(s.domain, s.name))}</span></span></td><td class="l"><span class="hs">${
                 s.search
                   ? `<span data-tip="${esc(s.search.name)}, ${covers(s.search).toLowerCase()}${many && s.account ? `|${esc(s.account.email)}` : ""}">${over(s) ? ended : on(SC, `<span class="t">${covers(s.search)}</span>`)}</span>`
                   : s.google
                     ? on(SC)
                     : no
-              }</span><span class="ph all4">${all4(s)}</span></td><td class="l hs">${s.bing_ended ? ended : s.bing ? on(BING) : no}</td><td class="l hs">${
-                !s.has_analytics ? no : over(s) ? ended : on(GA, `<span class="t" data-ga="${esc(s.analytics)}">Connected</span>`)
+              }</span><span class="ph all4">${all4(s)}</span></td><td class="l hs">${K.isSocial(s.domain) ? "" : s.bing_ended ? ended : s.bing ? on(BING) : no}</td><td class="l hs">${
+                K.isSocial(s.domain) ? "" : !s.has_analytics ? no : over(s) ? ended : on(GA, `<span class="t" data-ga="${esc(s.analytics)}">Connected</span>`)
               }</td><td class="l hs">${
-                s.clarity ? (s.clarity.problem ? lb("Problem", "w") : on(CLARITY)) : no
-              }</td><td>${s.can_edit ? `<button class="pill" type="button" data-e="${esc(s.domain)}" aria-label="Edit ${esc(s.domain)}">Edit</button>` : ""}</td></tr>`,
+                K.isSocial(s.domain) ? "" : s.clarity ? (s.clarity.problem ? lb("Problem", "w") : on(CLARITY)) : no
+              }</td><td>${s.can_edit ? `<button class="pill" type="button" data-e="${esc(s.domain)}" aria-label="Edit ${esc(K.nm(s.domain, s.name))}">Edit</button>` : ""}</td></tr>`,
           )
           .join("")}</tbody></table></div><div class="cf">${num(part.length)} of ${count(hit.length, "site")}<span class="sp"></span>${
           hit.length > part.length ? '<button class="lk" type="button" id="c-m">Show more</button>' : ""
         }</div>`
-      : empty(only === "gap" && !q ? "<b>Every site has all four</b>" : "<b>No matches</b>Try another name.");
+      : empty(only === "gap" && !q ? "<b>Nothing is missing</b>" : "<b>No matches</b>Try another name.");
     if ($("c-m"))
       $("c-m").onclick = () => {
         shown += 100;
@@ -340,9 +343,10 @@
       s.bing ? "From your Bing account" : C.bing ? "Not in your Bing account" : "Add your Bing key under Accounts"
     }</span>${lb(s.bing_ended ? "Access ended" : s.bing ? "Connected" : "Not connected", s.bing_ended ? "w" : s.bing)}</div></div>`;
   async function edit(s) {
+    const social = K.isSocial(s.domain);
     const f = form(
-      esc(s.domain),
-      `<div id="d-g">${K.skel(4)}</div><div class="two0"><div class="muted" style="font-size:13px;margin-bottom:6px">Clarity</div>${
+      esc(K.nm(s.domain, s.name)),
+      `<div id="d-g">${K.skel(social ? 2 : 4)}</div><div class="two0"${social ? " hidden" : ""}><div class="muted" style="font-size:13px;margin-bottom:6px">Clarity</div>${
         s.clarity
           ? `<div class="st1"><span>Project ${esc(s.clarity.project)}</span>${lb(s.clarity.problem ? "Problem" : "Connected", s.clarity.problem ? "w" : 1)}<button class="lk at0" type="button" id="d-cx">Remove</button></div>`
           : '<details class="clr"><summary class="lk at0">Connect Clarity</summary><div class="form0" style="margin-top:10px"><ol><li>In Clarity, open this site, then Settings, Data export.</li><li>Make a token and paste it here with the project ID from the address bar.</li></ol><label>Project ID<input class="in" name="project" autocomplete="off" spellcheck="false" maxlength="40"></label><label>Token<input class="in" type="password" name="token" autocomplete="off" spellcheck="false"></label></div></details>'
@@ -395,7 +399,7 @@
         if (moved || ga !== s.analytics) body.analytics_property = ga;
       }
       if (body.search_console === "") {
-        if (s.search) throw new Error(`${acc.email} cannot read ${s.domain} in Search Console. Pick another account.`);
+        if (s.search) throw new Error(`${acc.email} cannot read ${K.nm(s.domain, s.name)} in Search Console. Pick another account.`);
         delete body.search_console;
       }
       const gone = Object.keys(body).length ? lost(search) : [],
@@ -405,7 +409,7 @@
         agreed = key;
         b.textContent = more ? "Delete and import" : "Delete";
         throw new Error(
-          `The ${gone.join(" and ")} numbers stored for ${s.domain} will be deleted.${more ? " Then the new property is imported." : ""}`,
+          `The ${gone.join(" and ")} numbers stored for ${K.nm(s.domain, s.name)} will be deleted.${more ? " Then the new property is imported." : ""}`,
         );
       }
       let said = "Saved";
@@ -425,9 +429,9 @@
         list.length > 1
           ? `<label>Google account<select class="in" name="account">${list.map((a) => `<option value="${a.id}" data-logo="google"${a === acc ? " selected" : ""}>${esc(a.email)}</option>`).join("")}</select></label>`
           : ""
-      }<label>Search Console<select class="in" name="search">${mine.length ? "" : `<option value="">${acc.errors.length && s.search ? esc(s.search.name || s.domain) : acc.errors.length ? "Google did not answer" : "Not in this Google account"}</option>`}${mine
+      }<label>Search Console<select class="in" name="search">${mine.length ? "" : `<option value="">${acc.errors.length && s.search ? esc(s.search.name || K.nm(s.domain, s.name)) : acc.errors.length ? "Google did not answer" : "Not in this Google account"}</option>`}${mine
         .map((p) => `<option value="${esc(p.id)}" data-logo="searchconsole"${p.id === now ? " selected" : ""}>${esc(p.name)}, ${covers(p).toLowerCase()}</option>`)
-        .join("")}</select></label>${bingLine(s)}<div><label for="d-q">Analytics</label>${
+        .join("")}</select></label>${social ? "" : bingLine(s)}<div${social ? " hidden" : ""}><label for="d-q">Analytics</label>${
         acc.analytics.length
           ? `<input class="in" id="d-q" placeholder="Find a property" autocomplete="off" style="margin:5px 0 8px"><div class="pk" id="d-a" style="max-height:208px"></div>`
           : `<div style="margin-top:4px" class="muted">${acc.errors.length ? "Google did not answer. Your Analytics choice stays as it is." : acc.analytics_allowed ? "No Analytics properties in this Google account" : !C.asks_analytics ? "Analytics is switched off on this server." : "This Google account did not allow Analytics. Connect it again and tick Analytics."}</div>`
@@ -464,7 +468,7 @@
       list = await search();
       if (!$("d-g") || !f.isConnected) return;
       acc = list.find((a) => s.account && String(a.id) === String(s.account.id)) || list.find((a) => a.search_console.some((p) => p.domain === s.domain)) || list[0];
-      if (!acc) $("d-g").innerHTML = `<div class="muted">Connect Google first, then pick what this site reads.</div>${bingLine(s)}`;
+      if (!acc) $("d-g").innerHTML = `<div class="muted">Connect Google first, then pick what this site reads.</div>${social ? "" : bingLine(s)}`;
       else {
         draw();
         ready = true;
@@ -522,14 +526,16 @@
       if ($("s-a")) $("s-a").textContent = on.size === open.length ? "Clear" : `Select all ${num(open.length)}`;
     };
     const fill = () => {
-      const q = $("s-q").value.trim().toLowerCase();
+      const q = $("s-q").value.trim().toLowerCase(),
+        hit = r.sites
+          .filter((s) => (s.name || s.domain).toLowerCase().includes(q))
+          .sort((x, y) => !!x.platform - !!y.platform || y.pickable - x.pickable),
+        first = hit.find((s) => s.platform);
       $("s-r").innerHTML =
-        r.sites
-          .filter((s) => s.domain.includes(q))
-          .sort((x, y) => y.pickable - x.pickable)
+        hit
           .map(
             (s) =>
-              `<label${s.pickable ? "" : ' class="no"'}><input type="checkbox" value="${esc(s.domain)}"${on.has(s.domain) || s.state === "added" ? " checked" : ""}${s.pickable ? "" : " disabled"}><span class="t">${esc(s.domain)}</span><span class="sp"></span><span class="muted">${WHY[s.state] || MORE[s.state] || (s.analytics ? "With Analytics" : "")}</span></label>`,
+              `${s === first ? '<div class="muted sg0">Social profiles</div>' : ""}<label${s.pickable ? "" : ' class="no"'}><input type="checkbox" value="${esc(s.domain)}"${on.has(s.domain) || s.state === "added" ? " checked" : ""}${s.pickable ? "" : " disabled"}>${s.platform ? K.plat(s.platform) : ""}<span class="t">${esc(K.nm(s.domain, s.name))}</span><span class="sp"></span><span class="muted">${WHY[s.state] || MORE[s.state] || (s.analytics ? "With Analytics" : "")}</span></label>`,
           )
           .join("") || '<div class="muted" style="padding:9px">No matches</div>';
       $("s-r")

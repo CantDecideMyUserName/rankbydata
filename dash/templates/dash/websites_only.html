@@ -1,0 +1,4 @@
+{% extends "dash/base.html" %}{% load dash %}
+{% block content %}
+<div class="wrap"><section class="card full"><div class="em"><span><b>{{ title }} works for websites</b>{{ site.label }} is a social profile.</span><a class="pill" href="{% url 'dash:performance' site.domain %}">{% icon "analytics" %}Performance</a></div></section></div>
+{% endblock %}

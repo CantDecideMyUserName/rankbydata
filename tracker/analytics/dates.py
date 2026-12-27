@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from django.db.models import Max, Min
 from django.utils import timezone
 
-from aisearch.sync import FIRST_DAY as AI_FIRST_DAY
+from aisearch.sync import FIRST_DAY as AI_FIRST_DAY, TYPES as AI_TYPES
 from tracker.models import GscSiteDay, GscTypeSiteDay, SyncRun
 
 DAY = timedelta(days=1)
@@ -87,9 +87,9 @@ def last_ended(moment):
     return (moment.astimezone(GOOGLE_ZONE) - SETTLE).date() - DAY
 
 
-def _ai_span(rows):
+def _ai_span(rows, kind):
     # Google can skip days without AI answers
-    runs = SyncRun.objects.filter(site_id__in=list(rows), source="gsc", dataset="ai", ok=True).order_by()
+    runs = SyncRun.objects.filter(site_id__in=list(rows), source="gsc", dataset=kind, ok=True).order_by()
     read = {s: (a, b) for s, a, b in runs.values("site_id").annotate(a=Min("start_date"), b=Max("end_date"))
             .values_list("site_id", "a", "b") if a and b}
     web = GscSiteDay.objects.filter(site_id__in=list(read)).order_by().values("site_id")
@@ -103,15 +103,16 @@ def _google_days(ids, search_type):
     if search_type == "web":
         qs, dataset = GscSiteDay.objects.all(), ""
     else:
-        qs, dataset = GscTypeSiteDay.objects.filter(search_type=search_type), "ai" if search_type == "ai" else "types"
+        qs = GscTypeSiteDay.objects.filter(search_type=search_type)
+        dataset = search_type if search_type in AI_TYPES else "types"
     fetched = dict(SyncRun.objects.filter(site_id__in=ids, source="gsc", dataset=dataset, ok=True).order_by()
                    .values("site_id").annotate(m=Max("started")).values_list("site_id", "m"))
     now = timezone.now()
     out = {}
     rows = qs.filter(site_id__in=ids).order_by().values("site_id").annotate(a=Min("date"), b=Max("date"))
     rows = {sid: (a, b) for sid, a, b in rows.values_list("site_id", "a", "b")}
-    if search_type == "ai":
-        _ai_span(rows)
+    if search_type in AI_TYPES:
+        _ai_span(rows, search_type)
     for sid, (first, last) in rows.items():
         through = max(first, min(last, last_ended(fetched.get(sid) or now)))
         out[sid] = (first, through, last if last > through else None)

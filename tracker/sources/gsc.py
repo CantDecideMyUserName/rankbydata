@@ -1,17 +1,31 @@
 from urllib.parse import quote
 
+from tracker import profiles
+
 from .google import get, post
 
 PAGE = 25000
-API_TYPE = {"web": "web", "discover": "discover", "news": "googleNews", "image": "image", "video": "video", "ai": "web"}
+API_TYPE = {"web": "web", "discover": "discover", "news": "googleNews", "image": "image", "video": "video", "ai": "web",
+            "ai_disc": "discover"}
+AI_TYPES = ("ai", "ai_disc")
 
 
 def list_properties():
     data = get("https://www.googleapis.com/webmasters/v3/sites")
     # unverified: anyone can add any domain
-    return [e["siteUrl"] for e in data.get("siteEntry", [])
+    return [profiles.read(e) for e in data.get("siteEntry", [])
             if e.get("permissionLevel") != "siteUnverifiedUser"
-            and e["siteUrl"].startswith(("sc-domain:", "http://", "https://"))]
+            and e["siteUrl"].startswith(("sc-domain:", "http://", "https://", profiles.PREFIX))]
+
+
+# profiles may lack some tables
+def ask(site, *args, **kwargs):
+    try:
+        return list(fetch(site.gsc_property, *args, **kwargs))
+    except RuntimeError as e:
+        if site.platform and str(e).startswith("400"):
+            return []
+        raise
 
 
 def query_url(prop):
@@ -34,7 +48,7 @@ def fetch(prop, start, end, dims, search_type="web", filters=None, row_limit=Non
             "rowLimit": size,
             "startRow": row,
         }
-        if search_type == "ai":
+        if search_type in AI_TYPES:
             body["scope"] = "generativeAi"
         if filters:
             body["dimensionFilterGroups"] = [{"groupType": "and", "filters": [dict(f) for f in filters]}]

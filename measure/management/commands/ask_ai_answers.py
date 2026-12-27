@@ -20,7 +20,7 @@ class Command(BaseCommand):
         if not opts["site"]:
             self.stdout.write(f"{answers.run(self.stdout.write)} sites")
             return
-        site = Site.objects.filter(domain=normalize_domain(opts["site"]), active=True).first()
+        site = Site.websites.filter(domain=normalize_domain(opts["site"]), active=True).first()
         if site is None:
             raise CommandError("There is no such site, or it is switched off.")
         if opts["read_again"]:

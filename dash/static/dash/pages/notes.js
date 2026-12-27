@@ -25,6 +25,7 @@
     ["status", "Status"],
     ["pages", "New, removed"],
   ];
+  const LN = ["before", "after", "lost", "gained"];
   // the four worth a row
   const META = {
     google: ["clicks", "impressions", "ctr", "position"],
@@ -163,7 +164,7 @@
     }
     K.picks($("ms"), s.metrics, picked(), (n) => set({ m: n.join(",") }));
     $("sub").textContent =
-      `${site}, ${day(meta.range.start, meta.range.start.slice(0, 4) !== meta.range.end.slice(0, 4))} to ${day(meta.range.end, 1)}`;
+      `${K.nm(site)}, ${day(meta.range.start, meta.range.start.slice(0, 4) !== meta.range.end.slice(0, 4))} to ${day(meta.range.end, 1)}`;
     $("wn").textContent = meta.warnings.concat(meta.chips.map((c) => c.error).filter(Boolean)).join(" ");
     $("wn").hidden = !$("wn").textContent;
     filters();
@@ -349,7 +350,8 @@
     task = (i) => i.type === "note" && i.description.startsWith(FIX.TAG),
     key = (i) => FIX.taskOf(i).key,
     desc = (i) => (!task(i) ? i.description : /^https?:/.test(key(i)) ? `Page: ${home(path(key(i)))}` : `Query: ${key(i)}`),
-    icon = (i) => ico(task(i) ? "check" : IC[i.type][0]),
+    linked = (i) => i.kind === "links",
+    icon = (i) => ico(task(i) ? "check" : linked(i) ? "link" : IC[i.type][0]),
     kind = (i) =>
       i.type === "update"
         ? { core: "Core update", spam: "Spam update" }[i.kind] || "Google update"
@@ -424,20 +426,23 @@
         ["notes", "Notes", c.notes],
         ["updates", "Google updates", c.updates],
         ["changes", "Page changes", c.changes],
+        ["links", "Internal links", c.links],
       ].map(([a, l, n]) => [a, `${l} <span class="n">${num(n)}</span>`]),
       on,
       (z) => set({ kind: z === "all" ? null : z }),
     );
     bd.innerHTML = T.rows.length
-      ? `<table class="tb"><thead><tr><th scope="col">What</th>${multi ? `<th scope="col" class="l hs">Date</th>${P.map((x, n) => `<th scope="col"${n ? ' class="hs"' : ""}>${M[x].l}</th>`).join("")}` : `<th scope="col" class="l md">Applies to</th><th scope="col" class="l hs">Date</th><th scope="col" class="hs">${M[k].l} before</th><th scope="col" class="hs">${M[k].l} after</th><th scope="col">Change</th><th scope="col" class="md"><span class="sr">Chart</span></th>`}</tr></thead><tbody>${T.rows.map((i, n) => `<tr data-i="${n}"><td class="w"><button class="ev">${icon(i)}<span><b class="t">${esc(title(i))}</b><span class="muted t"><span class="ph">${esc(span(i))}, </span>${esc(kind(i))}${i.type === "update" ? "" : `, ${esc(home(i.scope.label))}`}${early(i.test)}</span></span></button></td>${multi ? `<td class="l hs">${esc(span(i))}</td>${P.map((x, n) => `<td class="two${n ? " hs" : ""}">${both(i.test, x, !n)}</td>`).join("")}</tr>` : `<td class='l md ap'>${esc(home(i.scope.label))}</td><td class="l hs">${esc(span(i))}</td><td class="hs">${val(i.test, "before")}</td><td class="hs">${val(i.test, "after")}</td><td>${diff(i.test) || `<span class="muted">${wait(i.test) || "-"}</span>`}</td><td class="md sk1">${spark(cells(i.test), 130, 34, i.type === "note" ? "var(--p)" : "var(--faint)")}</td></tr>`}`).join("")}</tbody></table>`
+      ? `<table class="tb"><thead><tr><th scope="col">What</th>${multi ? `<th scope="col" class="l hs">Date</th>${P.map((x, n) => `<th scope="col"${n ? ' class="hs"' : ""}>${M[x].l}</th>`).join("")}` : `<th scope="col" class="l md">Applies to</th><th scope="col" class="l hs">Date</th><th scope="col" class="hs">${M[k].l} before</th><th scope="col" class="hs">${M[k].l} after</th><th scope="col">Change</th><th scope="col" class="md"><span class="sr">Chart</span></th>`}</tr></thead><tbody>${T.rows.map((i, n) => `<tr data-i="${n}"><td class="w"><button class="ev">${icon(i)}<span><b class="t">${esc(title(i))}</b><span class="muted t"><span class="ph">${esc(span(i))}, </span>${linked(i) ? esc(i.description) : `${esc(kind(i))}${i.type === "update" ? "" : `, ${esc(home(i.scope.label))}`}`}${early(i.test)}</span></span></button></td>${multi ? `<td class="l hs">${esc(span(i))}</td>${P.map((x, n) => `<td class="two${n ? " hs" : ""}">${both(i.test, x, !n)}</td>`).join("")}</tr>` : `<td class='l md ap'>${esc(home(i.scope.label))}</td><td class="l hs">${esc(span(i))}</td><td class="hs">${val(i.test, "before")}</td><td class="hs">${val(i.test, "after")}</td><td>${diff(i.test) || `<span class="muted">${wait(i.test) || "-"}</span>`}</td><td class="md sk1">${spark(cells(i.test), 130, 34, i.type === "note" ? "var(--p)" : "var(--faint)")}</td></tr>`}`).join("")}</tbody></table>`
       : empty(
           v("q") || qs.getAll("f").length
             ? "<b>No matches</b>Try other words or a wider filter."
             : on === "notes"
               ? "<b>No notes in these dates</b>Add one when you change something."
-              : on === "changes"
-                ? "<b>No page changes in these dates</b>Pick longer dates to look further back."
-                : "<b>Nothing in these dates</b>Pick longer dates to look further back.",
+              : on === "links"
+                ? "<b>No page gained or lost internal links in these dates</b>Pick longer dates to look further back."
+                : on === "changes"
+                  ? "<b>No page changes in these dates</b>Pick longer dates to look further back."
+                  : "<b>Nothing in these dates</b>Pick longer dates to look further back.",
           on === "notes" && !v("q") ? '<button class="lk" id="en" style="margin:0">Add note</button>' : "",
         );
     if ($("en")) $("en").onclick = () => noteBox();
@@ -461,23 +466,54 @@
                   "details",
                   "applies to",
                   ...P.flatMap((x) => [`${x} before`, `${x} after`]),
+                  ...LN.map((x) => `links ${x}`),
                 ],
               ].concat(
                 T.rows.map((i) => [
                   i.date,
                   i.end_date,
-                  task(i) ? "Finished task" : IC[i.type][1],
+                  task(i) ? "Finished task" : linked(i) ? "Internal links" : IC[i.type][1],
                   i.title,
                   desc(i),
                   i.scope.label,
                   ...P.flatMap((x) =>
                     ["before", "after"].map((w) => i.test && i.test[`${w}_totals`] && i.test[`${w}_totals`][x]),
                   ),
+                  ...LN.map((x) => i.change && i.change.links && i.change.links[x]),
                 ]),
               ),
             )
         : null,
     );
+  }
+
+  // pages that started or stopped linking
+  async function linking(el, c) {
+    let r;
+    try {
+      r = await sapi(`competitors/changes/${+c.id}/`, {}, NO);
+    } catch (e) {
+      el.innerHTML = "";
+      return;
+    }
+    const rows = (nm, t) => ((r.fields.find((f) => f.name === nm) || {}).rows || []).filter((x) => !t || x.t === t),
+      field = (nm) => r.fields.find((f) => f.name === nm) || {},
+      n = r.pages > 1 ? field("inbound") : { minus: r.links.lost, plus: r.links.gained },
+      part = (h, a, all) => {
+        if (!a.length) return "";
+        const li = (x) => {
+          const at = x.text.lastIndexOf(" -> ");
+          return `<li><span>${esc(home(path(x.text.slice(at + 4))))}</span><small class="muted">${esc(x.text.slice(0, at))}</small></li>`;
+        };
+        return `<div class="sh"><h4>${h}</h4></div><ul class="ul on">${a.slice(0, 8).map(li).join("")}</ul>${
+          a.length > 8 ? `<details class="ml"><summary>Show ${num(a.length - 8)} more</summary><ul class="ul on">${a.slice(8).map(li).join("")}</ul></details>` : ""
+        }${all > a.length ? `<p class="ds muted">${num(all - a.length)} more are not listed</p>` : ""}`;
+      },
+      on = (k) => `on ${num(k)} ${k === 1 ? "page" : "pages"}`;
+    el.innerHTML =
+      part("Linked pages", rows("linked"), r.pages) +
+      part(`Lost ${on(n.minus)}`, rows("inbound", "del"), n.minus) +
+      part(`Gained ${on(n.plus)}`, rows("inbound", "add"), n.plus);
   }
 
   const tick = (g) => {
@@ -528,7 +564,7 @@
       sc = i.scope,
       c = i.change,
       // the title already says it
-      pg = (c ? c.urls : sc.pages || []).filter((u) => path(u) !== (task(i) ? path(key(i)) : i.title)),
+      pg = (linked(i) ? [] : c ? c.urls : sc.pages || []).filter((u) => path(u) !== (task(i) ? path(key(i)) : i.title)),
       tot = c ? c.pages : pg.length,
       w = (p) => `${day(p.start, p.start.slice(0, 4) !== p.end.slice(0, 4))} to ${day(p.end)}`;
     const ok = t && t.before_totals && t.state !== "no_data",
@@ -565,7 +601,8 @@
             ]),
           )
         : ""
-    }${span2 ? `<p class="ds muted">${span2}</p>` : ""}${msg ? `<p class="ds muted">${msg}</p>` : ""}${t && t.series && cells(t).some((z) => z != null) ? '<div class="plot" id="dp" style="margin-top:16px"></div>' : ""}<div class="ac">${task(i) ? `<a class="pill" href="${go(`opportunities/?view=done&open=${i.note_id}`)}">${ico("idea")}Result in Opportunities</a>` : ""}${i.type === "note" ? `<button class="pill" id="ne">${ico("edit")}Edit</button><button class="pill" id="nx">${ico("trash")}Delete</button>` : ""}${i.type === "note" || (c && c.own_site) ? `<button class="pill" id="nr">${ico("calendar")}Results by month</button>` : ""}${t && t.dashboard_url ? `<a class="pill" href="${esc(see(t))}">${ico("analytics")}See the full chart</a>` : ""}${i.type === "update" && i.url ? `<a class="pill" href="${esc(i.url)}" target="_blank" rel="noopener">${ico("external")}Google's page</a>` : ""}${c ? `<a class="pill" href="${go(`competitors/?change=${+c.id}`)}">${ico("competitors")}See what changed</a>${K.boot.role === "viewer" ? "" : `<button class="pill" id="mt0">${ico("users")}New task</button>`}` : ""}</div>`;
+    }${linked(i) ? '<div id="ln"></div>' : ""}${span2 ? `<p class="ds muted">${span2}</p>` : ""}${msg ? `<p class="ds muted">${msg}</p>` : ""}${t && t.series && cells(t).some((z) => z != null) ? '<div class="plot" id="dp" style="margin-top:16px"></div>' : ""}<div class="ac">${task(i) ? `<a class="pill" href="${go(`opportunities/?view=done&open=${i.note_id}`)}">${ico("idea")}Result in Opportunities</a>` : ""}${i.type === "note" ? `<button class="pill" id="ne">${ico("edit")}Edit</button><button class="pill" id="nx">${ico("trash")}Delete</button>` : ""}${i.type === "note" || (c && c.own_site) ? `<button class="pill" id="nr">${ico("calendar")}Results by month</button>` : ""}${t && t.dashboard_url ? `<a class="pill" href="${esc(see(t))}">${ico("analytics")}See the full chart</a>` : ""}${i.type === "update" && i.url ? `<a class="pill" href="${esc(i.url)}" target="_blank" rel="noopener">${ico("external")}Google's page</a>` : ""}${c ? `<a class="pill" href="${go(`competitors/?change=${+c.id}`)}">${ico("competitors")}See what changed</a>${K.boot.role === "viewer" ? "" : `<button class="pill" id="mt0">${ico("users")}New task</button>`}` : ""}</div>`;
+    if (linked(i)) linking($("ln"), c);
     if ($("mt0"))
       $("mt0").onclick = () => {
         d.close();
@@ -682,7 +719,7 @@
     const me = ++seq,
       el = $("rm"),
       bd = el.querySelector(".bd"),
-      kind = ["changes", "notes"].includes(v("kind")) ? v("kind") : "all",
+      kind = ["changes", "links", "notes"].includes(v("kind")) ? v("kind") : "all",
       ask = {
         src: src(),
         sort: v("sort", "date"),
@@ -698,6 +735,7 @@
       [
         ["all", "All"],
         ["changes", "Page changes"],
+        ["links", "Internal links"],
         ["notes", "Notes"],
       ],
       kind,
@@ -727,12 +765,12 @@
             const i = x.item,
               c = i.change,
               by = Object.fromEntries(x.periods.map((q) => [q.key, q]));
-            return `<tr data-i="${n}"><td class="w"><button class="ev" title="${esc(i.title)}">${icon(i)}<span><b class="t">${/^\/./.test(i.title) ? K.mid(i.title) : esc(title(i))}</b><span class="muted t"><span class="nd">${esc(yr(i.date))}, </span>${esc(what(i))}${c && c.broken_links ? `<span class="nd">, ${num(c.broken_links)} broken ${c.broken_links === 1 ? "link" : "links"}</span>` : ""}${c && c.severity === "critical" ? '<span class="lb">Critical</span>' : ""}</span></span></button></td><td class="l md">${esc(yr(i.date))}</td>${PARTS.map(([a]) => `<td class="two hs">${cell(by[a], by.before, k)}</td>`).join("")}<td class="two">${badge(x)}${under(x, k)}</td>${broken ? `<td class="md bk">${c && c.broken_links ? `<a class="lk" href="${go(`links/?change=${+c.id}`)}">${num(c.broken_links)}</a>` : ""}</td>` : ""}</tr>`;
+            return `<tr data-i="${n}"><td class="w"><button class="ev" title="${esc(i.title)}">${icon(i)}<span><b class="t">${/^\/./.test(i.title) ? K.mid(i.title) : esc(title(i))}</b><span class="muted t"><span class="nd">${esc(yr(i.date))}, </span>${esc(linked(i) ? i.description : what(i))}${c && c.broken_links ? `<span class="nd">, ${num(c.broken_links)} broken ${c.broken_links === 1 ? "link" : "links"}</span>` : ""}${c && c.severity === "critical" ? '<span class="lb">Critical</span>' : ""}</span></span></button></td><td class="l md">${esc(yr(i.date))}</td>${PARTS.map(([a]) => `<td class="two hs">${cell(by[a], by.before, k)}</td>`).join("")}<td class="two">${badge(x)}${under(x, k)}</td>${broken ? `<td class="md bk">${c && c.broken_links ? `<a class="lk" href="${go(`links/?change=${+c.id}`)}">${num(c.broken_links)}</a>` : ""}</td>` : ""}</tr>`;
           })
           .join("")}</tbody></table>`
       : empty(
-          v("q") ? "<b>No matches</b>Try other words." : `<b>${kind === "notes" ? "No notes yet" : kind === "changes" ? "No page changes seen yet" : "No page changes or notes yet"}</b>Add a note when you change something.`,
-          v("q") ? "" : '<button class="lk" id="re" type="button" style="margin:0">Add note</button>',
+          v("q") ? "<b>No matches</b>Try other words." : `<b>${kind === "notes" ? "No notes yet" : kind === "changes" ? "No page changes seen yet" : kind === "links" ? "No page gained or lost internal links yet" : "No page changes or notes yet"}</b>${kind === "links" ? "Each check of your own site is compared with the one before." : "Add a note when you change something."}`,
+          v("q") || kind === "links" ? "" : '<button class="lk" id="re" type="button" style="margin:0">Add note</button>',
         );
     if ($("re")) $("re").onclick = () => noteBox();
     bd.querySelectorAll("th button").forEach(
@@ -898,7 +936,7 @@
       b = P[0],
       Y = r.last_year,
       ks = META[src()].filter((k) => P.length && P.some((q) => q[k] != null)),
-      urls = (c ? c.urls : i.scope.pages || []).filter((u) => path(u) !== i.title),
+      urls = (linked(i) ? [] : c ? c.urls : i.scope.pages || []).filter((u) => path(u) !== i.title),
       tot = c ? c.pages : urls.length,
       u = r.overlaps.updates,
       also = r.overlaps.changes,
@@ -915,6 +953,8 @@
           ? ["Months start", `${yr(r.start)}, the whole site has no single reading day`]
           : i.type === "note" && (i.scope.kind === "group" || i.scope.pages.length > 50)
             ? ["Months start", `${yr(r.start)}, the date of the note`]
+            : linked(i)
+              ? ["Months start", `${yr(r.start)}, when the links changed`]
             : [
               "Google read it again",
               r.recrawl
@@ -972,7 +1012,7 @@
       ks.length
         ? `<div class="sh"><h4>Month by month</h4><div class="sc"><div id="sm" role="group" aria-label="Metric"></div></div></div><div class="plot mb" id="sb"></div><div class="lg" id="sl"></div><div id="st"></div>`
         : ""
-    }<div class="sh"><h4>How it was measured</h4></div><dl class="fa">${facts.map(([a, z]) => `<dt>${a}</dt><dd>${z}</dd>`).join("")}</dl>${
+    }${linked(i) ? '<div id="ln"></div>' : ""}<div class="sh"><h4>How it was measured</h4></div><dl class="fa">${facts.map(([a, z]) => `<dt>${a}</dt><dd>${z}</dd>`).join("")}</dl>${
       src() !== "google" || !P.length
         ? '<div style="height:24px"></div>'
         : !last
@@ -1006,6 +1046,7 @@
       if (Y) $("st").querySelectorAll("tbody tr")[ks.indexOf(k) + 1].className = "ly";
     };
     if (ks.length) paint();
+    if (linked(i)) linking($("ln"), c);
     box.querySelectorAll("[data-o]").forEach((x) => (x.onclick = () => story(x.dataset.o)));
     if ($("se"))
       $("se").onclick = () => {

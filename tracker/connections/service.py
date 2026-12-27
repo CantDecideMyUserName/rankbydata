@@ -13,6 +13,7 @@ from django.db.models import Q
 from django.utils import timezone
 from google.auth.exceptions import GoogleAuthError, TransportError
 
+from tracker import profiles
 from tracker.access import is_admin
 from tracker.history import store
 from tracker.models import BingConnection, GoogleConnection, Site
@@ -167,15 +168,22 @@ def names(domains, most=3):
     return shown[0] if len(shown) == 1 else f"{', '.join(shown[:-1])} and {shown[-1]}"
 
 
+# websites first, then social profiles
+def by_domain(found):
+    props, social = {}, [p for p in found if isinstance(p, profiles.Profile)]
+    for p in found:
+        h = "" if isinstance(p, profiles.Profile) else host(p)
+        if h and (h not in props or p.startswith("sc-domain:")):
+            props[h] = p
+    return {**props, **profiles.keyed(social)}
+
+
 def scan(google_id=None, bing_id=None, analytics=True):
     props, bing_sites, ga4_props, errors = {}, {}, {}, []
     if google_id is not None:
         with creds.use_connections(google=google_id):
             try:
-                for p in gsc.list_properties():
-                    h = host(p)
-                    if h not in props or p.startswith("sc-domain:"):
-                        props[h] = p
+                props = by_domain(gsc.list_properties())
             except Exception as exc:  # noqa: BLE001
                 errors.append("Search Console: " + explain(exc))
             try:
@@ -198,10 +206,15 @@ def properties(conn):
     out = {"search_console": [], "analytics": [], "errors": []}
     with creds.use_connections(google=conn.pk if conn else None):
         try:
-            for p in sorted(gsc.list_properties(), key=lambda p: (host(p), not p.startswith("sc-domain:"))):
+            found = gsc.list_properties()
+            social = profiles.keyed(p for p in found if isinstance(p, profiles.Profile))
+            for p in sorted((p for p in found if not isinstance(p, profiles.Profile)),
+                            key=lambda p: (host(p), not p.startswith("sc-domain:"))):
                 whole = p.startswith("sc-domain:")
                 out["search_console"].append({"id": p, "name": p.split(":", 1)[1] if whole else p, "domain": host(p),
                                               "type": "domain" if whole else "address"})
+            for domain, p in sorted(social.items(), key=lambda x: x[1].name.lower()):
+                out["search_console"].append({"id": str(p), "name": p.name, "domain": domain, "type": "profile"})
         except Exception as exc:  # noqa: BLE001
             out["errors"].append("Search Console: " + explain(exc))
         try:
@@ -219,6 +232,9 @@ def _data_of(site, prefix):
 
 
 def use_properties(site, conn, google=None, analytics=None):
+    if site.platform:
+        # Analytics reads websites
+        analytics = None
     change, stale = {} if (conn and conn.pk) == site.google_conn_id else {"google_conn": conn}, []
     if google is not None and google != site.gsc_property:
         change["gsc_property"] = google
@@ -272,7 +288,7 @@ def find_sites(user, bing_urls=None):
     with transaction.atomic():
         existing = {s.domain: s for s in Site.all_objects.select_related("google_conn", "bing_conn")
                     .filter(domain__in=domains)}
-        for domain in sorted(domains):
+        for domain in sorted(domains, key=profiles.last):
             site = existing.get(domain)
             if site is not None:
                 if not is_theirs(user, site) and user.pk not in owner_ids(site):
@@ -290,8 +306,8 @@ def find_sites(user, bing_urls=None):
             try:
                 with transaction.atomic():
                     Site.objects.create(
-                        domain=domain, name=domain, brand_regex=domain.split(".")[0],
-                        gsc_property=props.get(domain, ""), bing_site_url=bing_sites.get(domain, ""),
+                        domain=domain, **profiles.fields(domain, props.get(domain)),
+                        gsc_property=str(props.get(domain, "")), bing_site_url=bing_sites.get(domain, ""),
                         ga4_property=ga4_props.get(domain, ""),
                         google_conn=g if has_google else None, bing_conn=b if domain in bing_sites else None,
                         backfill_pending=True,
@@ -353,10 +369,11 @@ def pick_rows(user, conn, props, ga4_props):
     known = {s.domain: s for s in Site.all_objects.select_related("google_conn", "bing_conn")
              .filter(domain__in=[d for d in props if d])}
     rows = []
-    for domain in sorted(d for d in props if d):
-        state = pick_state(user, conn, known.get(domain), domain in ga4_props)
+    for domain in sorted((d for d in props if d), key=profiles.last):
+        site, prop = known.get(domain), props[domain]
+        state = pick_state(user, conn, site, domain in ga4_props)
         rows.append({"domain": domain, "analytics": domain in ga4_props, "state": state,
-                     "pickable": state in PICKABLE})
+                     "pickable": state in PICKABLE, **profiles.about(prop)})
     return rows
 
 
@@ -365,12 +382,12 @@ def add_picked(user, conn, domains, props, ga4_props):
     for domain in sorted(set(domains) & {d for d in props if d}):
         site = _site(domain)
         state = pick_state(user, conn, site, domain in ga4_props)
-        google = {"google_conn": conn, "gsc_property": props[domain], "ga4_property": ga4_props.get(domain, ""),
+        google = {"google_conn": conn, "gsc_property": str(props[domain]), "ga4_property": ga4_props.get(domain, ""),
                   "backfill_pending": True}
         if state == NEW:
             try:
                 with transaction.atomic():
-                    Site.objects.create(domain=domain, name=domain, brand_regex=domain.split(".")[0], **google)
+                    Site.objects.create(domain=domain, **profiles.fields(domain, props[domain]), **google)
             except IntegrityError:
                 # someone added it first
                 out["refused"].append(domain)

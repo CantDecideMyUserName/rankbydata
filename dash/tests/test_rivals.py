@@ -313,12 +313,12 @@ class ChangesTests(Rivals):
         self.assertEqual(r["Content-Type"], "text/csv; charset=utf-8")
         self.assertTrue(r.content.startswith(b"\xef\xbb\xbfDate"))
         rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
-        self.assertEqual(rows[0], ["Date", "Site", "Page", "Change", "Severity", "Summary", "Broken links",
+        self.assertEqual(rows[0][:8], ["Date", "Site", "Page", "Change", "Severity", "Summary", "Broken links",
                                    "Same edit"])
         today = timezone.localdate().isoformat()
-        self.assertEqual(rows[-1], [today, "mine.com", "https://mine.com/a", "Updated", "Critical", "'=1+1", "2",
+        self.assertEqual(rows[-1][:8], [today, "mine.com", "https://mine.com/a", "Updated", "Critical", "'=1+1", "2",
                                     ""])
-        self.assertEqual(rows[1], [today, "rival.com", "https://rival.com/d", "Updated", "Minor",
+        self.assertEqual(rows[1][:8], [today, "rival.com", "https://rival.com/d", "Updated", "Minor",
                                    "Page title, page content", "", ""])
         edit = Change.objects.filter(sitewide_group="same").earliest("pk")
         self.assertEqual([(x[2][-2:], x[7]) for x in rows[2:4]],

@@ -114,12 +114,13 @@ ID_OF = {
     "action_item": "item", "saved_filter": "filter", "keyword_volume": "keyword", "keyword_group": "kwgroup",
     "competitor_exclusion": "rule", "tracked_keywords": "keyword", "ai_run": "run", "competitor_check": "check",
     "task": "task", "live_position": "live", "position_check": "keyword", "client_report": "report", "_draft": "draft",
+    "_redirects": "redirect",
 }
 FILL = {
     "rules": [{"field": "query", "op": "contains", "value": "a"}], "filters": ["query:contains:a"],
     "notes": [{"title": "x", "date": "2026-12-01"}], "date": "2026-12-01", "scope": "group", "color": "#3b6fe8",
     "keywords": ["blue shoes"], "queries": ["blue shoes"], "position_drop": 3, "drop_pct": 30, "min_clicks": 20,
-    "competitor_domain": "rival.example", "volume": 5,
+    "competitor_domain": "rival.example", "volume": 5, "redirects": [{"old": "/a", "new": "/b"}],
 }
 
 
@@ -161,7 +162,7 @@ ROUTES, SHARE, SITE, OBJECT = book()
 GONE = {**{k: MISSING for k in ("user", "site", "google", "bing", "kwgroup", "sitemap", "rival", "check", "change",
                                 "rule", "link", "portfolio", "key", "keyword", "note", "cluster", "group", "item", "run",
                                 "filter", "migration", "draft", "channel", "alert", "data_job", "live", "portal", "report", "question", "answer",
-                                 "team", "member", "invite", "task")}, "domain": NOWHERE, "twin": f"twin.{NOWHERE}"}
+                                 "team", "member", "invite", "task", "redirect")}, "domain": NOWHERE, "twin": f"twin.{NOWHERE}"}
 
 
 class ListTests(TestCase):

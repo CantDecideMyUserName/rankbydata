@@ -1,7 +1,7 @@
 {% extends "dash/base.html" %}{% load static dash %}
 {% block head %}<style>
 .cc .lg .wk .w { width: 12px; height: 12px; border: 0; border-radius: 3px; background: var(--p2); }
-#nt h3, #nt p { margin: 0; } .cf a.lk { display: inline-flex; align-items: center; }
+p.sn { max-width: 340px; padding-top: 0; } #nt h3, #nt p { margin: 0; } .cf a.lk { display: inline-flex; align-items: center; }
 .cc .plot { padding-top: 14px; }
 .lb .q { margin: 0 -2px 0 -1px; } .ch .vd:empty { display: none; }
 
@@ -36,7 +36,7 @@
 </style>{% endblock %}
 {% block js %}{% include "dash/_new_alerts.html" %}<script src="{% static 'dash/pages/today.js' %}" defer></script>{% endblock %}
 {% block content %}
-<div class="ttl"><p id="sub">&nbsp;</p><div id="fresh">&nbsp;</div></div><p class="warn" id="wn" hidden></p><div class="kp four" id="kp"></div>
+<div class="ttl"><p id="sub">&nbsp;</p><div id="fresh">&nbsp;</div></div><p class="warn" id="wn" hidden></p><div class="kp five" id="kp"></div>
 <div class="wrap" id="wr"><section class="card full" id="pa" style="--n:{{ boot.new|default:0 }}"{% if not boot.new %} hidden{% endif %}></section><section class="card full" id="none" hidden></section>
 <section class="card full cc" id="cc"><div class="ch"><div class="lg" id="lg"></div><span class="sp"></span><span class="tools"></span></div><div class="plot" id="plot"></div></section>
 <section class="card" id="drops"></section><section class="card" id="fix"></section>

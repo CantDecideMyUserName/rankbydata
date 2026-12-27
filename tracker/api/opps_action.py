@@ -125,6 +125,6 @@ def export(request, domain):
         resp = csv_response(ctx, "low-value-pages", header, rows)
         # name by the 6 month window
         start, end = A._window(ctx, A.LOW_MONTHS)
-        resp["Content-Disposition"] = f'attachment; filename="{ctx.site.domain}-low-value-pages-{start}-{end}.csv"'
+        resp["Content-Disposition"] = f'attachment; filename="{ctx.site.file_name}-low-value-pages-{start}-{end}.csv"'
         return resp
     return export_csv(request, domain, "action", A.export_rows, {"part": "plan", **_plan_params(qd)})

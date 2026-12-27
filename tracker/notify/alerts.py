@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from hooks import outbox
+from moved.join import moves_of
 
 from .. import access, setup_status
 from ..analytics.dates import last_full_day
@@ -84,7 +85,11 @@ class _Rows:
         if name not in self.memo:
             model, keys = self.TABLES[name]
             qs = model.objects.filter(site=self.site, date__gte=self.start, date__lte=self.end).values_list(*keys)
-            self.memo[name] = list(_split(qs, self.cur_start))
+            rows = _split(qs, self.cur_start)
+            if "page" in keys:
+                # a redirect is no drop
+                rows = moves_of(self.site).fold(rows, keys.index("page"), len(keys))
+            self.memo[name] = list(rows)
         return self.memo[name]
 
 
@@ -186,7 +191,7 @@ def watched(setting, through, clicks=None):
     out = []
     if setting.site_clicks:
         prev, cur = clicks or site_clicks([site], through)[site.pk]
-        out.append({"kind": "site", "key": "", "label": site.domain, "metric": "clicks", "before": prev, "after": cur})
+        out.append({"kind": "site", "key": "", "label": site.label, "metric": "clicks", "before": prev, "after": cur})
     rows = _Rows(site, start, cur_start, end)
     if setting.priority_groups:
         out += _rule_items("group", ContentGroup.objects.filter(site=site, priority=True), rows)
@@ -310,7 +315,7 @@ def _sort(events):
 
 
 def subject_for(events):
-    domains = sorted({e.site.domain for e in events})
+    domains = sorted({e.site.label for e in events})
     if len(domains) > 1:
         return f"Drops on {len(domains)} sites"
     if any(e.kind == "site" for e in events):
@@ -324,14 +329,14 @@ def build_digest(user, events, base="", preview=False):
     link = (lambda path: base + path) if base else (lambda path: "")
     sites = []
     for ev in _sort(events):
-        if not sites or sites[-1]["domain"] != ev.site.domain:
+        path = reverse("rt:board", args=[ev.site.domain])
+        if not sites or sites[-1]["path"] != path:
             start, end = ev.window_start, ev.window_end
             prev_end = start - timedelta(days=1)
-            sites.append({"domain": ev.site.domain, "name": ev.site.name, "lines": [], "more": 0,
+            sites.append({"domain": ev.site.label, "name": ev.site.name, "lines": [], "more": 0,
                           "window": f"{fmt_day(start)} to {fmt_day(end)}",
                           "prev_window": f"{fmt_day(prev_end - timedelta(days=WEEK - 1))} to {fmt_day(prev_end)}",
-                          "href": link(reverse("rt:board", args=[ev.site.domain])),
-                          "path": reverse("rt:board", args=[ev.site.domain])})
+                          "href": link(path), "path": path})
         entry = sites[-1]
         if len(entry["lines"]) >= MAX_LINES:
             entry["more"] += 1

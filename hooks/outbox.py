@@ -94,7 +94,7 @@ def pages(setting, preview=False):
         found = list(PageAlert.objects.filter(user=user, site=setting.site, created__gte=since)
                      .select_related("site", "run").order_by("created", "pk"))
         for alert, own in ((Channel.PAGES, True), (Channel.COMPETITORS, False)):
-            mine = [a for a in found if a.own is own]
+            mine = [a for a in found if a.own is own and not messages.page_alerts.quiet(a)]
             for channel in _channels(user, alert) if mine else ():
                 picked = _picked(channel)
                 write = messages.pages_data if channel.kind == Channel.WEBHOOK else messages.pages

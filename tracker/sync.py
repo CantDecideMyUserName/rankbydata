@@ -20,7 +20,7 @@ REFRESH_DAYS = 5
 CHUNK_DAYS = 31
 HELD_ROWS = 50000
 KEEP_RUNS_DAYS = 30
-DATASETS = ("country", "device", "types", "query_page", "ai")
+DATASETS = ("country", "device", "types", "query_page", *aisearch.TYPES)
 TYPES = ("discover", "news", "image", "video")
 
 
@@ -116,7 +116,7 @@ def prune_runs(site):
 
 # an AI answers failure stands alone
 def counted(runs):
-    return [r for r in runs or [] if r is not None and (r.ok or r.dataset != "ai")]
+    return [r for r in runs or [] if r is not None and (r.ok or r.dataset not in aisearch.TYPES)]
 
 
 def sync_gsc(site, backfill=False, log=print):
@@ -129,7 +129,7 @@ def sync_gsc(site, backfill=False, log=print):
         # nothing to ask for empty months
         if not any(chunk[0] <= d <= chunk[1] for d in live):
             return [], []
-        return tuple(list(gsc.fetch(site.gsc_property, *chunk, ["date", dim])) for dim in ("query", "page"))
+        return tuple(gsc.ask(site, *chunk, ["date", dim]) for dim in ("query", "page"))
 
     def work():
         total = 0
@@ -168,7 +168,7 @@ def _extra_window(site, dataset, model, backfill):
         return date.today() - timedelta(days=GSC_HISTORY_DAYS)
     rows = model.objects.filter(site=site)
     if model is GscTypeSiteDay:
-        rows = rows.filter(search_type__in=TYPES if dataset == "types" else [aisearch.TYPE])
+        rows = rows.filter(search_type__in=TYPES if dataset == "types" else [dataset])
     last = rows.aggregate(m=Max("date"))["m"]
     if last is None:
         # empty dataset: resume after last run
@@ -201,7 +201,7 @@ def _sync_dim(site, start, end, model, dim, clean, log):
     total = 0
 
     def ask(chunk):
-        return list(gsc.fetch(site.gsc_property, *chunk, ["date", dim]))
+        return gsc.ask(site, *chunk, ["date", dim])
 
     for (a, b), found in fetched(_chunks(_begin(site, start), end), ask):
         rows = {}
@@ -217,10 +217,10 @@ def _sync_types(site, start, end, log):
     total = 0
     # one request shows the days of each type
     live = {t: {_d(r["keys"][0]): r for r in found} for t, found in parallel.ahead(
-        TYPES, lambda t: list(gsc.fetch(site.gsc_property, start, end, ["date"], search_type=t)))}
+        TYPES, lambda t: gsc.ask(site, start, end, ["date"], search_type=t))}
 
     def ask(chunk):
-        return tuple(list(gsc.fetch(site.gsc_property, *chunk, ["date", "page"], search_type=t))
+        return tuple(gsc.ask(site, *chunk, ["date", "page"], search_type=t)
                      if any(chunk[0] <= d <= chunk[1] for d in live[t]) else [] for t in TYPES)
 
     for (a, b), found in fetched(_chunks(start, end), ask):
@@ -246,6 +246,10 @@ def _sync_ai(site, start, end, log):
     return aisearch.sync(site, start, end, _chunks, fetched)
 
 
+def _sync_ai_discover(site, start, end, log):
+    return aisearch.sync_discover(site, start, end, _chunks, fetched)
+
+
 def _type_pos(search_type, row):
     # discover has none; 0 means none
     if search_type == "discover" or not row.get("impressions"):
@@ -255,7 +259,7 @@ def _type_pos(search_type, row):
 
 def _sync_query_page(site, start, end, log):
     total, held, since = 0, [], start
-    active = {_d(r["keys"][0]) for r in gsc.fetch(site.gsc_property, start, end, ["date"]) if r.get("impressions")}
+    active = {_d(r["keys"][0]) for r in gsc.ask(site, start, end, ["date"]) if r.get("impressions")}
 
     def save(until):
         nonlocal held, since
@@ -282,7 +286,7 @@ def _sync_query_page(site, start, end, log):
 # per-day requests return more rows
 def _query_page_day(site, day):
     rows = {}
-    for r in gsc.fetch(site.gsc_property, day, day, ["query", "page"]):
+    for r in gsc.ask(site, day, day, ["query", "page"]):
         key = (r["keys"][0][:300], r["keys"][1][:600])
         rows[key] = GscQueryPageDay(site=site, date=day, query=key[0], page=key[1], clicks=r["clicks"],
                                     impressions=r["impressions"], position=r["position"])
@@ -293,7 +297,8 @@ EXTRA = {
     "country": (GscCountryDay, partial(_sync_dim, model=GscCountryDay, dim="country", clean=lambda v: v[:3].lower())),
     "device": (GscDeviceDay, partial(_sync_dim, model=GscDeviceDay, dim="device", clean=lambda v: v[:10].upper())),
     "types": (GscTypeSiteDay, _sync_types),
-    "ai": (GscTypeSiteDay, _sync_ai),
+    aisearch.TYPE: (GscTypeSiteDay, _sync_ai),
+    aisearch.DISCOVER: (GscTypeSiteDay, _sync_ai_discover),
     "query_page": (GscQueryPageDay, _sync_query_page),
 }
 
@@ -313,7 +318,7 @@ def sync_gsc_extra(site, backfill=False, datasets=DATASETS, log=print):
             continue
         model, work = EXTRA[name]
         start = _extra_window(site, name, model, backfill)
-        if name == "ai":
+        if name in aisearch.TYPES:
             start = max(start, aisearch.FIRST_DAY)
         runs.append(_run(site, "gsc", start, end, partial(work, site, start, end, log=log), log, dataset=name))
     return runs

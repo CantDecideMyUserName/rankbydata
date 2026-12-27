@@ -47,6 +47,11 @@
 .db .plot { border-top: 1px solid var(--hair); }
 .ul { list-style: none; margin: 10px 0 0; padding: 0 20px; color: var(--ink-2); font-size: 13px; }
 .ul li { overflow-wrap: anywhere; padding: 3px 0; }
+.ul.on li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(45%); gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--hair); }
+.ul.on li:last-child { border-bottom: 0; }
+.ul.on small { font-size: 13px; text-align: right; }
+.ml .ul { margin: 0; border-top: 1px solid var(--hair); }
+.ml summary { padding: 6px 20px; font-size: 13px; color: var(--p); cursor: pointer; }
 #nd { width: min(560px, calc(100vw - 32px)); }
 #rm .tb td.two { padding-left: 4px; }
 #rm .tb th button { height: 100%; }
@@ -144,6 +149,7 @@
   .mt, .ds { padding-left: 14px; padding-right: 14px; }
   .db .ac { padding: 14px; }
   .ul { padding: 0 14px; }
+  .ml summary { padding: 6px 14px; }
   #rm .tb td.w { width: 100%; }
   .tb td.two > .cn { display: block; margin-top: 1px; }
   .crumb .here { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); }

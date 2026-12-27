@@ -12,7 +12,7 @@
     gone = [],
     MK = {};
   K.always(() => !qs.has("m") && boot.metrics && qs.set("m", boot.metrics));
-  const ai = () => !!meta && meta.state.type === "ai",
+  const ai = () => !!meta && meta.state.type in K.HIDES,
     // no position, no queries
     flat = () => ai() || (!!meta && meta.state.type === "discover"),
     ms = () => (flat() ? MS.slice(0, 3) : MS),
@@ -57,7 +57,7 @@
   };
   const page = Object.keys(CARDS).filter((k) => show.includes(k)),
     // cards that need web search
-    onlyWeb = (k) => k !== "pages" && k !== "groups" && !(ai() && (k === "countries" || k === "devices"));
+    onlyWeb = (k) => k !== "pages" && k !== "groups" && !(ai() && (k === "countries" || (k === "devices" && !K.HIDES[meta.state.type].dims.includes("device"))));
   $("cards").insertAdjacentHTML("beforeend", page.map((k) => `<section class="card" id="${k}"></section>`).join(""));
   $("kp").innerHTML = MS.map(
     (k) =>
@@ -232,7 +232,7 @@
     $("plot").classList.remove("old");
     const off = gone.length > 1 ? `${gone.length} filters` : `Filter "${gone[0]}"`;
     note({
-      warnings: (gone.length ? [`${off} removed. Google does not share the queries for AI answers.`] : []).concat(
+      warnings: (gone.length ? [`${off} removed. ${K.HIDES[meta.state.type].why}.`] : []).concat(
         C.warnings || [],
       ),
     });
@@ -291,10 +291,11 @@
   };
   // Google shares no searches here
   function trim(m) {
-    if (m.state.type !== "ai") return [];
+    const no = K.HIDES[m.state.type];
+    if (!no) return [];
     const F = qs.getAll("f"),
       of = (f) => m.chips.find((c) => c.f === f) || {},
-      bad = (f) => of(f).level === "query" && !of(f).error,
+      bad = (f) => no.dims.includes(of(f).level) && !of(f).error,
       names = F.filter(bad).map((f) => of(f).label);
     if (!names.length) return [];
     qs.delete("f");

@@ -20,7 +20,7 @@ class Command(BaseCommand):
         parser.add_argument("--competitor", type=int, help="competitor id")
 
     def handle(self, *args, **opts):
-        rows = Competitor.objects.select_related("site").filter(is_own_site=True)
+        rows = Competitor.objects.select_related("site").filter(is_own_site=True, site__platform="")
         if opts["competitor"] or opts["site"]:
             rows = rows.filter(pk=opts["competitor"]) if opts["competitor"] else rows.filter(
                 site__domain=normalize_domain(opts["site"]))

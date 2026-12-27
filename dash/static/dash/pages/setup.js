@@ -202,7 +202,10 @@
       free = R ? R.filter((x) => x.pickable) : [],
       rest = R ? R.filter((x) => !x.pickable) : [],
       row = (x) =>
-        `<label class="ck" data-n="${esc(x.domain)}"><input type="checkbox" value="${esc(x.domain)}"${x.pickable ? "" : " disabled"}${L.tick.has(x.domain) ? " checked" : ""}>${mineToo(x) ? fav(x.domain) : tile(x.domain)}<span class="t">${esc(x.domain)}${SHORT[x.state] ? `<small>${SHORT[x.state]}</small>` : ""}</span>${x.analytics ? '<span class="lb">Analytics</span>' : ""}${NOTE[x.state] ? info(NOTE[x.state]) : ""}</label>`,
+        `<label class="ck" data-n="${esc(x.domain)}" data-q="${esc((x.name || x.domain).toLowerCase())}"><input type="checkbox" value="${esc(x.domain)}"${x.pickable ? "" : " disabled"}${L.tick.has(x.domain) ? " checked" : ""}>${x.platform ? K.plat(x.platform) : mineToo(x) ? fav(x.domain) : tile(x.domain)}<span class="t">${esc(K.nm(x.domain, x.name))}${SHORT[x.state] ? `<small>${SHORT[x.state]}</small>` : ""}</span>${x.analytics ? '<span class="lb">Analytics</span>' : ""}${NOTE[x.state] ? info(NOTE[x.state]) : ""}</label>`,
+      // profiles come after websites
+      web = free.filter((x) => !x.platform),
+      soc = free.filter((x) => x.platform),
       who =
         A.length > 1
           ? `<select class="in" id="who" aria-label="Google account">${A.map((a) => `<option value="${a.id}"${a === g ? " selected" : ""}>${esc(a.email)}</option>`).join("")}</select>`
@@ -221,7 +224,7 @@
               )),
       );
     return card(
-      `${head}${free.length ? `<div class="gs" id="free">${free.map(row).join("")}</div><p class="muted" id="miss" hidden>No site matches</p>` : ""}${rest.length ? `<div class="gs rest"><h4>${free.length ? "Already here or not available" : "All sites of this account"}</h4>${rest.map(row).join("")}</div>` : ""}${
+      `${head}${free.length ? `<div id="free">${web.length ? `<div class="gs">${web.map(row).join("")}</div>` : ""}${soc.length ? `<div class="gs soc"><h4>Social profiles${info("How your posts do on Google.")}</h4>${soc.map(row).join("")}</div>` : ""}</div><p class="muted" id="miss" hidden>No site matches</p>` : ""}${rest.length ? `<div class="gs rest"><h4>${free.length ? "Already here or not available" : "All sites of this account"}</h4>${rest.map(row).join("")}</div>` : ""}${
         free.length
           ? bar(`<span id="cn"></span>${whom()}`, '<button class="go" id="add">Add sites</button>')
           : bar(free.length ? whom() : "Every site of this account is here", '<button class="go" data-go="more">Continue</button>')
@@ -233,8 +236,10 @@
     if (!$("free")) return;
     const n = L.tick.size,
       q = L.q.toLowerCase(),
-      rows = [...$("free").children],
-      see = rows.filter((r) => ((r.hidden = !r.dataset.n.includes(q)), !r.hidden));
+      rows = [...$("free").querySelectorAll(".ck")],
+      see = rows.filter((r) => ((r.hidden = !r.dataset.q.includes(q)), !r.hidden));
+    const soc = $("free").querySelector(".soc");
+    if (soc) soc.hidden = !soc.querySelector(".ck:not([hidden])");
     $("miss").hidden = !!see.length;
     if (!$("add")) return;
     $("cn").textContent = `${num(n)} of ${num(rows.length)} ticked`;
@@ -274,7 +279,7 @@
       $("mine").innerHTML = `<div class="ch"><h3>Your sites</h3></div>${skel(4)}`;
       try {
         const r = await api("overview/cards/?range=7d&hidden=1");
-        shown = r.cards.map((c) => ({ d: c.domain, on: !c.hidden })).sort((a, b) => a.d.localeCompare(b.d));
+        shown = r.cards.map((c) => ({ d: c.domain, name: c.name, on: !c.hidden })).sort((a, b) => a.d.localeCompare(b.d));
       } catch (e) {
         if ($("mine")) $("mine").innerHTML = `<div class="ch"><h3>Your sites</h3></div>${empty(esc(e.message))}`;
         return;
@@ -285,7 +290,7 @@
       ($("mine").querySelector(".ch .muted").textContent =
         `${num(shown.filter((x) => x.on).length)} of ${num(shown.length)} shown`);
     $("mine").innerHTML =
-      `<div class="ch"><h3>Your sites</h3><span class="muted"></span>${info("Unticked sites are hidden in lists and totals. Their data stays.")}<span class="sp"></span>${shown.length > 8 ? '<input class="in" type="search" id="mq" placeholder="Find a site" aria-label="Find one of your sites" autocomplete="off">' : ""}</div><div class="gs">${shown.map((x) => `<label class="ck" data-n="${esc(x.d)}"><input type="checkbox" value="${esc(x.d)}"${x.on ? " checked" : ""}>${fav(x.d)}<span class="t">${esc(x.d)}</span></label>`).join("")}</div>${accounts().length ? "" : bar("", '<button class="go" data-go="more">Continue</button>')}`;
+      `<div class="ch"><h3>Your sites</h3><span class="muted"></span>${info("Unticked sites are hidden in lists and totals. Their data stays.")}<span class="sp"></span>${shown.length > 8 ? '<input class="in" type="search" id="mq" placeholder="Find a site" aria-label="Find one of your sites" autocomplete="off">' : ""}</div><div class="gs">${shown.map((x) => `<label class="ck" data-n="${esc(K.nm(x.d, x.name).toLowerCase())}"><input type="checkbox" value="${esc(x.d)}"${x.on ? " checked" : ""}>${fav(x.d)}<span class="t">${esc(K.nm(x.d, x.name))}</span></label>`).join("")}</div>${accounts().length ? "" : bar("", '<button class="go" data-go="more">Continue</button>')}`;
     count();
     if ($("mq"))
       $("mq").oninput = (e) =>
@@ -310,7 +315,7 @@
   let typed = false;
   function more() {
     const b = C.bing,
-      own = S.sites.map((s) => s.domain);
+      own = S.sites.map((s) => s.domain).filter((d) => !K.isSocial(d));
     $("page").innerHTML =
       `<section class="card cn"><div class="a">${logo("logo-bing")}<h3>Bing</h3><span class="lb s${b ? (b.error ? " w" : " p") : ""}">${b ? (b.error ? "Problem" : "Connected") : "Optional"}</span></div><p class="muted">${b ? (b.error ? esc(b.error) : plural(b.sites.length, "site")) : "Clicks, queries and pages from Bing Webmaster Tools."}</p>${C.can_connect_bing ? `<div><a class="pill" href="${esc(C.connect_bing_url)}?from=setup">${b ? "Connect again" : "Connect Bing"}</a></div><details${typed ? " open" : ""}><summary class="tx">Use an API key instead</summary>` : ""}<form id="bing" autocomplete="off" novalidate><ol><li>Open <a class="tx" href="https://www.bing.com/webmasters/" target="_blank" rel="noopener">Bing Webmaster Tools</a>.</li><li>Go to Settings, API access, then API key.</li><li>Copy the key and paste it here.</li></ol><label>Key<input class="in" name="key" type="password" autocomplete="off" spellcheck="false"></label><p class="er" hidden></p><button class="pill">${b && b.kind === "key" ? "Replace Bing key" : "Add Bing key"}</button></form>${C.can_connect_bing ? "</details>" : ""}</section><section class="card cn"><div class="a">${ico("clarity")}<h3>Clarity</h3><span class="lb s${C.clarity.length ? " p" : ""}">${C.clarity.length ? plural(C.clarity.length, "site") : "Optional"}</span></div><p class="muted">Scroll depth, dead clicks and rage clicks from Microsoft Clarity, one site at a time.</p>${
         own.length
@@ -398,14 +403,14 @@
             ? `Data to ${day(s.through)}`
             : "No data yet"
           : s.text;
-      return `<div class="sy"><span class="cell">${fav(s.domain)}${s.through ? `<a class="t" href="${esc(go(google_in(s) ? "today/" : "bing/", s.domain))}">${esc(s.domain)}</a>` : `<span class="t">${esc(s.domain)}</span>`}</span><span class="so">${from(s)
+      return `<div class="sy"><span class="cell">${fav(s.domain)}${s.through ? `<a class="t" href="${esc(go(google_in(s) ? "today/" : "bing/", s.domain))}">${esc(K.nm(s.domain, s.name))}</a>` : `<span class="t">${esc(K.nm(s.domain, s.name))}</span>`}</span><span class="so">${from(s)
         .map(
           (x) =>
             `<span class="lb${x.state === "done" && (s.through || !end) ? " p" : ""}"${x.rows ? ` data-tip="${num(x.rows)} rows"` : ""}>${x.state === "done" && (s.through || !end) ? ico("check") : ""}${esc(x.label)}${x.state === "running" ? ` ${x.pct}%` : ""}</span>`,
         )
         .join(
           "",
-        )}</span><span class="pg${s.state === "running" ? " on" : s.state === "problem" ? " no" : ""}" role="progressbar" aria-label="${esc(s.domain)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${end && !s.through ? 0 : s.pct}"><i style="width:${end && !s.through ? 0 : s.pct}%"></i></span><span class="muted sn t" title="${esc(note)}">${end ? note : `${s.state === "problem" && note ? esc(note) : LABEL[s.state]}${s.state === "running" ? `, ${s.pct}%` : ""}`}</span></div>`;
+        )}</span><span class="pg${s.state === "running" ? " on" : s.state === "problem" ? " no" : ""}" role="progressbar" aria-label="${esc(K.nm(s.domain, s.name))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${end && !s.through ? 0 : s.pct}"><i style="width:${end && !s.through ? 0 : s.pct}%"></i></span><span class="muted sn t" title="${esc(note)}">${end ? note : `${s.state === "problem" && note ? esc(note) : LABEL[s.state]}${s.state === "running" ? `, ${s.pct}%` : ""}`}</span></div>`;
     };
     const done = !now && !bad.length;
     $("page").innerHTML =
@@ -554,7 +559,7 @@
       n = T.list.reduce((a, s) => a + ticked(s), 0),
       site = (s) => {
         const head = (mid) =>
-          `<summary><input type="checkbox" data-id="s:${esc(s.d)}" data-all aria-label="All suggestions for ${esc(s.d)}"${s.sel && room(s) ? "" : " disabled"}>${fav(s.d)}<span class="t b">${esc(s.d)}</span>${mid}${ico("chevronDown")}</summary>`;
+          `<summary><input type="checkbox" data-id="s:${esc(s.d)}" data-all aria-label="All suggestions for ${esc(K.nm(s.d))}"${s.sel && room(s) ? "" : " disabled"}>${fav(s.d)}<span class="t b">${esc(K.nm(s.d))}</span>${mid}${ico("chevronDown")}</summary>`;
         if (!s.out)
           return `<details class="sg" data-d="${esc(s.d)}">${head(`<span class="bw muted">${esc(s.err || "Finding suggestions")}</span><span></span><span class="gn"></span>`)}</details>`;
         const w = items(s, "brand");
@@ -682,7 +687,7 @@
     if (t("#again")) return load();
     if (t("#add")) return add();
     if (t("#every")) {
-      const see = [...$("free").children].filter((r) => !r.hidden),
+      const see = [...$("free").querySelectorAll(".ck")].filter((r) => !r.hidden),
         off = see.every((r) => L.tick.has(r.dataset.n));
       see.forEach((r) => {
         L.tick[off ? "delete" : "add"](r.dataset.n);

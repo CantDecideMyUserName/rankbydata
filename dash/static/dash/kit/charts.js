@@ -257,7 +257,7 @@
     runs.forEach((r) => r.p.forEach((p, k) => (p.px = r.c - half(r) + k * gap)));
   }
 
-  // o: buckets, prevBuckets, cur, prev, metrics, updates, notes, changes, own, h, firm, onNote, same (one axis), more(i): [label, now, before, metric, colour]
+  // o: buckets, prevBuckets, cur, prev, metrics, updates, notes, changes, own, h, firm, onNote, tip(i), pair (two sides), same (one axis), more(i): [label, now, before, metric, colour]
   function chart(el, o) {
     const W = el.clientWidth - 32,
       sm = W < 560,
@@ -418,13 +418,13 @@
         gap = 4;
       S.forEach((s, k) =>
         o.buckets.forEach((_, i) =>
-          [s.pb, s.pa].slice(-two).forEach((p, j) => {
+          (o.pair ? [s.pa, s.pb] : [s.pb, s.pa]).slice(-two).forEach((p, j) => {
             if (!p[i]) return;
             const px = x(i) + (k * two + j - (S.length * two) / 2) * w + gap / 2,
               bw = Math.max(2, w - gap),
               h = H - B - p[i][1],
               r = Math.min(4, h, bw / 2),
-              old = two > 1 && !j;
+              old = two > 1 && !j === !o.pair;
             const sum = !old && o.parts ? o.parts.reduce((a, q) => a + (q.v[i] || 0), 0) : 0;
             if (sum) {
               // stacked, first at the bottom
@@ -493,7 +493,7 @@
       const early = i >= firm,
         name = (b, p) => (mon && b.end && full(b) ? lb(b) : when(b, p));
       showTip(
-        few && o.tip
+        o.tip
           ? o.tip(i)
           : card({
               title: name(o.buckets[i]),

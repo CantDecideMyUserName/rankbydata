@@ -5,6 +5,7 @@ from itertools import chain
 from django.core.cache import cache
 
 from competitors.models import Competitor
+from tracker import profiles
 from tracker.analytics.membership import TTL, _universe
 
 from . import common as C
@@ -45,8 +46,8 @@ def _stem_of(domain):
 
 
 def _names(site):
-    names = {_stem_of(site.domain)}
-    name = W.squash(site.name.split(".")[0])
+    names = {_stem_of(profiles.brand_host(site))}
+    name = "" if site.platform else W.squash(site.name.split(".")[0])
     if name:
         names.add(name)
     return {n for n in names if len(n) >= 5}
@@ -92,7 +93,7 @@ def reasons(keys):
 
 class Rules:
     def __init__(self, ctx):
-        self.year = ctx.through.year
+        self.year, self.platform = ctx.through.year, ctx.site.platform
         self.brand = C.brand_test(ctx) or (lambda q: False)
         self.rivals = _rivals(ctx.site)
         self.seen, self.total, self.latin, self.names = _vocabulary(ctx, _names(ctx.site))
@@ -136,7 +137,7 @@ class Rules:
             return "chat"
         if (marks and W.SITE_NAME.search(q)) or any(n in squashed and self._spoken(q, n, None) for n in self.rivals):
             return "rival"
-        if any(w in W.PLATFORMS and not self.common(w) for w in ws):
+        if any(w in W.PLATFORMS and w != self.platform and not self.common(w) for w in ws):
             return "rival"
         ys = W.years(q)
         if ys and max(ys) < self.year:

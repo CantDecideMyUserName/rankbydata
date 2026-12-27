@@ -25,7 +25,8 @@
   const ALL = G4
       ? ["sessions", "engaged", "eng_rate", "key_events", "revenue"]
       : ["clicks", "impressions", "ctr", "position"],
-    AI = () => SRC === "google" && qs.get("type") === "ai",
+    AI = () => SRC === "google" && (qs.get("type") || "") in K.HIDES,
+    hides = (d) => K.HIDES[qs.get("type")].dims.includes(d),
     // no position, no queries
     flat = () => AI() || (SRC === "google" && qs.get("type") === "discover"),
     ms = () => (flat() ? ALL.slice(0, 3) : ALL),
@@ -106,6 +107,16 @@
     const v = M[k].flip ? b - a : a - b;
     return abs ? v : b ? v / b : a ? 1e9 : 0;
   };
+  const scored = (c) => !!c.score && c.score.now != null,
+    TREND = { growing: ["up", "Growing"], steady: ["flat", "Steady"], falling: ["down", "Falling"] },
+    trend = (c) => `<span class="dl ${TREND[c.score.trend][0]}">${TREND[c.score.trend][1]}</span>`,
+    // | starts a line
+    about = (c) => {
+      const s = c.score;
+      return esc(
+        `Score ${s.now} of 100: Google clicks against the best this site has held.${s.before == null ? "" : `|4 weeks earlier: ${s.before}`}${s.starred == null ? "" : `|Starred page groups: ${s.starred}`}`,
+      );
+    };
   function order(L) {
     const k = metric(),
       s = sort(),
@@ -115,11 +126,12 @@
           growth: (c) => gain(c, 1),
           growth_pct: (c) => gain(c),
           down: (c) => (gain(c) == null ? null : -gain(c)),
+          score: (c) => (scored(c) ? -c.score.now : null),
           az: () => 0,
         }[s] || (() => 0);
     return L.slice().sort(
       (a, b) =>
-        b.favourite - a.favourite || (v(a) == null) - (v(b) == null) || v(b) - v(a) || a.domain.localeCompare(b.domain),
+        (s !== "score" && b.favourite - a.favourite) || (v(a) == null) - (v(b) == null) || v(b) - v(a) || a.domain.localeCompare(b.domain),
     );
   }
 
@@ -170,7 +182,7 @@
     return `<svg class="sprk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:${H}px" aria-hidden="true">${many || flip || a.includes(null) || n < 2 ? "" : `<path d="${d}L${W} ${H}L0 ${H}Z" fill="var(--p)" opacity=".07"/>`}${p.length ? `<path d="${line(p)}" ${v} stroke="#C4C7CD" stroke-width="1.25" stroke-dasharray="3 3"/>` : ""}${n === 1 && a[0] != null ? `<path d="M0 ${y(a[0])}L${W} ${y(a[0])}" ${v} stroke="${col}" stroke-width="2"/>` : `<path d="${dot ? line(a.slice(0, -1)) : d}" ${v} stroke="${col}" stroke-width="2" stroke-linejoin="round"/>${dot ? `<path d="${line(a.map((q, i) => (i < n - 2 ? null : q)))}" ${v} stroke="${col}" stroke-width="2" stroke-dasharray="2 3"/>` : ""}`}</svg>`;
   }
   const bn = (c) =>
-    `<button class="ib s${c.favourite ? " on" : ""}" data-star="${esc(c.domain)}" aria-pressed="${c.favourite}" aria-label="Favourite ${esc(c.domain)}" data-tip="Favourite">${ico("star")}</button><button class="ib s" data-more="${esc(c.domain)}" aria-haspopup="true" aria-label="Actions for ${esc(c.domain)}">${ico("more")}</button>`;
+    `<button class="ib s${c.favourite ? " on" : ""}" data-star="${esc(c.domain)}" aria-pressed="${c.favourite}" aria-label="Favourite ${esc(K.nm(c.domain))}" data-tip="Favourite">${ico("star")}</button><button class="ib s" data-more="${esc(c.domain)}" aria-haspopup="true" aria-label="Actions for ${esc(K.nm(c.domain))}">${ico("more")}</button>`;
   // only when behind the others
   const late = (c) => {
     const top = Math.max(...live().map((x) => new Date(x.rng.end)));
@@ -185,13 +197,23 @@
     const k = metric(),
       P = picked(),
       old = late(c);
-    return `<article class="card st" data-live><div class="a">${fav(c.domain)}<a class="t" href="${esc(link(c.domain))}">${esc(c.domain)}</a>${team(c)}${bn(c)}</div>${
+    return `<article class="card st" data-live><div class="a">${fav(c.domain)}<a class="t" href="${esc(link(c.domain))}">${esc(K.nm(c.domain))}</a>${team(c)}${bn(c)}</div>${
       P.length > 1
-        ? `<div class="mx${P.length > 4 ? " five" : ""}">${P.map(
+        ? `<div class="mx${P.length + !!c.score > 4 ? " five" : ""}">${P.map(
             (x) =>
               `<div><span class="muted"><i style="background:${M[x].c}"></i>${M[x].l}</span><b>${M[x].s(tot(c, "cur", x))}</b>${c.short ? "" : dl(c, x)}</div>`,
-          ).join("")}</div>`
-        : `<div class="b"><strong>${M[k].s(tot(c, "cur", k))}</strong><span class="muted">${M[k].l === "CTR" ? "CTR" : M[k].l.toLowerCase()}</span>${dl(c, k)}<span class="sp"></span>${old ? `<span class="muted">${old}</span>` : ""}</div>`
+          ).join("")}${
+            c.score
+              ? `<div><span class="muted">Score</span>${scored(c) ? `<span class="sc" tabindex="0" data-tip="${about(c)}"><b>${c.score.now}</b>${trend(c)}</span>` : `<span class="sc" tabindex="0" data-tip="${esc(c.score.reason)}"><b>-</b></span>`}</div>`
+              : ""
+          }</div>`
+        : `<div class="b"><strong>${M[k].s(tot(c, "cur", k))}</strong><span class="muted">${M[k].l === "CTR" ? "CTR" : M[k].l.toLowerCase()}</span>${dl(c, k)}<span class="sp"></span>${old ? `<span class="muted">${old}</span>` : ""}${
+            !c.score
+              ? ""
+              : scored(c)
+                ? `<span class="sc" tabindex="0" data-tip="${about(c)}"><span class="muted">Score</span><b>${c.score.now}</b>${trend(c)}</span>`
+                : `<span class="sc muted" tabindex="0" data-tip="${esc(c.score.reason)}">No score</span>`
+          }</div>`
     }${spark(c, 52)}</article>`;
   }
   function table(L) {
@@ -203,14 +225,18 @@
       [
         ["Site"],
         ...ms().map((x) => [th(x), hs(x)]),
+        ...(SRC === "google" ? [[`<button aria-pressed="${sort() === "score"}" data-low>Score${sort() === "score" ? " ↑" : ""}</button>`, "sc1"]] : []),
         [picked().length > 1 ? "By day" : `${M[k].l} by day`, "hs sp1"],
         ["On Google", "hs"],
         ["Data to", "hs"],
         ['<span class="sr">Actions</span>', "ac1"],
       ],
       L.map((c) => [
-        `<span class="cell">${fav(c.domain)}<a class="t" href="${esc(link(c.domain))}">${esc(c.domain)}</a>${team(c)}</span>`,
+        `<span class="cell">${fav(c.domain)}<a class="t" href="${esc(link(c.domain))}">${esc(K.nm(c.domain))}</a>${team(c)}</span>`,
         ...ms().map((x) => `${M[x].f(tot(c, "cur", x))} ${c.short && x !== k ? "" : dl(c, x)}`),
+        ...(SRC === "google"
+          ? [scored(c) ? `<span tabindex="0" data-tip="${about(c)}">${c.score.now} ${trend(c)}</span>` : `<span tabindex="0" data-tip="${esc((c.score || {}).reason || "")}">-</span>`]
+          : []),
         spark(c, 36),
         c.index && c.index.pct != null
           ? `<span tabindex="0" data-tip="${num(c.index.indexed)} of ${num(c.index.total)} checked pages are on Google.${c.index.pending ? `|${num(c.index.pending)} more not checked yet.` : ""}">${Math.round(c.index.pct)}%</span>`
@@ -240,7 +266,7 @@
     const on = open(id);
     return `<div class="ch"><button class="fo" data-all="${id}" aria-expanded="${on}">${ico("chevronDown")}<span><b>${num(L.length)}</b> ${title}</span></button><span class="sp"></span>${act || ""}</div>${
       on
-        ? `<div class="wt">${L.map((c) => `<div class="wi">${fav(c.domain)}<a class="t" href="${esc(link(c.domain))}">${esc(c.domain)}</a>${id === "hidden" ? `<button class="lk" style="margin:0" data-unhide="${esc(c.domain)}">Show</button>` : `<button class="ib s" data-more="${esc(c.domain)}" aria-haspopup="true" aria-label="Actions for ${esc(c.domain)}">${ico("more")}</button>`}</div>`).join("")}</div>`
+        ? `<div class="wt">${L.map((c) => `<div class="wi">${fav(c.domain)}<a class="t" href="${esc(link(c.domain))}">${esc(K.nm(c.domain))}</a>${id === "hidden" ? `<button class="lk" style="margin:0" data-unhide="${esc(c.domain)}">Show</button>` : `<button class="ib s" data-more="${esc(c.domain)}" aria-haspopup="true" aria-label="Actions for ${esc(K.nm(c.domain))}">${ico("more")}</button>`}</div>`).join("")}</div>`
         : ""
     }`;
   }
@@ -300,6 +326,7 @@
         growth: "Biggest gain",
         growth_pct: "Biggest gain in %",
         down: "Biggest drop in %",
+        ...(SRC === "google" ? { score: "Lowest score" } : {}),
         az: "A to Z",
       };
     menu($("so"), "sort", SO[sort()] || SO.az, Object.entries(SO), sort(), (v) =>
@@ -402,7 +429,7 @@
   async function renew(c) {
     try {
       await api(`s/${encodeURIComponent(c.domain)}/fresh/`, { body: { source: SRC } });
-      toast(`Getting new data for ${c.domain}`);
+      toast(`Getting new data for ${K.nm(c.domain)}`);
     } catch (e) {
       toast(e.message, 1);
     }
@@ -414,7 +441,7 @@
   // Google shares no searches here
   function trim(m) {
     if (!AI()) return [];
-    const words = /^(query|pos|brand|preset):/,
+    const words = hides("device") ? /^(query|pos|brand|preset|device):/ : /^(query|pos|brand|preset):/,
       saved = (f) => (m.saved_filters || []).find((x) => f === `saved:${x.id}`),
       bad = (f) => words.test(f) || (saved(f) && new URLSearchParams(saved(f).params).getAll("f").some((x) => words.test(x))),
       F = qs.getAll("f"),
@@ -428,7 +455,7 @@
   const without = (names) =>
     names.length
       ? [
-          `${names.length > 1 ? `${names.length} filters` : `Filter "${names[0]}"`} removed. Google does not share the queries for AI answers.`,
+          `${names.length > 1 ? `${names.length} filters` : `Filter "${names[0]}"`} removed. ${K.HIDES[qs.get("type")].why}.`,
         ]
       : [];
   async function load(fresh) {
@@ -485,7 +512,7 @@
     K.bar(asked(meta), {
       metrics: ms(),
       types: SRC === "google" && meta.search_types,
-      dims: flat() ? DIMS.filter((d) => d === "page" || (AI() && /country|device/.test(d))) : DIMS,
+      dims: flat() ? DIMS.filter((d) => d === "page" || (AI() && /country|device/.test(d) && !hides(d))) : DIMS,
     });
     document.body.classList.remove("mc");
     // kit ties this to one site
@@ -541,7 +568,7 @@
       `<button class="o" role="menuitem" data-a="${k}" aria-pressed="${!!on}"${off ? " disabled" : ""}>${i}<span class="t">${t}</span>${on ? ico("check") : ""}</button>`;
     document.body.insertAdjacentHTML(
       "beforeend",
-      `<div class="pop" id="sm" role="menu" aria-label="${esc(c.domain)}">${o("fav", ico("star"), "Favourite", c.favourite)}${o("hide", ico("impressions"), c.hidden ? "Show site" : "Hide site")}${c.connected && c.through ? o("sync", ico("refresh"), "Get data") : ""}<hr><div class="ng">Portfolios</div>${pf()
+      `<div class="pop" id="sm" role="menu" aria-label="${esc(K.nm(c.domain))}">${o("fav", ico("star"), "Favourite", c.favourite)}${o("hide", ico("impressions"), c.hidden ? "Show site" : "Hide site")}${c.connected && c.through ? o("sync", ico("refresh"), "Get data") : ""}<hr><div class="ng">Portfolios</div>${pf()
         .map((p) =>
           o(
             `p${p.id}`,
@@ -634,6 +661,7 @@
             : { m: k, by: null, sort: null },
       );
     }
+    if (t("[data-low]")) return set({ sort: "score" });
     if ((x = t("#sy"))) return start(x);
     if (t("#again")) return load(1);
     if (t("[data-every]")) {

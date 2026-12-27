@@ -21,7 +21,7 @@
     };
   const P = (k, d) => qs.get(k) || d || "",
     put = (o) => K.set(o),
-    tab = () => (P("show") === "suggested" || P("t") === "suggestions" ? "suggested" : P("show") === "live" ? "live" : "all"),
+    tab = () => (P("show") === "suggested" || P("t") === "suggestions" ? "suggested" : P("show") === "live" && !K.social ? "live" : "all"),
     one = (n, a) => `${num(n)} ${a[n === 1 ? 0 : 1]}`,
     KW = ["keyword", "keywords"],
     word = (t) => go(`keyword/?${new URLSearchParams({ q: t })}`),
@@ -84,9 +84,10 @@
   function drawTabs() {
     $("tb").innerHTML = [
       ["all", "Keywords", B && B.items && B.items.length],
-      ["live", "Live positions", LV.count()],
+      K.social ? 0 : ["live", "Live positions", LV.count()],
       ["suggested", "Suggested", ideas && ideas.length],
     ]
+      .filter(Boolean)
       .map(
         ([id, l, n]) =>
           `<a href="${esc(link(id))}" data-t="${id}"${id === tab() ? ' aria-current="page"' : ""}>${l}${n == null ? "" : ` <small>${num(n)}</small>`}</a>`,
@@ -166,7 +167,7 @@
     if (meta.earliest && meta.site.gsc) lookFor(n);
     draw();
     // slower tools never hold the page
-    LV.load().then(() => n === run && draw());
+    if (!K.social) LV.load().then(() => n === run && draw());
   }
   async function lookFor(n) {
     let r;

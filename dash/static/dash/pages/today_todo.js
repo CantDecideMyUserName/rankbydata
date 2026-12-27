@@ -140,7 +140,7 @@
         .sort((a, b) => b.n - a.n),
       up = S[0],
       down = S[S.length - 1],
-      link = (s) => `<a href="${esc(go("today/", s.d))}">${esc(s.d)}</a>`,
+      link = (s) => `<a href="${esc(go("today/", s.d))}">${esc(K.nm(s.d))}</a>`,
       out = [`<b>${n ? `${num(Math.abs(n))} ${n > 0 ? "more" : "fewer"} clicks` : "The same clicks"}</b> ${n ? "than" : "as"} the 28 days before.`];
     if (S.length > 1 && up.n > 0) out.push(`${link(up)} gained the most, ${sign(up.n)}.`);
     if (S.length > 1 && down.n < 0) out.push(`${link(down)} lost the most, ${sign(down.n)}.`);
@@ -159,7 +159,7 @@
       $("t-site"),
       "sites",
       on ? esc(on) : "All sites",
-      [["", "All sites", num(R.sites.reduce((n, s) => n + s.total, 0))], ...sites.map((s) => [s.domain, `<span class="ws">${fav(s.domain)}<span class="t">${esc(s.domain)}</span></span>`, num(s.total)])],
+      [["", "All sites", num(R.sites.reduce((n, s) => n + s.total, 0))], ...sites.map((s) => [s.domain, `<span class="ws">${fav(s.domain)}<span class="t">${esc(K.nm(s.domain))}</span></span>`, num(s.total)])],
       on,
       (d) => pick({ site: d || null }),
       { active: !!on },
@@ -209,7 +209,7 @@
       v === "todo" && !gone && !own
         ? `<button class="op" type="button" data-open="${n}" aria-expanded="${on}"${on ? ' aria-controls="t-d"' : ""} title="${title}">${name}</button>`
         : `<a class="op" href="${esc(go(own ? `tasks/?task=${i.task.id}` : fin ? `opportunities/?show=done&task=${i.id}` : v === "dismissed" ? "opportunities/?show=skipped" : `opportunities/?task=${encodeURIComponent(i.key)}`, i.domain))}" title="${title}">${name}</a>`
-    }<span class="ws" title="${esc(i.domain)}">${fav(i.domain)}<span class="t">${esc(i.domain)}</span></span><span class="n${fin ? "" : " x"}">${end}</span></div>${on ? more0(i, n) : ""}`;
+    }<span class="ws" title="${esc(K.nm(i.domain))}">${fav(i.domain)}<span class="t">${esc(K.nm(i.domain))}</span></span><span class="n${fin ? "" : " x"}">${end}</span></div>${on ? more0(i, n) : ""}`;
   };
   function rows() {
     const v = view(),
