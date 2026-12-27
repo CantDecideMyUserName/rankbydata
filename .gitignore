@@ -7,3 +7,9 @@ staticfiles/
 exports/
 /private/
 scan_public.py
+*billing*
+/frontend/
+/prototype/
+/research/
+/PLAN.md
+/ROADMAP.md
