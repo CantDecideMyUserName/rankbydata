@@ -13,6 +13,9 @@ Mega spawn, super spawn, go brrr.
 **Do I have to pay?** No. Run it on your own server and it costs you nothing. If you don't want to run a server,
 use mine at [rankbydata.com](https://rankbydata.com).
 
+**How do I run it myself?** Every step, with screenshots and the commands to paste:
+[rankbydata.com/how-to-run-yourself](https://rankbydata.com/how-to-run-yourself)
+
 ## What it does
 
 - Search Console history that stays after Google's 16 months, with up to 50,000 rows in a report
