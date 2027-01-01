@@ -21,6 +21,7 @@ JOBS = {
     "compare": "Keywords a competitor has and you do not",
     "backlinks": "Backlinks",
     "authority": "Domain score",
+    "prompts": "Prompts that name your brand in AI answers",
     "balance": "What is left on the account",
 }
 MESSAGES = {

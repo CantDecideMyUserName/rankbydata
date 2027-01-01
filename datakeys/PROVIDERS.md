@@ -216,6 +216,7 @@ Read from each tool's own pages on 24 December 2026. Look again before you chang
 | Zenserp | Every plan, also the free one | app.zenserp.com | searches, one for 10 results | Reading the balance (their pages do not state a price) |
 | Serpstack | Every plan, also the free one | serpstack.com, in the dashboard | requests, one for 10 results | Nothing, so the key is saved without a check |
 | Bing searches | Everyone with a Bing Webmaster Tools account | Bing Webmaster Tools, Settings, API access. A connected Bing needs no key | questions | Everything |
+| Peec AI | Pro, Advanced, Enterprise and agency plans. Starter has no API access | app.peec.ai/api-keys, under Company. The project id is in the address bar | requests | Listing projects, used to check the key |
 
 Things to know:
 
@@ -266,10 +267,16 @@ Things to know:
 | Zenserp | 400 | no | no | no, but using it for somebody else needs a written agreement with them (2a) | https://www.ideracorp.com/legal/APILayer |
 | Serpstack | 400 | no | no | no, but using it for somebody else needs a written agreement with them (2a) | https://www.ideracorp.com/legal/APILayer |
 | Bing searches | 90, gone with the key | no | no | no | https://www.microsoft.com/en-us/servicesagreement, named as the API's terms on learn.microsoft.com/en-us/bingwebmaster. No rule about keeping results was found in it, so the careful choice is used. |
+| Peec AI | 400, gone with the key | no | no | yes, in writing (1.5 c, 1.3) | https://peec.ai/terms |
 
 - SE Ranking is off until you set `DATAKEYS_CONSENT=seranking`. Its terms want written consent before the data goes into a paid product.
+- Peec AI is off until you set `DATAKEYS_CONSENT=peecai`. Its terms forbid building a competing product (1.5 c) and
+  allow internal business use only (1.3), so read them and decide for yourself before you turn it on.
 - Ahrefs has an official way for apps, Ahrefs Connect, where they approve the app first. Your own API key works
   without it.
 - Ahrefs Domain Rating must always be shown as "Domain Rating by Ahrefs" with a link to ahrefs.com
   (https://ahrefs.com/legal/domain-rating-license).
 - Semrush allows results to be kept for one month and not to be given to an AI agent (3.3).
+- Peec AI reads prompts Peec already runs, it does not run them. One job is three calls: the project's brands to find
+  your own, the brands report grouped by prompt, then the wording of each prompt. The window is the last 28 days.
+  200 calls a minute for one project. Peec never says what a call used, so the estimate stands.

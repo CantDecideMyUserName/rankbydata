@@ -181,6 +181,15 @@ def _table(spec):
     return fit
 
 
+PROMPT = {"prompt": text, "mentions": whole, "visibility": share, "position": number, "sentiment": percent}
+
+
+def _prompts(data, ask):
+    data = one({"total": whole, "rows": rows(PROMPT)}, data)
+    data["rows"] = [r for r in data["rows"] if r["prompt"]]
+    return data
+
+
 def _backlinks(data, ask):
     want = PARTS[ask.part]
     odd = set(data) - {want, "total"} if isinstance(data, dict) else {"list"}
@@ -205,6 +214,7 @@ FIT = {
     "site_keywords": _table(RANKED),
     "compare": _table(GAP),
     "backlinks": _backlinks,
+    "prompts": _prompts,
     "authority": lambda data, ask: one({"score": number, "max": number, "name": text, "rank": whole, "link": link}, data),
     "balance": lambda data, ask: one({"left": number, "total": number, "resets": day}, data),
 }
