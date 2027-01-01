@@ -88,7 +88,7 @@ class KeyPages(DataApi):
         self.assertEqual(self.client.get(ACCOUNT).json()["waiting"], [])
         self.assertNotIn("seranking", [t["slug"] for t in self.client.get(ACCOUNT).json()["tools"]])
         self.client.force_login(User.objects.create_user("boss", is_staff=True))
-        self.assertEqual([w["slug"] for w in self.client.get(ACCOUNT).json()["waiting"]], ["seranking"])
+        self.assertEqual([w["slug"] for w in self.client.get(ACCOUNT).json()["waiting"]], ["peecai", "seranking"])
 
 
 class JobTests(DataApi):
