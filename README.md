@@ -1,7 +1,15 @@
 # Rank by Data
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
+[![Self-hosted](https://img.shields.io/badge/self--hosted-yes-brightgreen.svg)](#run-it-with-docker)
+
 I built this for my own websites. It puts Google Search Console, Bing, Google Analytics and Microsoft Clarity
 on one screen, keeps every day of data, and tells you which pages and keywords to work on first.
+
+[Website](https://rankbydata.com) · [Run it yourself](https://rankbydata.com/how-to-run-yourself) · [Settings and jobs](docs/configure.md) · [MCP server](docs/mcp.md) · [Discussions](https://github.com/CantDecideMyUserName/rankbydata/discussions)
+
+![The Performance screen: Search Console, Bing, Analytics and Clarity on one page, with the queries and pages that moved](docs/img/dashboard.png)
 
 **Why is it free?** Building is cheap now and it isn't the moat anymore.
 
@@ -25,6 +33,8 @@ use mine at [rankbydata.com](https://rankbydata.com).
 - Two filters side by side on one chart
 - Redirects: the numbers of an old address count under the new one
 - AI in Discover: clicks and impressions by page and country
+- Visits from AI assistants, by assistant and by page, next to your search data
+- AI bots: which crawlers read your pages, checked against the addresses each company publishes, and what your server answered
 - Bing, Google Analytics and Clarity numbers next to Google's
 - Index checks, gained and lost internal links, competitor page changes and email alerts
 - Read-only report links for clients
