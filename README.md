@@ -25,6 +25,8 @@ use mine at [rankbydata.com](https://rankbydata.com).
 - Two filters side by side on one chart
 - Redirects: the numbers of an old address count under the new one
 - AI in Discover: clicks and impressions by page and country
+- Visits from AI assistants, by assistant and by page, next to your search data
+- AI bots: which crawlers read your pages, checked against the addresses each company publishes, and what your server answered
 - Bing, Google Analytics and Clarity numbers next to Google's
 - Index checks, gained and lost internal links, competitor page changes and email alerts
 - Read-only report links for clients
